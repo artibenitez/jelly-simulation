@@ -2,7 +2,7 @@
 const RIM={ring:2.1,flat:2.95,far:.15,tube:.17,gap:.16,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips; far: how much smaller a ring that faces you is at the back
 let hoop=null,score=0,wait=.9,lastWall=-1,over=0,rimmed=-9,scoreOn=0,going=0,dim=1;
 const SCORE={age:9,clean:0,broke:true},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
-const HEFT={pull:150,thick:.60,form:.0010}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
+const HEFT={pull:150,thick:.60,form:.00055}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
 const WALLS=[[0,1],[0,-1],[1,1],[1,-1],[2,-1]]; // left, right, top, bottom, back: axis, and which way is in
 function spawn(w,tries=0){if(w===undefined)do{w=Math.floor(Math.random()*(lastWall<0?4:5));if(w===4&&Math.random()<.5)w=Math.floor(Math.random()*4)}while(w===lastWall);const[a,s]=WALLS[w];
  // the hard one, on the back wall, comes half as often as the others, and never first

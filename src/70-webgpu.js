@@ -95,8 +95,8 @@ fn side(o:vec2f,d0:vec2f,w:vec4f,s:f32)->vec3f{let d=select(d0,vec2f(1e-4),abs(d
 fn tank(o:vec3f,d:vec3f,w:f32,tu:f32)->vec2f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-o.z)/max(d.z,1e-4),d.z>0.);var e=side(o.xy,d.xy,rest(),1.);if(u.pad>.5){e=side(o.xy,d.xy,wl(o.xy+d.xy*min(e.x,zb)),1.);}
  let back=zb<=e.x;let nf=back&&d.z<=0.;let fb=1.-smoothstep(-.35,.35,u.fwd.z);if(nf&&fb<=0.){return vec2f(.04,.3);}let h=o+d*min(e.x,zb);var I=0.;var c=.3;var g=h.xy-u.S*.5;var n=vec3f(0.,0.,select(-1.,1.,nf));if(!back){n=vec3f(-e.yz,0.);g=select(vec2f(g.x,h.z),vec2f(h.z,g.y),abs(n.x)>abs(n.y));}
  let L=u.wb.xyz-h;let dl=length(L);let lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
- let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let gr=max(ln(g.x,50.,w),ln(g.y,50.,w));let mi=max(ln(g.x,12.5,w*.7),ln(g.y,12.5,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022*(380./max(u.ZD.x,380.)))*mo+mi*lit*.10*mo+lit*.072;
- // the far square: where the four sides meet the back. Eight squares of 50 each way, and this seam, let the eye count a cube
+ let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let rm=vec3f(u.S-2.*M,u.ZD.x);let gp=vec3f(h.xy-M,h.z)*50.*round(rm/50.)/rm;var gg=gp.xy;if(!back){gg=select(gp.xz,gp.zy,abs(n.x)>abs(n.y));}let gr=max(ln(gg.x,50.,w),ln(gg.y,50.,w));let mi=max(ln(gg.x,12.5,w*.7),ln(gg.y,12.5,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022*(380./max(u.ZD.x,380.)))*mo+mi*lit*.10*mo+lit*.072;
+ // the far square: where the four sides meet the back. Whole squares of about 50 that meet in every corner, and this seam, let the eye count the room
  let sm=max(select(u.ZD.x-h.z,-sdb(h.xy),back),0.);I+=(exp(-sm*.45)*(.18+lit*.5)+exp(-sm*.07)*(.04+lit*.12))*(1.-fb)*(1.-.7*tu);
  // on the floor: where the marble would land, and where the hoop stands. The eye needs both to judge depth
  if(u.X.x>0.&&n.y<-.5){let q=h.xz-u.wb.xz;let d=length(q);let R=u.wb.w;I+=u.X.x*(exp(-abs(d-R*.95)*.42)*.42+exp(-d*d/(R*R)*1.4)*.16);

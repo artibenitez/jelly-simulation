@@ -13,7 +13,6 @@
 html,body{touch-action:none;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#000}
 body{color:#e9fffb;font:13px/1.2 ui-monospace,Menlo,Consolas,monospace;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #stage{position:fixed;inset:0 0 calc(max(6px,env(safe-area-inset-bottom)) + 42px)} /* below the tank, a strip for the controls */
-@media (min-aspect-ratio:8/5){#stage{bottom:env(safe-area-inset-bottom)}} /* on a wide screen they stand beside the cube, so it may have the whole height */
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
 #stage:has(canvas:focus-visible)::after{content:"";position:absolute;inset:3px;border:2px solid #fff;pointer-events:none}
 [hidden]{display:none!important}
@@ -62,12 +61,12 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 const $=i=>document.getElementById(i),c=$('c'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),M=12,N=64,F=24;
 let gl=null,gpu=null; // one of these draws: WebGPU where the phone has it, WebGL otherwise
-const EYE=430; // depth of the viewer, in front of the glass
+const EYE=487; // depth of the viewer, in front of the glass
 // game mode: hoops to score through, and a marble with more weight. Without it, the jelly and the marble alone. The box is the same
 let game=true;try{const g=localStorage.getItem('marble-game');if(g)game=g==='on'}catch(e){}if(window.__game!==undefined)game=window.__game;
-// the box is a cube, 400 each way, in a square picture of SIDE. The screen only zooms it (45-size.js), so it is the same game on a phone and on a wall
-const SIDE=424,BACK=SIDE-2*M,REST=140; // the back wall, and the depth where the marble lies
-let W=0,H=0,R=27,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:REST,vz:0,lift:0},q=[1,0,0,0],fing=new Map(),last={},flash=0,glitch=0,swap=-9,pal=0,seed=1;
+// the world: its shorter side is SIDE, its longer side follows the screen, and its depth is to the shorter side as it has always been, 1.81 to 1. The screen only zooms it (45-size.js): width, height and depth grow together
+const SIDE=424,BACK=725,REST=140; // the back wall, and the depth where the marble lies
+let W=0,H=0,R=31,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:REST,vz:0,lift:0},q=[1,0,0,0],fing=new Map(),last={},flash=0,glitch=0,swap=-9,pal=0,seed=1;
 const wall=[0,1,2,3].map(()=>({d:new Float32Array(N),w:new Float32Array(N)}));
 const PAL=[[[.40,.52,1],[.17,.20,.80]]]; // ultramarine and lavender; one palette, no colour jumps
 let colA=[...PAL[0][0]],colB=[...PAL[0][1]];
@@ -186,7 +185,7 @@ function coast(h,held){if(held)return;
 // 4. The hand. The finger is a magnet on the glass: the marble comes to the inside of the glass right under it. The longer the hold, the stronger the throw
 // 5. A throw flies along your line of sight: to what the finger points at, straight on the screen. A flick turns it that way
 // 6. A tap is a poke: it bounces away from the finger, straight through its middle from the spot that was touched, and off whatever it lies against. Nothing is random
-const SPRING=1.25;const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],POKE=480,TIP=3,CHARGE=1.25,THROW={min:500,max:2000},WALL={back:.80,eats:26};
+const SPRING=1.25;const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],POKE=480,TIP=3,CHARGE=1.25,THROW={min:500,max:2300},WALL={back:.80,eats:26};
 Object.assign(b,{power:0,hold:0,far:0});
 const glass=(a,s)=>s>0?(a<2?M:0):[W-M,H-M,BACK][a],sideNo=(a,s)=>a*2+(s>0?0:1),limit=(a,s)=>glass(a,s)+s*R; // a: axis, s: which way is in; how far the marble's middle may go there
 function push3(u,v){const{right:r,up:p}=view();b.vx+=r[0]*u+p[0]*v;b.vy+=r[1]*u+p[1]*v;b.vz+=r[2]*u+p[2]*v} // a push in the plane that faces you
@@ -244,7 +243,7 @@ function jelly(h){if(!gpu)for(let i=0;i<P.length;i++){const p=P[i],mote=i<NM;if(
 const RIM={ring:2.1,flat:2.95,far:.15,tube:.17,gap:.16,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips; far: how much smaller a ring that faces you is at the back
 let hoop=null,score=0,wait=.9,lastWall=-1,over=0,rimmed=-9,scoreOn=0,going=0,dim=1;
 const SCORE={age:9,clean:0,broke:true},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
-const HEFT={pull:150,thick:.60,form:.0010}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
+const HEFT={pull:150,thick:.60,form:.00055}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
 const WALLS=[[0,1],[0,-1],[1,1],[1,-1],[2,-1]]; // left, right, top, bottom, back: axis, and which way is in
 function spawn(w,tries=0){if(w===undefined)do{w=Math.floor(Math.random()*(lastWall<0?4:5));if(w===4&&Math.random()<.5)w=Math.floor(Math.random()*4)}while(w===lastWall);const[a,s]=WALLS[w];
  // the hard one, on the back wall, comes half as often as the others, and never first
@@ -294,14 +293,15 @@ function hoopFrame(real,dt){if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)re
 /* ===== 45-size.js ===== */
 // the screen changed under a finger (a phone turned, a window pulled): the finger is still on the same spot of the glass, so everything it remembers is said again in the new measure. No jump, no throw, no turn
 function refit(z,x,y){if(z===zoom&&x===offX&&y===offY)return;const X=v=>(v*z+x-offX)/zoom,Y=v=>(v*z+y-offY)/zoom;for(const f of fing.values()){for(const k of['px','gx','tx'])if(f[k]!==undefined)f[k]=X(f[k]);for(const k of['py','gy','ty'])if(f[k]!==undefined)f[k]=Y(f[k]);for(const p of f.log){p[1]=X(p[1]);p[2]=Y(p[2])}f.past=[]}for(const p of turning.values()){p[0]=X(p[0]);p[1]=Y(p[1])}}
-// ---------- sizes: the cube as large as the shorter side of the screen allows, in the middle; a fine CRT grid (about one dot per point), a slightly larger grid for lettering, and a scene scale that adapts
+// ---------- sizes: the box fills the screen, whatever its shape; a fine CRT grid (about one dot per point), a slightly larger grid for lettering, and a scene scale that adapts
 let lw=1,lh=1,dpr=1,cs=1,cell=1,hs=1.5,hw=1,hh=1,sscale=.84;const hc=document.createElement('canvas'),hx=hc.getContext('2d');
-let zoom=1,offX=0,offY=0; // screen points per point of the world, and where the square picture starts
-function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;dpr=Math.min(devicePixelRatio||1,3);const was=[zoom,offX,offY],room=Math.min(r.width,r.height),z=clamp(room/440,1,1.6);
- cell=Math.max(1,Math.round(z*dpr));lw=lh=Math.max(64,Math.floor(room*dpr/cell+.01));const side=lw*cell/dpr;W=H=SIDE;zoom=side/SIDE;cs=SIDE/lw;c.width=c.height=lw*cell; // whole dots, so that the grid stays even
- offX=Math.round((r.width-side)/2*dpr)/dpr;offY=Math.round((r.height-side)/2*dpr)/dpr;c.style.padding=`${offY}px ${r.width-side-offX}px ${r.height-side-offY}px ${offX}px`; // the empty rim still feels fingers, to turn the box
- refit(...was);hs=Math.max(1,Math.round(1.5*z*dpr))/dpr/zoom;hw=hh=Math.ceil(SIDE/hs);hc.width=hw;hc.height=hh;
- if(!born){b.x=W*.5;b.y=H-M-R;for(const p of P){p.x=M+p.hx*(W-2*M);p.y=M+p.hy*(H-2*M)}born=true}}
+let zoom=1,offX=0,offY=0; // screen points per point of the world, and where the picture starts
+function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;dpr=Math.min(devicePixelRatio||1,3);const was=[zoom,offX,offY],ow=W,oh=H,z=clamp(Math.sqrt(r.width*r.height)/546,1,1.6);
+ cell=Math.max(1,Math.round(z*dpr));lw=Math.max(64,Math.floor(r.width*dpr/cell+.01));lh=Math.max(64,Math.floor(r.height*dpr/cell+.01));const sw=lw*cell/dpr,sh=lh*cell/dpr;zoom=Math.min(sw,sh)/SIDE;W=sw/zoom;H=sh/zoom;cs=cell/dpr/zoom;c.width=lw*cell;c.height=lh*cell; // whole dots, so that the grid stays even
+ offX=Math.round((r.width-sw)/2*dpr)/dpr;offY=Math.round((r.height-sh)/2*dpr)/dpr;c.style.padding=`${offY}px ${r.width-sw-offX}px ${r.height-sh-offY}px ${offX}px`; // at most a few points
+ refit(...was);hs=Math.max(1,Math.round(1.5*z*dpr))/dpr/zoom;hw=Math.ceil(W/hs);hh=Math.ceil(H/hs);hc.width=hw;hc.height=hh;
+ if(!born){b.x=W*.5;b.y=H-M-R;for(const p of P){p.x=M+p.hx*(W-2*M);p.y=M+p.hy*(H-2*M)}born=true}
+ else if(Math.abs(W-ow)+Math.abs(H-oh)>.5){b.x=clamp(M+(b.x-M)*(W-2*M)/(ow-2*M),M+R,W-M-R);b.y=clamp(M+(b.y-M)*(H-2*M)/(oh-2*M),M+R,H-M-R);if(hoop&&!hoop.won){hoop=null;wait=.5}}} // another shape of screen: the room changes shape, and a hoop finds itself a new place
 
 /* ===== 50-overlay.js ===== */
 // ---------- overlay: only the first hint; nothing else is written on the glass
@@ -346,7 +346,7 @@ function flow(dt){walls();const sp=Math.hypot(b.vx,b.vy);stir(lie().x,lie().y,b.
 // ---------- the picture: a lit 3D tank, a refracting glass marble, dither, phosphor, bloom, tube
 const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}',HEAD='precision highp float;varying vec2 v;';
 const SCENE=HEAD+`uniform vec2 S,Q,V;uniform vec3 B;uniform mat3 O;uniform sampler2D D,K,Y;uniform float t,fl,bz;uniform vec3 G[4];uniform vec4 J[4];
-const float ZB=${BACK}.,CAM=430.;
+const float ZB=${BACK}.,CAM=${EYE}.;
 float hs(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float dd(float a,float r){return (texture2D(D,vec2(clamp(a,0.,1.)*.984+.008,(r+.5)/4.)).r-.502)*64.;}
@@ -357,7 +357,7 @@ vec2 tank(vec3 o,vec3 d,float w){vec2 lo=vec2(${M}.),hi=S-${M}.;o.xy=clamp(o.xy,
  vec2 e=(mix(lo,hi,step(0.,d.xy))-o.xy)/(sign(d.xy)*max(abs(d.xy),1e-4));float zb=(ZB-o.z)/max(d.z,1e-3),T=min(min(e.x,e.y),zb);vec3 h=o+d*T;float I=0.,U=.3;vec2 g;vec3 n;
  if(T==zb){g=h.xy-S*.5;n=vec3(0,0,-1);}else if(T==e.x){g=vec2(h.z,h.y-S.y*.5);n=vec3(-sign(d.x),0,0);}else{g=vec2(h.x-S.x*.5,h.z);n=vec3(0,-sign(d.y),0);}
  float zs=CAM/(CAM+bz);vec2 wd=S*.5+(B.xy-S*.5)/zs;vec3 L=vec3(wd,bz)-h;float dl=length(L),lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
- float gr=max(ln(g.x,50.,w),ln(g.y,50.,w)),mi=max(ln(g.x,12.5,w*.7),ln(g.y,12.5,w*.7));
+ vec3 rm=vec3(S-2.*${M}.,ZB),sq=50.*floor(rm/50.+.5)/rm,gp=vec3(h.xy-${M}.,h.z)*sq;vec2 gg=T==zb?gp.xy:T==e.x?gp.zy:gp.xz;float gr=max(ln(gg.x,50.,w),ln(gg.y,50.,w)),mi=max(ln(gg.x,12.5,w*.7),ln(gg.y,12.5,w*.7));
  float fade=exp(-h.z*.0022),mo=smoothstep(4.,70.,h.z);gr*=mo;mi*=mo;I=gr*(.065+lit*.80)*fade+mi*lit*.10+lit*.075;
  {float sm=T==zb?max(-sdb(h.xy),0.):ZB-h.z;I+=exp(-sm*.45)*(.18+lit*.5)+exp(-sm*.07)*(.04+lit*.12);} // the far square, as in 70-webgpu.js
  if(T==zb){ // pressure map on the back wall: the marble is the storm
@@ -658,8 +658,8 @@ fn side(o:vec2f,d0:vec2f,w:vec4f,s:f32)->vec3f{let d=select(d0,vec2f(1e-4),abs(d
 fn tank(o:vec3f,d:vec3f,w:f32,tu:f32)->vec2f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-o.z)/max(d.z,1e-4),d.z>0.);var e=side(o.xy,d.xy,rest(),1.);if(u.pad>.5){e=side(o.xy,d.xy,wl(o.xy+d.xy*min(e.x,zb)),1.);}
  let back=zb<=e.x;let nf=back&&d.z<=0.;let fb=1.-smoothstep(-.35,.35,u.fwd.z);if(nf&&fb<=0.){return vec2f(.04,.3);}let h=o+d*min(e.x,zb);var I=0.;var c=.3;var g=h.xy-u.S*.5;var n=vec3f(0.,0.,select(-1.,1.,nf));if(!back){n=vec3f(-e.yz,0.);g=select(vec2f(g.x,h.z),vec2f(h.z,g.y),abs(n.x)>abs(n.y));}
  let L=u.wb.xyz-h;let dl=length(L);let lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
- let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let gr=max(ln(g.x,50.,w),ln(g.y,50.,w));let mi=max(ln(g.x,12.5,w*.7),ln(g.y,12.5,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022*(380./max(u.ZD.x,380.)))*mo+mi*lit*.10*mo+lit*.072;
- // the far square: where the four sides meet the back. Eight squares of 50 each way, and this seam, let the eye count a cube
+ let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let rm=vec3f(u.S-2.*M,u.ZD.x);let gp=vec3f(h.xy-M,h.z)*50.*round(rm/50.)/rm;var gg=gp.xy;if(!back){gg=select(gp.xz,gp.zy,abs(n.x)>abs(n.y));}let gr=max(ln(gg.x,50.,w),ln(gg.y,50.,w));let mi=max(ln(gg.x,12.5,w*.7),ln(gg.y,12.5,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022*(380./max(u.ZD.x,380.)))*mo+mi*lit*.10*mo+lit*.072;
+ // the far square: where the four sides meet the back. Whole squares of about 50 that meet in every corner, and this seam, let the eye count the room
  let sm=max(select(u.ZD.x-h.z,-sdb(h.xy),back),0.);I+=(exp(-sm*.45)*(.18+lit*.5)+exp(-sm*.07)*(.04+lit*.12))*(1.-fb)*(1.-.7*tu);
  // on the floor: where the marble would land, and where the hoop stands. The eye needs both to judge depth
  if(u.X.x>0.&&n.y<-.5){let q=h.xz-u.wb.xz;let d=length(q);let R=u.wb.w;I+=u.X.x*(exp(-abs(d-R*.95)*.42)*.42+exp(-d*d/(R*R)*1.4)*.16);
