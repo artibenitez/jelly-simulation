@@ -1,7 +1,7 @@
 const $=i=>document.getElementById(i),c=$('c'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),M=20,N=64,F=24;
 let gl=null,gpu=null; // one of these draws: WebGPU where the phone has it, WebGL otherwise
-const EYE=430,OUT=-135; // depths: the viewer, and how far the marble can be lifted out
+const EYE=430; // depth of the viewer, in front of the glass
 // game mode: hoops to score through, and a marble with more weight. Without it, the jelly and the marble alone. The box is the same
 let game=true;try{const g=localStorage.getItem('marble-game');if(g)game=g==='on'}catch(e){}if(window.__game!==undefined)game=window.__game;
 const BACK=640,REST=140; // the back wall, and the depth where the marble lies

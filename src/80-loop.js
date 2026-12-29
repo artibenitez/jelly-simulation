@@ -26,5 +26,5 @@ function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}cons
  const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);jelly(dt);
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}{const w=tint===seenT?tones:(seenT=tint,tones=shades(tint)),k=1-Math.exp(-real*12);for(let i=0;i<3;i++){marA[i]+=(w[0][i]-marA[i])*k;marB[i]+=(w[1][i]-marB[i])*k}}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-real*4));
- if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt,real);timeChip()}else{draw(dt);stats.drawn++}}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go)}}}
+ if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt,real);timeChip()}else{draw(dt);stats.drawn++}}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go,f)}}}
 

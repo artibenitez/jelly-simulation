@@ -6,9 +6,9 @@ const deep=s=>s.ev(`hoop&&hoop.grow>=.6?(()=>{const d=[b.x-hoop.c[0],b.y-hoop.c[
 let all=0,wins=0;for(const size of[{},{w:844,h:390},{w:1200,h:800}]){for(let w=0;w<5;w++){let got=0,first=0,clean=0,worst=0,nan=false,fast=0,times=[];const n=size.w?Math.ceil(N/3):N;
  for(let k=0;k<n;k++){const s=await ready(w,k*77+w*13+5,size);let t=0,shots=0;const s0=s.ev('score');s.run(600);
   while(t<20&&s.ev('score')===s0){const m=s.J().seen,h=s.ev('project([hoop.c[0],hoop.c[1],hoop.c[2]])'),r=()=>Math.random()*2-1;s.down(m.x,m.y,1,{pointerType:'touch'});s.run(150);
-   // lifts it to somewhere below the hoop, and guesses how hard from how far it is
-   const T={pointerType:'touch'},y0=Math.min(size.h?size.h-90:640,Math.max(120,h.y+60+Math.random()*120)),x0=m.x+(h.x-m.x)*.6;for(let i=1;i<=12;i++){s.move(m.x+(x0-m.x)*i/12,m.y+(y0-m.y)*i/12,1,T);s.run(33)}s.run(200);
-   const z=s.ev('hoop?hoop.c[2]:300'),v=(150+(z-150)*2*(1+r()*.3))/1000,dx=h.x-x0+r()*30,dy=Math.min(-40,h.y-y0)+r()*30,l=Math.hypot(dx,dy)||1;for(let i=1;i<=6;i++){s.move(x0+dx/l*v*17*i,y0+dy/l*v*17*i,1,T);s.run(17)}s.up(1,{pointerType:'touch'});shots++;
+   // a flat hoop: hold it over the ring until it glows or a second has passed, and let go. One that faces you: hold it a little below, and flick
+   const T={pointerType:'touch'},flat=s.ev('hoop?hoop.axis[1]===1:true'),bot=(size.h||760)-50,x0=h.x+r()*(flat?22:16),y0=Math.min(bot,Math.max(60,flat?h.y-75-Math.random()*50:h.y+45+Math.random()*60));for(let i=1;i<=12;i++){s.move(m.x+(x0-m.x)*i/12,m.y+(y0-m.y)*i/12,1,T);s.run(33)}s.run(500+Math.random()*700);
+   if(!flat){const v=(350+Math.random()*350)/1000,sl=r()*.10;for(let i=1;i<=6;i++){s.move(x0+sl*v*17*i,y0-v*17*i,1,T);s.run(17)}}else s.run(120);s.up(1,{pointerType:'touch'});shots++;
    for(let i=0;i<150&&s.ev('score')===s0;i++){s.run(17);const j=s.J();worst=Math.max(worst,deep(s));nan||=!Number.isFinite(j.x+j.y+j.z+j.vx);fast=Math.max(fast,Math.hypot(j.vx,j.vy,j.vz))}t+=2.8}
   if(s.ev('score')>s0){got++;times.push(t);if(shots===1)first++;clean+=s.ev('SCORE.clean')}}
  times.sort((a,b)=>a-b);all+=n;wins+=got;console.log(`     ${size.w||393} wide, ${names[w].padEnd(6)}: scored within 20 s ${got}/${n}, first throw ${first}, clean ${clean}, median ${times.length?times[times.length>>1].toFixed(0):'-'} s | deepest overlap ${worst.toFixed(2)} pt`);ok('  solid and sane',worst<3&&!nan)}}
