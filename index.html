@@ -168,12 +168,12 @@ const seen=()=>{const p=project([b.x,b.y,b.z]);return{x:p.x,y:p.y,r:R*p.s}};
 /* ===== 40-physics.js ===== */
 // ---------- physics: a glass marble in a closed glass box of thick jelly. Six rules, and nothing else moves it
 // 1. Weight. The jelly bears most of it, so it sinks slowly: HEFT.pull, the same everywhere, towards the floor
-// 2. Drag, against the jelly around it: a = -(thick + form * speed) * speed. Stokes drag when it is slow, the push of the jelly in front when it is fast; alike in every direction. A moving finger stirs the jelly, and the jelly takes the marble along
+// 2. Drag, against the jelly around it: a = -(thick + form * speed) * speed. Stokes drag when it is slow, the push of the jelly in front when it is fast; alike in every direction
 // 3. Walls are flat (only their look is curved) and give back a little less than they get, less still when it comes slowly: the jelly squeezed out between them eats a slow hit whole (Joseph et al. 2001, restitution against Stokes number)
-// 4. The hand. The finger is a magnet on the glass: the marble comes to the inside of the glass right under it. The longer the hold, the stronger the throw
-// 5. A throw flies along your line of sight: to what the finger points at, straight on the screen. A flick turns it that way
-// 6. A tap is a poke: it bounces away from the finger, straight through its middle from the spot that was touched, and off whatever it lies against. Nothing is random
-const SPRING=1.25;const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],POKE=480,TIP=3,CHARGE=1.25,THROW={min:600,max:4600},WALL={back:.80,eats:26};
+// 4. The hand. A finger held still is a magnet on the glass: it calls the marble back from any depth to the inside of the glass right under it. The longer the hold, the stronger the throw. Nothing but a hold touches it: no poke, no push
+// 5. A throw flies along your line of sight: to what the finger points at, straight on the screen
+// 6. A flick throws as hard as it is quick, into the box and on the way the finger went. Only a marble within REACH can be thrown. Nothing is random
+const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],REACH=300,CHARGE=1.25,THROW={min:600,max:4600},WALL={back:.80,eats:26},FLICK={from:150,full:2800,on:.11,most:240}; // a flick: points of the screen a second that are not one yet, and that throw with all your strength; how far it carries on past the finger, points for each point a second, and at most
 Object.assign(b,{power:0,hold:0,far:0});
 const glass=(a,s)=>s>0?(a<2?M:0):[W-M,H-M,BACK][a],sideNo=(a,s)=>a*2+(s>0?0:1),limit=(a,s)=>glass(a,s)+s*R; // a: axis, s: which way is in; how far the marble's middle may go there
 function push3(u,v){const{right:r,up:p}=view();b.vx+=r[0]*u+p[0]*v;b.vy+=r[1]*u+p[1]*v;b.vz+=r[2]*u+p[2]*v} // a push in the plane that faces you
@@ -185,15 +185,12 @@ function under(tx,ty){const{o,d}=rayAt(tx,ty),w=view().fwd;let best=null,err=1e9
   const q=o.map((x,i)=>i===a?L:clamp(x+d[i]*t,limit(i,1),limit(i,-1))),p=project(q),e=Math.hypot(p.x-tx,p.y-ty);if(e<err-.01){err=e;best=q;side=sideNo(a,s)}}
  const l=Math.hypot(...d);return{at:best||[b.x,b.y,b.z],ray:d.map(x=>x/l),side}}
 const arm=q=>THROW.min*(THROW.max/THROW.min)**q; // how fast a throw of this power leaves
-// letting go of the marble: v is the finger's speed, in points of the screen a second
-function letGo([x,y],f){const s=Math.abs(b.spin)>.02?0:Math.hypot(x,y),V=view(); // let go in the middle of a circle the finger is going sideways: that is spin, not aim
- b.curve=f.tap||s?0:b.spin;if(f.tap){b.spin=0;const[ox,oy]=f.spot,{ray}=under(f.log[0][1],f.log[0][2]),c=Math.sqrt(Math.max(0,1-ox*ox-oy*oy)),n=[0,1,2].map(i=>ray[i]*c-V.right[i]*ox-V.up[i]*oy),l=Math.hypot(...n)||1; // the marble is a ball: the spot tells which way its surface faces
-  [b.vx,b.vy,b.vz]=n.map((x,i)=>x/l*POKE+f.was[i]*.25);for(let a=0;a<3;a++)for(const s of[1,-1])if((b[AX[a]]-limit(a,s))*s<2&&b[VX[a]]*s<0)b[VX[a]]*=-SPRING;{const v=Math.hypot(b.vx,b.vy,b.vz),m=Math.min(1,POKE/v);b.vx*=m;b.vy*=m;b.vz*=m} // a poke gets a livelier hop from what it lies on, but is never stronger than a throw
-  
-  hit('stick',476,n[0]/l,n[1]/l);b.sv-=3;return}
- // the strength is the meter's, or a fast flick's own. Every notch of the ring is the same step up, about a fifth faster, and the weakest throw still beats a poke; the way is the line of sight, turned by the flick, up to 50 degrees
- const q=Math.max(f.shot,Math.min(1,s/2600)*.8),v=arm(q),t=Math.min(1.1,s/900)*.8,{ray}=under(f.tx,f.ty),n=s>1?Math.sin(t)*v/s:0,c=Math.cos(t)*v;
- b.vx=ray[0]*c;b.vy=ray[1]*c;b.vz=ray[2]*c;push3(x*n,y*n);whoosh(q)}
+// letting go of the marble: x, y is the finger's speed, in points of the screen a second
+function letGo([x,y],f){const s0=Math.hypot(x,y),s=s0>FLICK.from?s0:0,shot=f.shot||0;b.curve=0;
+ if(b.z>REACH||!s&&!shot&&!b.spin){const w=f.was&&b.hold<.14?f.was:[0,0,0],k=b.z>REACH?.25:0;b.vx=w[0]||b.vx*k;b.vy=w[1]||b.vy*k;b.vz=w[2]||b.vz*k;b.spin=0;return} // not in your hand yet, or only touched: let go of, not thrown
+ // the strength is the ring's or the flick's, whichever is more; every notch of the ring is the same step up, about a fifth faster. The way is the line of sight, and a flick carries on past the finger the way it went
+ b.curve=b.spin;const q=Math.max(shot,Math.min(1,s/FLICK.full)),v=arm(q),{ray}=under(f.tx,f.ty),{right:r,up:p,focal}=view(),k=s?Math.min(FLICK.most,(s-FLICK.from)*FLICK.on)/focal/s:0,d=ray.map((e,i)=>e+(r[i]*x+p[i]*y)*k),l=Math.hypot(...d);
+ [b.vx,b.vy,b.vz]=d.map(e=>e/l*v);whoosh(q)}
 // 7. Spin. While you hold it, circles of the finger wind the marble up: b.spin, -1 to 1. Clockwise as you see it is plus and bends the throw to your RIGHT; counterclockwise is minus and bends it to your left, the exact mirror
 // The force is Rubinow and Keller's for a ball spinning in thick fluid: across the way it flies, as strong as spin times speed. So the path turns at a rate set by the spin alone, a slow throw bends as readily as a fast one, and speed is neither won nor lost
 // The jelly brakes a spin 10/3 times as fast as it brakes the flight (torque 8 pi mu r^3 against drag 6 pi mu r, for a solid ball), so every curve runs out by itself
@@ -205,7 +202,8 @@ function scuff(a,s){if(!b.spin)return;if(a===1){b.spin*=.9;return}const g=SPIN.g
 b.spin=b.curve=0;b.rim=-9; // curve: the spin a throw left the hand with, for the score; 0 once anything else has touched the marble
 // the finger's path on the screen: how far it has turned, counted only while it is round. A straight drag never turns; a shake turns back on a flat line, which is not round
 function wind(f,x,y){const Q=f.path||(f.path=[[x,y,0,0]]),l=Q[Q.length-1],dx=x-l[0],dy=y-l[1];if(dx*dx+dy*dy<9)return;const way=Math.atan2(dy,dx);let d=0;if(Q.length>1){d=way-l[2];d=Math.atan2(Math.sin(d),Math.cos(d))}Q.push([x,y,way,d]);
- let turned=0,i=Q.length;while(i>1&&turned<6.6)turned+=Math.abs(Q[--i][3]);if(i>1)Q.splice(0,i-1);if(Q.length>240)Q.shift();if(Math.abs(d)>1.9||!d)return;
+ let turned=0,i=Q.length;while(i>1&&turned<6.6)turned+=Math.abs(Q[--i][3]);if(i>1)Q.splice(0,i-1);if(Q.length>240)Q.shift();if(Math.abs(d)>1.2||!d)return; // a corner, as when a flick leaves the circle, is no turning either way
+
  let A=0,L=0;for(let j=0;j<Q.length;j++){const a=Q[j],b=Q[(j+1)%Q.length];A+=a[0]*b[1]-b[0]*a[1];L+=Math.hypot(b[0]-a[0],b[1]-a[1])}const round=clamp((6.283*Math.abs(A)/(L*L)-.35)/.25,0,1); // 1 for a circle, near 0 for a line there and back
  let w=f.wind||0;w+=d/6.283*round*(w*d<0?2:1);f.wind=clamp(w,-SPIN.full,SPIN.full);if(round>0)f.idle=0}
 let touching=0;
@@ -218,14 +216,9 @@ function step(h,k){const V=view(),{eye:E,right:r,up:p,fwd:w}=V,dot=(a,x,y,z)=>a[
   b.x+=m[0];b.y+=m[1];b.z+=m[2];const l=Math.hypot(...m)/h,z=l>5200?5200/l:1;[b.vx,b.vy,b.vz]=m.map(x=>x/h*z);const far=Math.hypot(...d);b.far=Math.max(b.far,far);if(far<2&&b.far>40){hit(KIND[side],Math.min(900,b.far*2.2),side===0?-1:side===1?1:0,side===2?-1:side===3?1:0);b.far=0}
   f.idle=(f.idle||0)+h/PACE;if(f.wind&&f.idle>.25)f.wind*=Math.exp(-h/PACE);{const w=f.wind||0;b.spin=Math.sign(w)*clamp((Math.abs(w)-SPIN.dead)/(SPIN.full-SPIN.dead),0,1)} // held still, it winds down
   if(b.hold>.2){const was=b.power;b.power=Math.min(1,(b.hold-.2)*PACE/CHARGE);const n=Math.floor(b.power*8);if(n>Math.floor(was*8)){charge(n);if(n===8&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}}if(!f.up)b.shot=b.power}
- else{b.hold=b.power=b.far=0;const G=down(p),v=[b.vx,b.vy,b.vz],u=[0,0,0];
-  for(const g of fing.values()){const sp=Math.hypot(g.vx,g.vy),reach=R*3.2,d=Math.hypot(on(r)-g.u,on(p)-g.v);if(sp>20&&d<reach){const q=(1-d/reach)**2*Math.min(1,900/sp);for(let i=0;i<3;i++)u[i]+=(r[i]*g.vx+p[i]*g.vy)*q}} // the jelly around it, stirred
-  const rel=v.map((x,i)=>x-u[i]),keep=Math.exp(-(HEFT.thick+HEFT.form*Math.hypot(...rel))*h);[b.vx,b.vy,b.vz]=rel.map((x,i)=>u[i]+x*keep+HEFT.pull*G[i]*h);const sp=Math.hypot(b.vx,b.vy,b.vz);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp;b.vz*=5200/sp}
+ else{b.hold=b.power=b.far=0;const G=down(p),v=[b.vx,b.vy,b.vz],keep=Math.exp(-(HEFT.thick+HEFT.form*Math.hypot(...v))*h);[b.vx,b.vy,b.vz]=v.map((x,i)=>x*keep+HEFT.pull*G[i]*h);const sp=Math.hypot(b.vx,b.vy,b.vz);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp;b.vz*=5200/sp}
   if(b.spin){const v=[b.vx,b.vy,b.vz];b.spin=whirl(v,b.spin,h);[b.vx,b.vy,b.vz]=v}
   b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h}
- // a finger that meets its surface pushes it
- for(const[id,g]of fing){if(id===holder||g.fresh)continue;let du=on(r)-g.u,dv=on(p)-g.v,d=Math.hypot(du,dv);const old=g.on;g.on=d<R+TIP;if(!g.on)continue;b.curve=0;if(d<.01){du=0;dv=-1;d=1}const nu=du/d,nv=dv/d,m=R+TIP-Math.hypot(on(r)-g.u,on(p)-g.v),rv=(dot(r,b.vx,b.vy,b.vz)-g.vx)*nu+(dot(p,b.vx,b.vy,b.vz)-g.vy)*nv;
-  b.x+=(r[0]*nu+p[0]*nv)*m;b.y+=(r[1]*nu+p[1]*nv)*m;b.z+=(r[2]*nu+p[2]*nv)*m;if(rv<0){push3(-1.72*rv*nu,-1.72*rv*nv);if(!old)hit('stick',-rv,-r[0]*nu-p[0]*nv,-r[1]*nu-p[1]*nv)}}
  hoopStep(h,!!f);if(rimmed===t){if(t-b.rim>.1)b.spin*=1-SPIN.grip*5/7;b.rim=t} // the ring grips it as the glass does
  // the six walls
  touching=0;for(let a=0;a<3;a++)for(const s of[1,-1]){const L=limit(a,s),x=AX[a],v=VX[a];if((b[x]-L)*s>0)continue;b[x]=L;touching|=1<<sideNo(a,s);const hard=-b[v]*s;if(f||hard<=0)continue;
@@ -1106,30 +1099,36 @@ function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}cons
 
 /* ===== 90-input.js ===== */
 
-// ---------- fingers, keys. One finger on the marble is the hand, and while it holds, no other finger counts. Without a hand on it, every finger pushes
+// ---------- fingers, keys. The marble within reach is grabbed at once. From farther off a finger held still, anywhere, calls it back. While one finger holds it, no other counts; nothing else a finger does touches it
 // where a finger is: the point of the picture that is seen under it, then the point of the screen itself
 const at=e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return[...seenAt(x,y),x,y]},hide=()=>hid=true;
-const GRACE=45,MOVED=12; // the hand starts at once, but for GRACE ms a touch that has not moved 12 points does not bat the marble. A hand is as big on every screen: what it can hit, how still it is and how hard it flicks count in points of the screen, not of the world
-const onMarble=(sx,sy)=>{const m=seen(),[x,y]=shown(m.x,m.y);return Math.hypot(x-sx,y-sy)<Math.max(22,m.r*zoom+5)};
+const GRACE=45,MOVED=12,GRAB=64,CALL=150; // GRAB: how far beside a marble within reach a finger may land, in points of the screen; CALL: ms a finger must lie still to call it. A hand is as big on every screen: all of it counts in points of the screen, not of the world
+const inReach=()=>b.z<REACH&&b.vz<250,onMarble=(sx,sy)=>{const m=seen(),[x,y]=shown(m.x,m.y);return inReach()&&Math.hypot(x-sx,y-sy)<Math.max(GRAB,m.r*zoom+30)}; // one that is flying off is out of your hands
 // the power ring: close round the marble for a mouse, but clear of a fingertip, which hides about 35 points around it. It opens out of the marble as the power comes
 const TIPS=42;function ringAt(){const r=seen().r+9,f=fing.get(holder);if(!f||!f.touch)return r;const k=Math.min(1,b.power*6);return r+Math.max(0,TIPS/zoom-r)*k*(2-k)}
 function hand(id,o){const L=o.log,z=L[L.length-1],a=[...L].reverse().find(p=>z[0]-p[0]>=16)||z;
  const f={x:0,y:0,z:0,u:0,v:0,px:a[1],py:a[2],tx:z[1],ty:z[2],vx:0,vy:0,up:false,born:o.born,near:o.near,far:false,touch:o.touch,fresh:o.touch,was:[b.vx,b.vy,b.vz],log:L};
- {const m=seen(),x=(L[0][1]-m.x)/m.r,y=(L[0][2]-m.y)/m.r,k=Math.min(1,.92/(Math.hypot(x,y)||1));f.spot=[x*k,y*k]} // where on its surface it was touched, -1 to 1
- fing.set(id,f);if(holder===null&&(o.near||onMarble(z[3],z[4]))){holder=id;for(const k of[...fing.keys()])if(k!==id)fing.delete(k)}} // a palm that lay there already lets go of the marble, for good
-function settle(){const n=performance.now();for(const f of fing.values())if(f.fresh&&n-f.born>=GRACE)f.fresh=false}
-const held=()=>holder!==null&&fing.has(holder)&&!fing.get(holder).up,drop=id=>{fing.delete(id);if(holder===id){holder=null;b.spin=0}},clear=()=>{if(holder!==null)b.spin=0;fing.clear();holder=null};
+ fing.set(id,f);if(holder===null&&o.near)take(id)}
+function take(id){holder=id;for(const k of[...fing.keys()])if(k!==id)fing.delete(k)} // a palm that lay there already lets go of the marble, for good
+// a single finger that has lain still for a moment calls the marble. A swipe does not, nor does a palm
+function settle(){const n=performance.now();for(const[id,f]of fing){if(f.fresh&&n-f.born>=GRACE)f.fresh=false;if(holder===null&&fing.size===1&&!f.up&&n-f.born>=CALL){const L=f.log,z=L[L.length-1],a=[...L].reverse().find(p=>n-p[0]>=100)||L[0];if(Math.hypot(z[3]-a[3],z[4]-a[4])<MOVED){f.was=null;f.path=null;take(id)}}}}
+const held=()=>holder!==null&&fing.has(holder)&&!fing.get(holder).up,still=()=>{b.spin=b.vx=b.vy=b.vz=0},drop=id=>{fing.delete(id);if(holder===id){holder=null;still()}},clear=()=>{if(holder!==null)still();fing.clear();holder=null};
 c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();hide();const id=e.pointerId,p=at(e),now=performance.now();drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
  try{c.setPointerCapture(id)}catch(_){}
  hand(id,{born:now,touch,near:onMarble(p[2],p[3]),log:[[e.timeStamp,...p]]})});
 c.addEventListener('pointermove',e=>{const id=e.pointerId,p=at(e),f=fing.get(id);
- if(!f||f.up)return;[f.tx,f.ty]=p;if(Math.hypot(p[2]-f.log[0][3],p[3]-f.log[0][4])>MOVED){f.fresh=false;f.far=true}if(id===holder)wind(f,p[2],p[3]);f.log.push([e.timeStamp,...p]);if(f.log.length>12)f.log.shift();if(e.pointerType==='mouse'&&!(e.buttons&1))end(e)});
-const end=e=>{const id=e.pointerId;const f=fing.get(id);
- if(f&&!f.up){f.up=true;f.shot=b.shot||0; /* what the ring showed when the finger left */ const L=f.log,z=L[L.length-1];f.tap=id===holder&&f.near&&performance.now()-f.born<200&&!f.far;const a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000,x=z[1]-a[1],y=z[2]-a[2],k=Math.hypot(z[3]-a[3],z[4]-a[4])/(Math.hypot(x,y)||1)/d;f.go=e.timeStamp-z[0]<80&&d>.004?[x*k,y*k]:[0,0]; /* the way it goes in the picture, as fast as on the screen */}wake()};c.addEventListener('pointerup',end);
-// a touch taken away by the phone is not a throw: whatever it held is simply let go
-c.addEventListener('pointercancel',e=>drop(e.pointerId));c.addEventListener('lostpointercapture',e=>{const f=fing.get(e.pointerId);if(!f||!f.up)drop(e.pointerId)});
+ if(!f||f.up)return;[f.tx,f.ty]=p;if(Math.hypot(p[2]-f.log[0][3],p[3]-f.log[0][4])>MOVED){f.fresh=false;f.far=true}if(id===holder)wind(f,p[2],p[3]);f.log.push([e.timeStamp,...p]);if(f.log.length>40)f.log.shift();if(e.pointerType==='mouse'&&!(e.buttons&1))end(e)});
+// how fast the finger was going when it left, in points of the screen a second and the way it goes in the picture. A lift that comes late, after the last move, counts for less and less: by then the finger had stopped
+function lift(L,now){const z=L[L.length-1],a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000,fresh=clamp((190-(now-z[0]))/110,0,1);if(d<.004||!fresh)return[0,0];
+ // wound up, it may be let go in the middle of a circle: that is spin, not aim. Only the last 70 points count, and only as far as they run straight
+ let line=1;if(Math.abs(b.spin)>.02){let way=0,turn=0,old=null,e=z;for(let i=L.length-2;i>=0&&way<70;i--){const x=e[3]-L[i][3],y=e[4]-L[i][4],l=Math.hypot(x,y);if(l<3)continue;const g=Math.atan2(y,x);if(old!==null)turn+=Math.atan2(Math.sin(g-old),Math.cos(g-old));old=g;way+=l;e=L[i]}line=clamp((.8-Math.abs(turn))/.4,0,1)}
+ return[(z[3]-a[3])/d*fresh*line,(z[4]-a[4])/d*fresh*line]}
+const end=e=>{const id=e.pointerId,f=fing.get(id);if(f&&!f.up){f.up=true;f.shot=b.shot||0; /* what the ring showed when the finger left */f.go=lift(f.log,e.timeStamp)}wake()};c.addEventListener('pointerup',end);
+// a touch taken away by the phone in the middle of a flick is that flick; otherwise what it held is simply let go
+c.addEventListener('pointercancel',e=>{const f=fing.get(e.pointerId);if(f&&!f.up&&e.pointerId===holder&&Math.hypot(...lift(f.log,e.timeStamp))>FLICK.from*2)end(e);else drop(e.pointerId)});c.addEventListener('lostpointercapture',e=>{const f=fing.get(e.pointerId);if(!f||!f.up)drop(e.pointerId)});
 addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('gesturestart',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-const nudge=(x,y)=>{b.spin=b.curve=0;push3(x*620,y*620)};
+// the keys and VoiceOver: a throw that way, or, when it is out of reach, back to the glass with just the speed that the jelly eats up on the way
+const nudge=(x,y)=>{if(holder!==null)return;b.spin=b.curve=0;if(b.z>REACH){b.vx=b.vy=0;b.vz=-(Math.exp(HEFT.form*(b.z-R))-1)*HEFT.thick/HEFT.form;return}const m=seen();letGo([x*1300,y*1300],{shot:0,tx:m.x,ty:m.y})};
 c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();wake();hide();nudge(...k)}});
 // for the band only: four fingers at once (not while the marble is held: that is a palm), or the F key, shows how the machine is doing; again hides it
 {let box=null;const show=()=>{if(box){box.remove();box=null;return}box=document.createElement('pre');box.style.cssText='position:absolute;left:50%;top:6%;transform:translateX(-50%);margin:0;padding:8px 10px;background:#000a;color:#9fb0ff;font:12px/1.4 ui-monospace,monospace;pointer-events:none;z-index:9';$('stage').append(box);
@@ -1138,9 +1137,9 @@ c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],Arro
  const on=new Set();c.addEventListener('pointerdown',e=>{on.add(e.pointerId);if(on.size===4&&!held())show()});for(const k of['pointerup','pointercancel'])c.addEventListener(k,e=>on.delete(e.pointerId));addEventListener('keydown',e=>{if(e.key==='f'&&!e.metaKey&&!e.ctrlKey)show()})}
 document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)clear()});
 // for VoiceOver: buttons that are read out but never seen, and never in the way of a finger or the Tab key
-c.setAttribute('aria-label','A glass marble floating in a box of jelly. Hold it to pull it to the glass and gather strength, aim, and let go to throw. Tap it to bounce it, or use the arrow keys.');
+c.setAttribute('aria-label','A glass marble floating in a box of jelly. Flick it to throw it into the box. Hold to call it back to the glass and gather strength, aim, and let go to throw. Circle first and it curves. The arrow keys throw it and call it back too.');
 {const g=document.createElement('div');g.setAttribute('role','group');g.setAttribute('aria-label','Marble');g.style.cssText='position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none';
- for(const[n,f]of[['Toss the marble',()=>nudge(Math.random()<.5?-1.2:1.2,-2.2)],['Push the marble left',()=>nudge(-1.5,0)],['Push the marble right',()=>nudge(1.5,0)]]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();hide();f()});g.append(a)}$('stage').append(g)}
+ for(const[n,f]of[['Throw the marble',()=>nudge(0,-1)],['Throw the marble left',()=>nudge(-1,0)],['Throw the marble right',()=>nudge(1,0)]]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();hide();f()});g.append(a)}$('stage').append(g)}
 c.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});c.addEventListener('webglcontextrestored',()=>{init();ok=true});
 (async()=>{let g=null;if(!/webgl/.test(location.hash))try{g=await startGPU()}catch(e){console.info('WebGPU not used:',e.message)}
  if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl';$('mode').hidden=true}tally();
