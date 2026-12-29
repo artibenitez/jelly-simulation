@@ -1,6 +1,10 @@
 # Changelog
 
 ## Studio, not released: the window (2026-12-29)
+- A very deep box, four times its shorter side. Hoops float free and always face you, at any distance, in phrases from near to far. Throws are twice as strong. The hoop glows when letting go would score.
+- Koi, as holograms: four coats, some marked in the marble's colour. They swim about unaware of the marble; where it goes through one, the hologram tears, and only then does the fish notice and dart off. New ones come in past the camera.
+- Spin: circle the held marble. The force and the braking are those of a ball spinning in thick fluid (sources in the band's notes): a slow throw bends more, every curve runs out by itself, the glass takes some of the spin. No spin, no curve. A hoop scored with spin is worth 3 and sounds it.
+- The switch shows a ring that faces you.
 - Turning the box is gone: the view is a window. While the marble is held, no other finger or palm counts.
 - The clock of the whole world runs 1.3 times as fast. Weight, thickness and paths are the same, only sooner. The score clears as the next hoop comes.
 - The dirt, by Paul: small grid, contour lines, dust and crosses; fast throws leave ghosts, a full ring flares. (A worn, lit hall was tried and sent home: the room is dark and no real place.)
