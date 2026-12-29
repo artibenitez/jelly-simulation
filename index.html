@@ -340,7 +340,7 @@ function flow(dt){walls();const sp=Math.hypot(b.vx,b.vy);stir(lie().x,lie().y,b.
 // ---------- the picture: a lit 3D tank, a refracting glass marble, dither, phosphor, bloom, tube
 const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}',HEAD='precision highp float;varying vec2 v;';
 const SCENE=HEAD+`uniform vec2 S,Q,V;uniform vec3 B;uniform mat3 O;uniform sampler2D D,K,Y;uniform float t,fl,bz;uniform vec3 G[4];uniform vec4 J[4];
-const float ZB=250.,CAM=430.;
+const float ZB=${BACK}.,CAM=430.;
 float hs(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float dd(float a,float r){return (texture2D(D,vec2(clamp(a,0.,1.)*.984+.008,(r+.5)/4.)).r-.502)*64.;}
@@ -351,8 +351,9 @@ vec2 tank(vec3 o,vec3 d,float w){vec2 lo=vec2(${M}.),hi=S-${M}.;o.xy=clamp(o.xy,
  vec2 e=(mix(lo,hi,step(0.,d.xy))-o.xy)/(sign(d.xy)*max(abs(d.xy),1e-4));float zb=(ZB-o.z)/max(d.z,1e-3),T=min(min(e.x,e.y),zb);vec3 h=o+d*T;float I=0.,U=.3;vec2 g;vec3 n;
  if(T==zb){g=h.xy-S*.5;n=vec3(0,0,-1);}else if(T==e.x){g=vec2(h.z,h.y-S.y*.5);n=vec3(-sign(d.x),0,0);}else{g=vec2(h.x-S.x*.5,h.z);n=vec3(0,-sign(d.y),0);}
  float zs=CAM/(CAM+bz);vec2 wd=S*.5+(B.xy-S*.5)/zs;vec3 L=vec3(wd,bz)-h;float dl=length(L),lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
- float gr=max(ln(g.x,44.,w),ln(g.y,44.,w)),mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));
+ float gr=max(ln(g.x,50.,w),ln(g.y,50.,w)),mi=max(ln(g.x,12.5,w*.7),ln(g.y,12.5,w*.7));
  float fade=exp(-h.z*.0022),mo=smoothstep(4.,70.,h.z);gr*=mo;mi*=mo;I=gr*(.065+lit*.80)*fade+mi*lit*.10+lit*.075;
+ {float sm=T==zb?max(-sdb(h.xy),0.):ZB-h.z;I+=exp(-sm*.45)*(.18+lit*.5)+exp(-sm*.07)*(.04+lit*.12);} // the far square, as in 70-webgpu.js
  if(T==zb){ // pressure map on the back wall: the marble is the storm
   vec2 r=h.xy-wd;float bd=length(r);float an=atan(r.y,r.x);
   float pr=ns(h.xy*.0085+vec2(t*.05,-t*.03))*3.4+ns(h.xy*.021-vec2(t*.04))*1.1+4.6*exp(-bd*bd/(B.z*B.z*7.))+.16*sin(an*3.+bd*.045-t*2.)*exp(-bd*.008);
@@ -651,7 +652,9 @@ fn side(o:vec2f,d0:vec2f,w:vec4f,s:f32)->vec3f{let d=select(d0,vec2f(1e-4),abs(d
 fn tank(o:vec3f,d:vec3f,w:f32,tu:f32)->vec2f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-o.z)/max(d.z,1e-4),d.z>0.);var e=side(o.xy,d.xy,rest(),1.);if(u.pad>.5){e=side(o.xy,d.xy,wl(o.xy+d.xy*min(e.x,zb)),1.);}
  let back=zb<=e.x;let nf=back&&d.z<=0.;let fb=1.-smoothstep(-.35,.35,u.fwd.z);if(nf&&fb<=0.){return vec2f(.04,.3);}let h=o+d*min(e.x,zb);var I=0.;var c=.3;var g=h.xy-u.S*.5;var n=vec3f(0.,0.,select(-1.,1.,nf));if(!back){n=vec3f(-e.yz,0.);g=select(vec2f(g.x,h.z),vec2f(h.z,g.y),abs(n.x)>abs(n.y));}
  let L=u.wb.xyz-h;let dl=length(L);let lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
- let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let gr=max(ln(g.x,44.,w),ln(g.y,44.,w));let mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022*(380./max(u.ZD.x,380.)))*mo+mi*lit*.10*mo+lit*.072;
+ let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let gr=max(ln(g.x,50.,w),ln(g.y,50.,w));let mi=max(ln(g.x,12.5,w*.7),ln(g.y,12.5,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022*(380./max(u.ZD.x,380.)))*mo+mi*lit*.10*mo+lit*.072;
+ // the far square: where the four sides meet the back. Eight squares of 50 each way, and this seam, let the eye count a cube
+ let sm=max(select(u.ZD.x-h.z,-sdb(h.xy),back),0.);I+=(exp(-sm*.45)*(.18+lit*.5)+exp(-sm*.07)*(.04+lit*.12))*(1.-fb)*(1.-.7*tu);
  // on the floor: where the marble would land, and where the hoop stands. The eye needs both to judge depth
  if(u.X.x>0.&&n.y<-.5){let q=h.xz-u.wb.xz;let d=length(q);let R=u.wb.w;I+=u.X.x*(exp(-abs(d-R*.95)*.42)*.42+exp(-d*d/(R*R)*1.4)*.16);
   let e=h.xz-u.HC.xz;let hr=select(length(vec2f(max(abs(e.x)-u.HC.w,0.),e.y)),abs(length(e)-u.HC.w),abs(u.HA.y)>.5);I+=u.X.y*exp(-hr*.34)*.26;}
