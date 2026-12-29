@@ -1,6 +1,6 @@
 # Changelog
 
-## Studio, not released: the window (2026-12-29)
+## 1.4.0, the window, the deep box and the koi (2026-12-29)
 - A very deep box, four times its shorter side. Hoops float free and always face you, at any distance, in phrases from near to far. Throws are twice as strong. The hoop glows when letting go would score.
 - Koi, as small holograms, on a shape made with Higgsfield's text to 3D (tools/koi.glb), with our own coats and swimming: four coats, some marked in the marble's colour. They swim about, in and out through the walls, and know nothing of the marble; where it goes through one, its picture goes plainly out of focus and comes back. New ones come in past the camera. They make no sound.
 - Spin: circle the held marble. The force and the braking are those of a ball spinning in thick fluid (sources in the band's notes): a slow throw bends more, every curve runs out by itself, the glass takes some of the spin. No spin, no curve. A hoop scored with spin is worth 3 and sounds it.
