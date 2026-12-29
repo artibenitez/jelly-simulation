@@ -9,7 +9,7 @@ final class Sound {
     private let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
     private let work = DispatchQueue(label: "sound", qos: .userInteractive)
     private(set) var struck = 0, loudest: Float = 0
-    private var busy = 0.0, busyAt = 0.0, observers: [NSObjectProtocol] = []
+    private var busy = 0.0, busyAt = 0.0, observers: [NSObjectProtocol] = [], wired = false
 
     init() {
         room.loadFactoryPreset(.smallRoom); room.wetDryMix = 9
@@ -17,7 +17,7 @@ final class Sound {
         for _ in 0..<12 { let p = AVAudioPlayerNode(); engine.attach(p); engine.connect(p, to: engine.mainMixerNode, format: format); players.append(p) }
         // everything goes through one small room and a ceiling, so a crowd of hits cannot distort
         engine.disconnectNodeOutput(engine.mainMixerNode)
-        engine.connect(engine.mainMixerNode, to: room, format: format); engine.connect(room, to: limiter, format: format); engine.connect(limiter, to: engine.outputNode, format: format)
+        engine.connect(engine.mainMixerNode, to: room, format: format); engine.connect(room, to: limiter, format: format)
         let n = NotificationCenter.default
         observers = [n.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in self?.start() },
                      n.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] m in
@@ -30,6 +30,8 @@ final class Sound {
         work.async { [self] in
             let s = AVAudioSession.sharedInstance()
             try? s.setCategory(.ambient, options: .mixWithOthers); try? s.setPreferredSampleRate(48000); try? s.setPreferredIOBufferDuration(0.004); try? s.setActive(true)
+            guard engine.outputNode.outputFormat(forBus: 0).sampleRate > 0 else { return } // nothing to play through yet; the next touch tries again
+            if !wired { wired = true; engine.connect(limiter, to: engine.outputNode, format: format) }
             if !engine.isRunning { engine.prepare(); do { try engine.start() } catch { return } }
             for p in players where !p.isPlaying { p.play() }
         }

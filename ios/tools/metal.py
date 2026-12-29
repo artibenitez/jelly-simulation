@@ -23,7 +23,7 @@ for k in('carry','push','thick','gather','free','middle'):
 for k in('smooth','down','sizes','up'):
     s=v(W['f_'+k],('override nx:i32;override ny:i32;override nz:i32;override of0:i32;override of1:i32;override col:i32=0;','struct Lv{nx:i32,ny:i32,nz:i32,of0:i32,of1:i32,col:i32,p0:i32,p1:i32};@group(0) @binding(3) var<uniform> lv:Lv;'))
     h,t=s.split('var<uniform> lv:Lv;');src['f_'+k]=h+'var<uniform> lv:Lv;'+re.sub(r'(?<![\w.])(nx|ny|nz|of0|of1|col)(?!\w)',r'lv.\1',t)
-T=pathlib.Path(tempfile.mkdtemp());out=['// Made by ios/tools/metal.py from the web version. Do not edit by hand.\n#include <metal_stdlib>\n#include <simd/simd.h>\n#pragma clang diagnostic ignored "-Wunused-variable"\n#pragma clang diagnostic ignored "-Wunused-const-variable"\nusing metal::uint;\n']
+T=pathlib.Path(tempfile.mkdtemp());out=['// Made by ios/tools/metal.py from the web version. Do not edit by hand.\n#include <metal_stdlib>\n#include <simd/simd.h>\nusing metal::uint;\n']
 KIND=[('sampler','sampler'),('texture','texture'),('','buffer')]
 for k,s in src.items():
     s=re.sub(r'fn (vs|fs|main)\(',lambda m:f"fn {k}_{m[1]}(",s);(T/f'{k}.wgsl').write_text(s)
@@ -35,6 +35,14 @@ for k,s in src.items():
         line=x[0];n=re.search(r'(\w+) \[\[user\(fake\d+\)\]\]',line)[1];base=n.rstrip('_');i=B.get(n,B.get(base));assert i is not None,(k,line)
         kind='sampler' if 'metal::sampler' in line else 'texture' if 'metal::texture' in line else 'buffer';return re.sub(r'\[\[user\(fake\d+\)\]\]',f'[[{kind}({i})]]',line)
     m=re.sub(r'[^\n]*\[\[user\(fake\d+\)\]\][^\n]*',fix,m);assert 'fake' not in m and '_buffer_sizes' not in m,(k,[l for l in m.split('\n') if 'sizes' in l][:3])
+    # the translator leaves names behind that nothing reads: take them out, function by function, until none is left
+    def tidy(f):
+        while True:
+            dead=[x for x in re.finditer(r'\n[ \t]+(?:const )?[\w:<>]+ (\w+) = [^;\n]*;',f) if len(re.findall(rf'\b{x[1]}\b',f))==1]
+            if not dead:return f
+            for x in reversed(dead):f=f[:x.start()]+f[x.end():]
+    m=re.sub(r'\n[^\n]*\) \{\n.*?\n\}',lambda x:tidy(x[0]),m,flags=re.S)
+    m=re.sub(r'\nconstant \w[\w:]* (\w+) = [^;\n]*;',lambda x:x[0] if len(re.findall(rf'\b{x[1]}\b',m))>1 else '',m)
     body='\n'.join(l for l in m.split('\n') if not l.startswith('#include') and not l.startswith('using metal::uint') and not l.startswith('// '))
     out.append(f'\n// ===== {k} =====\nnamespace n_{k} {{\n{body}\n}}\nusing namespace n_{k};\n' if False else f'\n// ===== {k} =====\n'+body);src[k]=(s,m)
 # each shader keeps its own copies of the shared helpers in a namespace; only the entry points are seen from outside

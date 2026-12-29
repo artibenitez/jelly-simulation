@@ -1,8 +1,6 @@
 // Made by ios/tools/metal.py from the web version. Do not edit by hand.
 #include <metal_stdlib>
 #include <simd/simd.h>
-#pragma clang diagnostic ignored "-Wunused-variable"
-#pragma clang diagnostic ignored "-Wunused-const-variable"
 using metal::uint;
 
 // ===== motes =====
@@ -619,7 +617,6 @@ struct V {
     metal::float2 v;
     char _pad2[8];
 };
-constant uint INK = 8000u;
 constant bool VOL = true;
 
 float hs(
@@ -2213,7 +2210,6 @@ struct V {
     metal::float2 v;
     char _pad2[8];
 };
-constant uint INK = 8000u;
 
 float hs(
     metal::float2 p
@@ -2529,7 +2525,6 @@ struct V {
     metal::float2 v;
     char _pad2[8];
 };
-constant uint INK = 8000u;
 
 float hs(
     metal::float2 p_1
@@ -2887,7 +2882,6 @@ struct V {
     metal::float2 v;
     char _pad2[8];
 };
-constant uint INK = 8000u;
 
 float hs(
     metal::float2 p
@@ -3192,7 +3186,6 @@ struct V {
     metal::float2 v;
     char _pad2[8];
 };
-constant uint INK = 8000u;
 
 float hs(
     metal::float2 p
@@ -3659,8 +3652,6 @@ struct f_carry_mainInput {
     metal::float3 q_1 = (_e24 - _e27) / _e31;
     metal::float4 _e37 = S.sample(sm, q_1, metal::level(0.0));
     o.write(_e37, metal::uint3(i_3));
-    metal::float4 _e40 = E.read(metal::uint3(i_3), 0);
-    metal::float3 e0_ = _e40.xyz;
     uint2 loop_bound = uint2(4294967295u);
     bool loop_init = true;
     while(true) {
@@ -4316,7 +4307,6 @@ struct f_thick_mainInput {
     metal::float3 y = {};
     metal::int3 i_3 = static_cast<metal::int3>(id);
     metal::float3 _e2 = hh(u);
-    metal::float3 _e3 = at(i_3, u);
     metal::float4 b = B0_.read(metal::uint3(i_3), 0);
     metal::float4 _e9 = X.read(metal::uint3(i_3), 0);
     metal::float3 x = _e9.xyz;
@@ -4600,7 +4590,6 @@ struct f_gather_mainInput {
     float y = {};
     metal::int3 i_3 = static_cast<metal::int3>(id);
     metal::float3 _e2 = hh(u);
-    metal::float3 _e3 = at(i_3, u);
     bool _e4 = inn(i_3, u);
     if (!(_e4)) {
         return;
@@ -5206,8 +5195,6 @@ struct f_middle_mainInput {
 , metal::texture3d<float, metal::access::write> o [[texture(3)]]
 ) {
     metal::int3 i_3 = static_cast<metal::int3>(id);
-    metal::float3 _e2 = hh(u);
-    metal::float3 _e3 = at(i_3, u);
     metal::float4 _e7 = X.read(metal::uint3(i_3), 0);
     metal::float4 _e10 = Y.read(metal::uint3(i_3), 0);
     o.write(metal::mix(_e7, _e10, 0.5), metal::uint3(i_3));
