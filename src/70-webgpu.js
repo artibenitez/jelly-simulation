@@ -76,7 +76,7 @@ dots:`struct P{p:vec3f,l:f32,v:vec3f,k:f32,r:vec2f,e:f32,o:f32};@group(0) @bindi
  var br=0.;var z=1.05;var gt=0.;if(mo){let fade=smoothstep(0.,1.,p.l)*smoothstep(0.,1.,p.r.x-p.l);let tw=.5+.5*sin(u.t*(1.+p.r.y*3.)+p.r.y*60.);br=(.05+nr*.42*tw+min(sp*.0011,.30))*mix(.35,1.,p.k)*fade;if(p.r.y>.988){br=br*1.6+.22*tw*fade;gt=1.;z=4.5*clamp(s*1.25,.75,1.4);br*=mix(1.,.45,tu);}}
  else if(ink){if(p.l>0.){br=mix(.30,.12,p.o)*mix(1.,.8,tu)*smoothstep(0.,1.,p.l/max(p.r.x*.8,.01));z=1.1;if(p.r.y>.993){gt=1.;z=4.5;br*=1.6;}}}
  else{br=min(.6,max(p.l,0.)*1.3)*mix(1.,.6,tu);if(p.r.y>.93){gt=1.;z=4.5*smoothstep(0.,.3,p.l)*clamp(s*1.25,.75,1.4)+1.;}}
- br*=p.e*1.2*exp(-max(vz(p.p),-60.)*.0026); // one law of depth for everything
+ br*=p.e*1.2*exp(-max(vz(p.p),-60.)*.0026*(380./max(u.ZD.x,380.))); // one law of depth for everything
  let mb=on(u.wb.xyz);let over=1.-smoothstep(.97,1.05,length(w-mb.xy)/(u.wb.w*mb.z)); // over the marble: what lies behind goes out at its rim, and only a few pass in front
  if(s<mb.z||(mo&&p.r.y<.93)){br*=1.-over;}
  let c=vec2f(f32(n&1u),f32(n>>1u));let q=(w+(c-.5)*z)/u.S;o.p=vec4f(q.x*2.-1.,1.-q.y*2.,0.,1.);if(br<.012){o.p=vec4f(2.,2.,0.,1.);}o.q=c-.5;o.b=vec2f(br,gt);return o;}
@@ -95,7 +95,7 @@ fn side(o:vec2f,d0:vec2f,w:vec4f,s:f32)->vec3f{let d=select(d0,vec2f(1e-4),abs(d
 fn tank(o:vec3f,d:vec3f,w:f32,tu:f32)->vec2f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-o.z)/max(d.z,1e-4),d.z>0.);var e=side(o.xy,d.xy,rest(),1.);if(u.pad>.5){e=side(o.xy,d.xy,wl(o.xy+d.xy*min(e.x,zb)),1.);}
  let back=zb<=e.x;let nf=back&&d.z<=0.;let fb=1.-smoothstep(-.35,.35,u.fwd.z);if(nf&&fb<=0.){return vec2f(.04,.3);}let h=o+d*min(e.x,zb);var I=0.;var c=.3;var g=h.xy-u.S*.5;var n=vec3f(0.,0.,select(-1.,1.,nf));if(!back){n=vec3f(-e.yz,0.);g=select(vec2f(g.x,h.z),vec2f(h.z,g.y),abs(n.x)>abs(n.y));}
  let L=u.wb.xyz-h;let dl=length(L);let lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
- let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let gr=max(ln(g.x,44.,w),ln(g.y,44.,w));let mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022)*mo+mi*lit*.10*mo+lit*.072;
+ let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let gr=max(ln(g.x,44.,w),ln(g.y,44.,w));let mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022*(380./max(u.ZD.x,380.)))*mo+mi*lit*.10*mo+lit*.072;
  I+=shell(h)*(.16+gr*.5);I+=tu*(gr*.045*mo+.022+.032*max(dot(n,vec3f(-.35,-.80,-.48)),0.)+.13*exp(-max(select(min(u.ZD.x-h.z,h.z+(1.-fb)*400.),-sdb(h.xy),back),0.)*.10));
  if(back){let r=h.xy-u.wb.xy;let bd=length(r);let an=atan2(r.y,r.x);
   let pr=nz(h.xy*.0085+vec2f(u.t*.05,-u.t*.03))*3.4+nz(h.xy*.021-vec2f(u.t*.04))*1.1+4.6*exp(-bd*bd/(u.B.z*u.B.z*7.))+.16*sin(an*3.+bd*.045-u.t*2.)*exp(-bd*.008);
@@ -155,7 +155,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
   if(VOL){let r1=dir(p1);let ext=u.ZD.x*.5*abs(u.fwd.z)+(S.x*.5-M)*abs(u.fwd.x)+(S.y*.5-M)*abs(u.fwd.y);let lo=u.ZD.x*.5-ext;let gp=max(u.ZD.x*.25,ext*2./6.);let sm=clamp(vz(u.wb.xyz),lo+ext*.16,lo+ext*1.76);let j0=i32(ceil((lo-sm)/gp));let d0=dot(vec3f(S*.5,u.ZD.x*.5)-u.eye,u.fwd)-u.ZD.x*.5;let km=(d0+sm)/u.focal;
    for(var j=i32(floor((lo+2.*ext-sm)/gp));j>=j0;j--){let s=sm+f32(j)*gp;let k=(d0+s)/u.focal;let X=u.eye+r1*k;if(X.z<0.||X.z>u.ZD.x||(k>tm&&r2<.85)||sdw(X.xy,rest())>18.){continue;}
     if(!put&&k<th){put=true;I=mix(I,max(I*.75,hI),ho);C=mix(C,.02,ho);T*=1.-ho*.75;}
-    let z=jel3((p1-S*.5)*k/km,X,km,f32(j));let q=smoothstep(0.,40.,s-lo)*smoothstep(0.,30.,lo+2.*ext-s)*min(exp(-max(s,-60.)*.0026)*1.3,1.1)*smoothstep(1.,14.,e+20.*tu);
+    let z=jel3((p1-S*.5)*k/km,X,km,f32(j));let q=smoothstep(0.,40.,s-lo)*smoothstep(0.,30.,lo+2.*ext-s)*min(exp(-max(s,-60.)*.0026*(380./max(u.ZD.x,380.)))*1.3,1.1)*smoothstep(1.,14.,e+20.*tu);
     let c=z.y*min(q,1.);let v=z.x*q;I=max(I*(1.-c*.8),v);C=mix(C,z.z,c);T=max(T,z.w*c);if(k<tm){veil=max(veil,v);}}
   }else{
   // flat: strokes at three depths, the bright one at the marble's own. Unturned all three fall on each other, so one is enough

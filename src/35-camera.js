@@ -1,8 +1,8 @@
 
 // ---------- camera: orbits the middle of the box. Unturned it is the plain old projection: the eye EYE in front of the glass
 const cam={yaw:0,pitch:0,vy:0,vp:0,to:null,fit:1},BACKOFF=5,GROW=.65;
-let CZ=BACK/2,vw=null,vkey=[];
-function view(){const{yaw,pitch}=cam;if(vw&&vkey[0]===yaw&&vkey[1]===pitch&&vkey[2]===W&&vkey[3]===H&&vkey[4]===cam.fit&&vkey[5]===BACK)return vw;vkey=[yaw,pitch,W,H,cam.fit,BACK];
+const CZ=BACK/2;let vw=null,vkey=[];
+function view(){const{yaw,pitch}=cam;if(vw&&vkey[0]===yaw&&vkey[1]===pitch&&vkey[2]===W&&vkey[3]===H&&vkey[4]===cam.fit)return vw;vkey=[yaw,pitch,W,H,cam.fit];
  const a=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),p=Math.sin(pitch),fwd=[s*e,p,a*e],right=[a,0,-s],up=[-p*s,e,-p*a];
  // turning, the eye steps back while the lens zooms in, so the view flattens instead of leering; q goes 0 (today's lens) to 1
  const hx=W/2-M,hy=H/2-M,X=Math.min(W/2-2,hx*1.05),Y=Math.min(H/2-2,hy*1.05),t=s*s+p*p,q=cam.fit*t/(t+.1),back=BACKOFF*Math.max(1,hx/360,hy/360),D=(EYE+CZ)*(1+back*q),want=EYE*(1+back*q)*(1+GROW*q),need=[];

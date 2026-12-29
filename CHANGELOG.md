@@ -1,9 +1,10 @@
 # Changelog
 
 ## Prototype, not released: hoops (2026-12-29)
-- Game mode, a switch in the lower left. A rigid glass hoop hangs in a deeper box, on the back wall or any of the four sides. Through it from above is two points; the count starts again when the page is loaded.
+- The box is much deeper, the marble a little smaller, and the controls sit in a strip below the tank.
+- Game mode, a switch in the lower left. A rigid glass hoop stands square to the back wall or any of the four sides. Clean through it, from either side, is two points; the count starts again when the page is loaded. In the game the marble has weight, and the harder it is flicked the farther in it flies.
 - A score holds time for a moment, the glass breaks, the room dims, the points hang in the jelly as a hologram, and the next hoop pops in on another wall. Pops push the jelly.
-- With the switch off, the box, the marble and the jelly are as they were.
+- With the switch off there is only the jelly and the marble, in the same box.
 - The colour dial and the switch look like real instruments.
 
 ## 1.1.1 (2026-12-29)

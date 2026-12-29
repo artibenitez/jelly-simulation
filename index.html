@@ -10,19 +10,19 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#000}
+html,body{touch-action:none;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#000}
 body{color:#e9fffb;font:13px/1.2 ui-monospace,Menlo,Consolas,monospace;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#stage{position:fixed;inset:0}
+#stage{position:fixed;inset:0 0 calc(max(6px,env(safe-area-inset-bottom)) + 42px)} /* below the tank, a strip for the controls */
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
 #stage:has(canvas:focus-visible)::after{content:"";position:absolute;inset:3px;border:2px solid #fff;pointer-events:none}
 [hidden]{display:none!important}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center;font-size:16px}
 /* two small instruments let into the glass, lit from the upper left. Right: the jewel that opens the colour dial. Left: the game switch */
-.set{--rim:linear-gradient(145deg,#8d929c,#3b3e46 38%,#17191d 62%,#5b5f69);position:absolute;bottom:max(6px,env(safe-area-inset-bottom));height:48px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;z-index:3;-webkit-appearance:none;appearance:none}
-#bead{right:max(6px,env(safe-area-inset-right));width:48px}
+.set{--rim:linear-gradient(145deg,#8d929c,#3b3e46 38%,#17191d 62%,#5b5f69);position:fixed;bottom:max(6px,env(safe-area-inset-bottom));height:48px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;z-index:3;-webkit-appearance:none;appearance:none}
+#bead{right:max(14px,env(safe-area-inset-right));width:48px}
 #bead::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--rim);box-shadow:0 2px 5px #000c,0 0 0 1px #000}
 #bead::after{content:"";position:absolute;inset:13px;border-radius:50%;background:radial-gradient(circle at 34% 27%,#fff 0 9%,#fff0 17%),radial-gradient(circle at 66% 76%,#fff5,#fff0 34%),radial-gradient(circle at 40% 34%,var(--m),var(--n) 72%,#000 118%);box-shadow:inset 0 0 3px 1px #000b,0 0 9px -1px var(--m)}
-#mode{left:max(6px,env(safe-area-inset-left));width:66px}
+#mode{left:max(14px,env(safe-area-inset-left));width:66px}
 #mode .plate{position:absolute;inset:8px 4px;border-radius:16px;background:var(--rim);box-shadow:0 2px 5px #000c,0 0 0 1px #000}
 #mode .slot{position:absolute;inset:3px;border-radius:13px;background:linear-gradient(#030406,#15171c);box-shadow:inset 0 2px 5px #000,inset 0 -1px 0 #fff2}
 #mode .slot::after{content:"";position:absolute;left:9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--m) 45%);box-shadow:0 0 8px 1px var(--m);opacity:0;transition:opacity .16s}
@@ -31,7 +31,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #mode .bat svg{position:absolute;inset:5px;width:16px;height:16px}
 #mode[aria-checked=true] .bat{transform:translateX(26px)}
 #mode:active .bat{filter:brightness(.86)}
-#dial{position:absolute;inset:0;z-index:4;touch-action:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+#dial{position:fixed;inset:0;z-index:4;touch-action:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
 #dial.on{opacity:1;visibility:visible;transition:opacity .2s}
 #ring{position:absolute;left:50%;top:42%;width:min(276px,80vw,72vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .2s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(circle,#0000 66%,#0008 67% 68%,#0000 69%),radial-gradient(circle at 36% 26%,#33363d,#15171b 58%,#0b0c0f);box-shadow:0 14px 34px #000d,0 0 0 1.5px #000,0 0 0 3px #4a4e57,inset 0 2px 2px #fff4,inset 0 -3px 8px #000}
 #dial.on #ring{transform:translate(-50%,-50%)}
@@ -62,9 +62,9 @@ const $=i=>document.getElementById(i),c=$('c'),calm=matchMedia('(prefers-reduced
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),M=20,N=64,F=24;
 let gl=null,gpu=null; // one of these draws: WebGPU where the phone has it, WebGL otherwise
 const EYE=430,OUT=-135; // depths: the viewer, and how far the marble can be lifted out
-// game mode: hoops, in a deeper box. Without it, the jelly and the marble alone, in the box as it always was
+// game mode: hoops to score through, and a marble with more weight. Without it, the jelly and the marble alone. The box is the same
 let game=true;try{const g=localStorage.getItem('marble-game');if(g)game=g==='on'}catch(e){}if(window.__game!==undefined)game=window.__game;
-let BACK=250,REST=105; // the back wall, and the depth where the marble lies; both move when the mode changes
+const BACK=640,REST=140; // the back wall, and the depth where the marble lies
 let W=0,H=0,R=50,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:REST,vz:0,lift:0},q=[1,0,0,0],fing=new Map(),last={},flash=0,glitch=0,swap=-9,pal=0,seed=1;
 const wall=[0,1,2,3].map(()=>({d:new Float32Array(N),w:new Float32Array(N)}));
 const PAL=[[[.40,.52,1],[.17,.20,.80]]]; // ultramarine and lavender; one palette, no colour jumps
@@ -143,8 +143,8 @@ function detent(){const v=voice();if(!v)return;v.air(3400,2600,.010,.05);v.tone(
 
 // ---------- camera: orbits the middle of the box. Unturned it is the plain old projection: the eye EYE in front of the glass
 const cam={yaw:0,pitch:0,vy:0,vp:0,to:null,fit:1},BACKOFF=5,GROW=.65;
-let CZ=BACK/2,vw=null,vkey=[];
-function view(){const{yaw,pitch}=cam;if(vw&&vkey[0]===yaw&&vkey[1]===pitch&&vkey[2]===W&&vkey[3]===H&&vkey[4]===cam.fit&&vkey[5]===BACK)return vw;vkey=[yaw,pitch,W,H,cam.fit,BACK];
+const CZ=BACK/2;let vw=null,vkey=[];
+function view(){const{yaw,pitch}=cam;if(vw&&vkey[0]===yaw&&vkey[1]===pitch&&vkey[2]===W&&vkey[3]===H&&vkey[4]===cam.fit)return vw;vkey=[yaw,pitch,W,H,cam.fit];
  const a=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),p=Math.sin(pitch),fwd=[s*e,p,a*e],right=[a,0,-s],up=[-p*s,e,-p*a];
  // turning, the eye steps back while the lens zooms in, so the view flattens instead of leering; q goes 0 (today's lens) to 1
  const hx=W/2-M,hy=H/2-M,X=Math.min(W/2-2,hx*1.05),Y=Math.min(H/2-2,hy*1.05),t=s*s+p*p,q=cam.fit*t/(t+.1),back=BACKOFF*Math.max(1,hx/360,hy/360),D=(EYE+CZ)*(1+back*q),want=EYE*(1+back*q)*(1+GROW*q),need=[];
@@ -190,7 +190,7 @@ function chooseGate(held,w){const now=w[gate.a]*gate.s;if(held&&depth()<0&&now>.
  gate={a,s};pad.fill(0);if(held)for(let i=0;i<3;i++)for(const k of[1,-1])if(i!==a||k!==s)pad[sideNo(i,k)]=Math.max(0,(limit(i,k,held,w)-b[AX[i]])*k);b.from=Math.max(0,depth());b.in=depth()>=R-1e-6}
 // which way is down. Tipped a little, the box keeps its own floor; tipped far or turned over, the marble falls to whatever is lowest on the screen
 function down(u){const k=clamp((.83-u[1])/.38,0,1),t=k*k*(3-2*k),g=[u[0]*t,1-t+u[1]*t,u[2]*t],l=Math.hypot(...g)||1;return g.map(x=>x/l)}
-function letGo([x,y]){const{a,s:i}=gate,A=VX[a],s=Math.hypot(x,y),g=s>60?Math.min(5000,s*1.7+350)/s:0,z=Math.max(b[A]*i,0)+420+Math.min(900,s*.4);b.vx=b.vy=b.vz=0;push3(x*g,y*g);
+function letGo([x,y]){const{a,s:i}=gate,A=VX[a],s=Math.hypot(x,y),toy=!(game&&gpu),g=s>60?Math.min(5000,toy?s*1.7+350:s*HEFT.up+HEFT.up0)/s:0,z=Math.max(b[A]*i,0)+(toy?420+Math.min(900,s*.4):HEFT.in0+Math.min(2600,s*HEFT.in1));b.vx=b.vy=b.vz=0;push3(x*g,y*g);
  b.fz=Math.abs(b.vz);b[A]+=z*i;if(depth()<R&&b[A]*i<0){if(depth()>0){hit(KIND[sideNo(a,i)],a===2&&i>0?softly(-b[A]*i):-b[A]*i,a===0?-i:0,a===1?-i:0);b[A]*=-.8}else{b[A]=z*i;if(a===2)b.fz=0}} // it meets the glass; from outside, a throw cannot carry it off towards you
  if(!g){const e=Math.random()*6.28;if(a!==0)b.vx=Math.cos(e)*260;if(a!==1)b.vy=down(view().up)[1]<0?380:-380}}
 Object.assign(b,{fz:0,in:true,out:false,from:REST}); // fz: speed towards or away from the front that a throw gave it; in: wholly inside; from: how deep it lay when the hand took it
@@ -207,8 +207,8 @@ function step(h,k){// fingers touch the glass; they act on the plane through the
  // depth. Held: the longer the hold, the further it comes out of the jelly, up to OUT, moving along the line of sight so it stays under the finger. Let go above the surface and it falls back in.
  const held=holder!==null&&fing.has(holder);touching=0;for(let i=0;i<6;i++)pad[i]=Math.max(0,pad[i]-1200*h);if(gpu&&(held||b.in))chooseGate(held,w);
  const ga=gate.a,gs=gate.s,gv=VX[ga],was=depth(),wi=Math.max(.3,w[ga]*gs),ez=held?.35:.8+.13*Math.min(1,b.fz/800),e=held?.35:.93;
- if(held){b.fz=0;if(!b.lift)b.from=ga===2&&gs>0?lay:Math.max(0,was);b.lift=Math.min(1,b.lift+h/1.5);const e=b.lift*b.lift*(3-2*b.lift),to=b.from+(OUT-b.from)*e*(.4+.6*wi),a=((to-was)*90/wi-on(w,b.vx,b.vy,b.vz)*17)*h;b.vx+=w[0]*a;b.vy+=w[1]*a;b.vz+=w[2]*a}
- else{b.lift=0;if(was<0)b[gv]+=2600*h*gs;if(was>=0||ga!==2){const calmly=1/(1+Math.hypot(b.vx,b.vy,b.fz)/260);{const q=hoop?1/(1+(b.fz/120)**2):0;b.vz+=((lay-b.z)*(1+1.6*calmly+11*q)*G[1]*G[1]-b.vz*(.35+2*calmly+5.5*q)+150*G[2])*h}}}
+ if(held){b.fz=0;if(!b.lift)b.from=ga===2&&gs>0?REST:Math.max(0,was);b.lift=Math.min(1,b.lift+h/1.5);const e=b.lift*b.lift*(3-2*b.lift),to=b.from+(OUT-b.from)*e*(.4+.6*wi),a=((to-was)*90/wi-on(w,b.vx,b.vy,b.vz)*17)*h;b.vx+=w[0]*a;b.vy+=w[1]*a;b.vz+=w[2]*a}
+ else{b.lift=0;if(was<0&&(!(game&&gpu)||b[gv]*gs<HEFT.fall))b[gv]+=2600*h*gs;if(was>=0||ga!==2){const calmly=1/(1+Math.hypot(b.vx,b.vy,b.fz)/260);{const g=game&&gpu,k=g?calmly**3:1+1.6*calmly;b.vz+=((REST-b.z)*k*(g?1.5:1)*G[1]*G[1]-b.vz*(g?1.6*calmly**3:.35+2*calmly)+(g?HEFT.pull:150)*G[2])*h}}}
  // one side of the box. Where gravity presses it down it comes to rest instead of ticking, and rolling there is slower
  const wall1=(a,s)=>{const i=sideNo(a,s),L=limit(a,s,held,w),k=AX[a],v=VX[a];if((b[k]-L)*s>=0||!isFinite(L))return;b[k]=L;const u=-b[v]*s,floor=-G[a]*s>.3;if(a===ga&&s===gs&&!b.in){if(u>0)b[v]=0;return}
   if(floor&&u<=55){b[v]=0;touching|=1<<i}else if(u>0)b[v]=s*face(i,KIND[i],u,a===2?ez:e,a===0?-s:0,a===1?-s:0);
@@ -217,11 +217,11 @@ function step(h,k){// fingers touch the glass; they act on the plane through the
  const through=()=>{let d=depth();if(was<0&&d>=0&&!held)hit('zf',b[gv]*gs,0,0);else if(!held&&d<0&&was>=0&&!b.in){b[AX[ga]]=glass(ga,gs);b[gv]=Math.abs(b[gv])*.7*gs;d=0}
   if(held&&d<0&&!b.out){b.out=true;hit('zo',190,0,0)}else if(d>12)b.out=false;if(held||d>=R)b.in=d>=R-1e-6};
  b.vz=clamp(b.vz,-5200,5200);b.z+=b.vz*h;if(ga===2)through();wall1(2,1);wall1(2,-1);
- if(held){const f=fing.get(holder);push3(((f.u+f.ou-bu())*1500-on(r,b.vx,b.vy,b.vz)*56)*h,((f.v+f.ov-bv())*1500-on(p,b.vx,b.vy,b.vz)*56)*h)}else if(was>=0){b.vx+=150*G[0]*h;b.vy+=150*G[1]*h} // heavier than the jelly: it sinks slowly and lies on the bottom
+ if(held){const f=fing.get(holder);push3(((f.u+f.ou-bu())*1500-on(r,b.vx,b.vy,b.vz)*56)*h,((f.v+f.ov-bv())*1500-on(p,b.vx,b.vy,b.vz)*56)*h)}else if(was>=0){const g=game&&gpu?HEFT.pull:150;b.vx+=g*G[0]*h;b.vy+=g*G[1]*h} // heavier than the jelly: it sinks slowly and lies on the bottom
  // the hand also pulls: jelly between finger and marble drags it along
  if(!held)for(const f of fing.values()){const d=Math.hypot(bu()-f.u,bv()-f.v),g=(R+F)*2.3;if(d<g&&d>R*.5){const k=(1-d/g)*(1-d/g),sp=Math.hypot(f.vx,f.vy);if(sp>20){const m=Math.min(1,k*26*h);b.fz+=push3((f.vx-on(r,b.vx,b.vy,b.vz))*m,(f.vy-on(p,b.vx,b.vy,b.vz))*m)}}}
 
- const sp=Math.hypot(b.vx,b.vy,b.fz),dr=Math.exp(-(depth()<0?.12:.16+34/(sp+70)+sp*.00005)*h);b.vx*=dr;b.vy*=dr;b.fz=Math.min(5200,b.fz*dr);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp}b.x+=b.vx*h;b.y+=b.vy*h;if(ga!==2)through();
+ const g3=game&&gpu,sp=Math.hypot(b.vx,b.vy,g3?b.vz:b.fz),dr=Math.exp(-(depth()<0?.12:.16+34/(sp+70)+sp*.00005)*h);b.vx*=dr;b.vy*=dr;if(g3&&depth()>=0)b.vz*=dr;b.fz=Math.min(5200,b.fz*dr);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp}b.x+=b.vx*h;b.y+=b.vy*h;if(ga!==2)through();
  for(const[id,f]of fing){if(id===holder||f.fresh)continue;let du=bu()-f.u,dv=bv()-f.v,d=Math.hypot(du,dv);const old=f.on;f.on=d<R+F;if(f.on){if(d<.01){du=0;dv=-1;d=1}const nu=du/d,nv=dv/d,rv=(on(r,b.vx,b.vy,b.vz)-f.vx)*nu+(on(p,b.vx,b.vy,b.vz)-f.vy)*nv,m=R+F-(d===1&&dv===-1?0:d);
   b.x+=(r[0]*nu+p[0]*nv)*m;b.y+=(r[1]*nu+p[1]*nv)*m;b.z+=(r[2]*nu+p[2]*nv)*m;if(rv<0){b.fz+=push3(-1.72*rv*nu,-1.72*rv*nv);if(!old)hit('stick',-rv,-r[0]*nu-p[0]*nv,-r[1]*nu-p[1]*nv)}}}
  hoopStep(h,held);b.z=clamp(b.z,limit(2,1,held,w),limit(2,-1,held,w));for(const a of[0,1]){wall1(a,1);wall1(a,-1)}
@@ -239,23 +239,25 @@ function jelly(h){if(!gpu)for(let i=0;i<P.length;i++){const p=P[i],mote=i<NM;if(
 
 
 /* ===== 42-hoop.js ===== */
-// ---------- the hoop: a rigid glass ring on a short arm, on the back wall or one of the four sides. The wall is its backboard. Through it from above scores
-const RIM={ring:1.7,tube:.15,gap:.16,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips
-let hoop=null,lay=REST,score=0,wait=.9,lastWall=-1,over=0,rimmed=-9,scoreOn=0,going=false,dim=1;
+// ---------- the hoop: a rigid glass ring on a short arm, on the back wall or one of the four sides. It stands exactly square to its wall. Clean through it, from either side, scores
+const RIM={ring:2.75,tube:.17,gap:.16,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips
+let hoop=null,score=0,wait=.9,lastWall=-1,over=0,rimmed=-9,scoreOn=0,going=0,dim=1;
 const SCORE={age:9,clean:0,broke:true},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
+// in the game the marble has weight, and the harder it is flicked the farther in it flies
+const HEFT={pull:600,in0:60,in1:.55,up:.6,up0:160,fall:260};
 const WALLS=[[0,1],[0,-1],[1,1],[1,-1],[2,-1]]; // left, right, top, bottom, back: axis, and which way is in
 function spawn(w,tries=0){const Q=RIM.ring*R,T=RIM.tube*R,off=Q+T+RIM.gap*R,rnd=(a,b)=>b>a?a+Math.random()*(b-a):(a+b)/2;
  if(w===undefined)do w=lastWall<0?4:Math.floor(Math.random()*5);while(w===lastWall);const[a,s]=WALLS[w];
- const lo=[M+Q+2.2*R,M+3.1*R,off+R*.4],hi=[W-M-Q-2.2*R,H-M-2.9*R,BACK-off],c=[0,1,2].map(i=>rnd(lo[i],hi[i]));if(a!==2)c[2]=clamp(c[2],REST-50,BACK-off-R*.5);
- if(a===0)c[0]=s>0?M+off:W-M-off;if(a===2)c[2]=BACK-off;if(a===1)c[1]=s>0?M+3.1*R:H-M-2.9*R;
+ // anywhere from near to far: the farther, the harder. Beside it the marble always has room to pass
+ const lo=[M+Q+T+2.15*R,M+Q+T+R*.5,REST+R],hi=[W-M-Q-T-2.15*R,H-M-Q-T-R*.5,BACK-off-R*.3],c=[0,1,2].map(i=>rnd(lo[i],hi[i]));c[a]=glass(a,s)+s*off;
+ if(a!==0&&lo[0]>hi[0]){const h=Q+T+RIM.gap*R;c[0]=Math.random()<.5?M+h:W-M-h} // a narrow box: close to one side, so that the marble can get past on the other
+ // which way it opens. From ceiling and floor it faces you. From the back wall it lies flat like a basket, above or below your eye so that you see into it; from the sides either
+ const up=(c[1]-H/2)/(H/2),see=Math.abs(c[1]-H/2)*c[2]/(EYE+c[2]),flat=a===2||a===0&&see>H*.07&&Math.random()<.5,axis=flat?[0,1,0]:[0,0,1];
+ if(a===2){const y=H/2-M-3*R;c[1]=H/2+(Math.random()<.65?-1:1)*rnd(y*.6,y)}
  // never on top of the marble
  if(Math.hypot(b.x-c[0],b.y-c[1],b.z-c[2])<Q+2.2*R&&tries<20)return spawn(undefined,tries+1);lastWall=w;
- // tipped a little so that you look into it from the front, whether it hangs above your eye or stands below it
- const tip=(c[1]<H/2?1:-1)*(.14+.42*(1-Math.min(1,Math.abs(c[1]-H/2)/(H*.5)))),axis=[0,Math.cos(tip),-Math.sin(tip)]; // points down, the way a ball goes through
- const foot=[...c];foot[a]=glass(a,s);const arm=[0,0,0];arm[a]=-s;const k=dot3(arm,axis),flat=arm.map((x,i)=>x-axis[i]*k),l=Math.hypot(...flat);
- const near=l>.3?c.map((x,i)=>x+flat[i]/l*Q):null; // the arm meets the ring at its nearest point; from ceiling or floor it comes down as a post beside it
- let from=near?foot.map((x,i)=>i===a?x:near[i]):null,to=near;if(!near){to=c.map((x,i)=>x+(i===2?Q:0));const z=dot3([0,0,Q],axis);to=[c[0],c[1]-axis[1]*z,c[2]+Q-axis[2]*z];const n=Math.hypot(...to.map((x,i)=>x-c[i]));to=to.map((x,i)=>c[i]+(x-c[i])/n*Q);from=[to[0],glass(1,s),to[2]]}
- hoop={c,axis,Q,T,a,s,w,from,to,foot,grow:0,v:0,glow:0,hit:0};over=side();going=false;rimmed=-9;pop(.62,260,.75)}
+ const from=[...c],to=[...c];from[a]=glass(a,s);to[a]-=s*Q; // the arm: straight out of the wall to the nearest point of the ring
+ hoop={c,axis,Q,T,a,s,w,from,to,grow:0,v:0,glow:0,hit:0};over=side();going=0;rimmed=-9;pop(.62,260,.75)}
 // a pop in the jelly where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
 // the score as a hologram: where the glass broke, moved in just far enough to be read whole, facing you and swinging a little. Gives its middle, its right and up, and how far it is unfolded
 const HOLO={at:[0,0,0],from:.16,len:1.6,flip:.55,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+2':String(score); // first what it was worth, then what you have
@@ -263,9 +265,9 @@ function hologram(){const a=SCORE.age-HOLO.from;if(!scoreOn||a<0||a>HOLO.len||!S
  const sx=clamp(p.x,M+hw2,W-M-hw2),sy=clamp(p.y-24*Math.min(1,a*3),M+hh2+8,H-M-hh2-50),q=[0,1,2].map(i=>V.eye[i]+(V.fwd[i]*V.focal+V.right[i]*(sx-W/2)+V.up[i]*(sy-H/2))*k),g=calm?0:-1.05*Math.exp(-a*4.2)+.34*Math.sin(a*2.3),c=Math.cos(g),s=Math.sin(g);
  const open=Math.min(1,a/.13),shut=clamp((HOLO.len-a)/.22,0,1)*clamp(Math.abs(a-HOLO.flip)/.09,0,1);return{at:q,right:V.right.map((x,i)=>x*c+V.fwd[i]*s),up:V.up,cell:cell*k,open:open*open*(3-2*open)*shut,a}}
 function pop(f,shards,amp){const{c,axis,Q}=hoop,u=Math.abs(axis[0])<.9?[1,0,0]:[0,1,0],k=dot3(u,axis),e1=u.map((x,i)=>x-axis[i]*k),l=Math.hypot(...e1),A=e1.map(x=>x/l),B=[axis[1]*A[2]-axis[2]*A[1],axis[2]*A[0]-axis[0]*A[2],axis[0]*A[1]-axis[1]*A[0]];
- Object.assign(WAVE,{age:0,at:[...c],amp:calm?amp*.3:amp,shards:calm?0:shards,axis:[...axis],Q});if(!gpu)return;
+ Object.assign(WAVE,{age:0,at:[...c],amp:calm?amp*.3:amp,shards:calm?0:shards,axis:axis.map(x=>x*(hoop.way||1)),Q});if(!gpu)return;
  for(let i=0;i<4;i++){const g=i*Math.PI/2+.4,n=A.map((x,j)=>x*Math.cos(g)+B[j]*Math.sin(g));gpu.hits.push({x:0,y:0,f,nx:0,ny:0,n:0,w:true,wx:c[0]+n[0]*Q,wy:c[1]+n[1]*Q,wz:c[2]+n[2]*Q,rx:-n[0],ry:-n[1],nz:-n[2]})}}
-const side=()=>hoop?(b.x-hoop.c[0])*hoop.axis[0]+(b.y-hoop.c[1])*hoop.axis[1]+(b.z-hoop.c[2])*hoop.axis[2]:0; // below zero: the marble is above the ring
+const side=()=>hoop?(b.x-hoop.c[0])*hoop.axis[0]+(b.y-hoop.c[1])*hoop.axis[1]+(b.z-hoop.c[2])*hoop.axis[2]:0; // on which side of the ring the marble is, and how far
 // a solid ball against a thin bar: q is the nearest point of the bar's middle line
 function bar(q,T,held){const d=[b.x-q[0],b.y-q[1],b.z-q[2]],l=Math.hypot(...d),m=R+T;if(l>=m||l<1e-6)return false;const n=d.map(x=>x/l);b.x=q[0]+n[0]*m;b.y=q[1]+n[1]*m;b.z=q[2]+n[2]*m;
  const vn=b.vx*n[0]+b.vy*n[1]+b.vz*n[2];if(vn<0){const e=held?.2:-vn<70?0:RIM.e,j=-(1+e)*vn,t=[b.vx-vn*n[0],b.vy-vn*n[1],b.vz-vn*n[2]],tl=Math.hypot(...t),f=tl>1?Math.min(RIM.mu*j,tl*2/7)/tl:0; // 2/7: a solid ball that stops sliding and starts to roll
@@ -273,29 +275,26 @@ function bar(q,T,held){const d=[b.x-q[0],b.y-q[1],b.z-q[2]],l=Math.hypot(...d),m
 function hoopStep(h,held){if(!hoop||hoop.grow<.6)return;const{c,axis,Q,T,from,to}=hoop,d=[b.x-c[0],b.y-c[1],b.z-c[2]],up=dot3(d,axis),r=d.map((x,i)=>x-axis[i]*up),l=Math.hypot(...r);
  if(l>1e-4)bar(c.map((x,i)=>x+r[i]/l*Q),T,held); // on the axis every point of the ring is equally far, and none can touch
  const g=to.map((x,i)=>x-from[i]),gg=dot3(g,g),k=clamp(((b.x-from[0])*g[0]+(b.y-from[1])*g[1]+(b.z-from[2])*g[2])/gg,0,1);bar(from.map((x,i)=>x+g[i]*k),T*.8,held);
- // the score: let go of by every hand, its middle crosses the ring's plane from above, inside the ring, and keeps going
- const now=side(),was=over;over=now;if(held){going=false;return}if(was<0&&now>=0&&l<Q&&now-was<R)going=true;else if(now<-R*.1)going=false;if(going&&now>R*.25&&!hoop.won)win()}
-function win(){score+=2;tally();going=false;scoreOn=1;hoop.won=true;Object.assign(SCORE,{age:0,clean:t-rimmed<1.2?0:1,broke:false});cheer(SCORE.clean);if(navigator.vibrate)try{navigator.vibrate(SCORE.clean?[18,90,40]:[14,60,26])}catch(e){}}
+ // the score: let go of by every hand, its middle passes the ring's plane inside the ring, either way, and it comes clear on the other side
+ const now=side(),was=over;over=now;if(held){going=0;return}if(was*now<=0&&was!==now&&l<Q&&Math.abs(now-was)<R)going=Math.sign(now-was);else if(going&&now*going<-R*.1)going=0;if(going&&now*going>R*.3&&!hoop.won){hoop.way=going;win()}}
+function win(){score+=2;tally();going=0;scoreOn=1;hoop.won=true;Object.assign(SCORE,{age:0,clean:t-rimmed<1.2?0:1,broke:false});cheer(SCORE.clean);if(navigator.vibrate)try{navigator.vibrate(SCORE.clean?[18,90,40]:[14,60,26])}catch(e){}}
 // time itself, after Masahiro Sakurai's hit stop: a score all but stops the world, then the glass breaks and time runs again, slowly at first. A dead still picture looks like a fault, so the ring shivers and the light swells
 const STOP={hold:[.09,.13],ease:.40,slow:.15,creep:.02};
 function tempo(real){SCORE.age+=real;WAVE.age+=real;if(SCORE.broke&&SCORE.age>1)return 1;const hold=calm?.03:STOP.hold[SCORE.clean],a=SCORE.age;if(a<hold)return calm?1:STOP.creep;
- if(!SCORE.broke){SCORE.broke=true;pop(1,calm?0:SCORE.clean?1500:950,SCORE.clean?1.25:.9);crack();HOLO.at=[...hoop.c];hoop=null;wait=1.15}
+ if(!SCORE.broke){SCORE.broke=true;if(!hoop)return 1;pop(1,calm?0:SCORE.clean?1500:950,SCORE.clean?1.25:.9);crack();HOLO.at=[...hoop.c];hoop=null;wait=1.15}
  if(calm)return 1;const k=(a-hold)/STOP.ease;return k<1?STOP.slow+(1-STOP.slow)*k*k*(3-2*k):1}
-// the room grows deeper for the game, and shallow again without it
-let deepAt=-1;function roomFrame(real){const to=game&&gpu?380:250;if(deepAt<0&&gpu){deepAt=to}else if(deepAt>=0){deepAt+=(to-deepAt)*(1-Math.exp(-real*6));if(Math.abs(to-deepAt)<.5)deepAt=to}if(deepAt>0&&deepAt!==BACK){BACK=deepAt;CZ=BACK/2;REST=105+(BACK-250)/130*45}}
 function setGame(on){game=on;try{localStorage.setItem('marble-game',on?'on':'off')}catch(e){}hide();if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}else wait=.55;tally()}
 let tally=()=>{}; // tells the switch and VoiceOver; see 86-mode.js
-function hoopFrame(real,dt){roomFrame(real);if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)return;
+function hoopFrame(real,dt){if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)return;
  if(hoop){hoop.hit*=Math.exp(-real*7);if(!hoop.won){hoop.v+=((1-hoop.grow)*260-hoop.v*15)*dt;hoop.grow=clamp(hoop.grow+hoop.v*dt,0,1.2)}}
- else if(game&&hid&&W&&BACK>379&&(wait-=dt)<=0){spawn();appear()}
- dim+=((hoop||!score||!game?1:.30)-dim)*(1-Math.exp(-real*(hoop?9:5))); // the room holds its breath until the next one is there
- const z=hoop?hoop.c[2]:game?lay:REST;lay+=(z-lay)*(1-Math.exp(-dt*2.5))}
+ else if(game&&hid&&W&&(wait-=dt)<=0){spawn();appear()}
+ dim+=((hoop||!score||!game?1:.30)-dim)*(1-Math.exp(-real*(hoop?9:5)))} // the room holds its breath until the next one is there
 
 /* ===== 45-size.js ===== */
 // ---------- sizes: a fine CRT grid (about one dot per point), a slightly larger grid for lettering, and a scene scale that adapts
 let lw=1,lh=1,dpr=1,cs=1,cell=1,hs=1.5,hw=1,hh=1,sscale=.84;const hc=document.createElement('canvas'),hx=hc.getContext('2d');
 function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;const ow=W,oh=H;W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,3);
- const z=clamp(Math.sqrt(W*H)/546,1,1.6);cell=Math.max(1,Math.round(z*dpr));cs=cell/dpr;lw=Math.ceil(W/cs);lh=Math.ceil(H/cs);c.width=lw*cell;c.height=lh*cell;hs=Math.max(1,Math.round(1.5*z*dpr))/dpr;hw=Math.ceil(W/hs);hh=Math.ceil(H/hs);hc.width=hw;hc.height=hh;R=clamp(Math.min(W,H)*.118,34,68);
+ const z=clamp(Math.sqrt(W*H)/546,1,1.6);cell=Math.max(1,Math.round(z*dpr));cs=cell/dpr;lw=Math.ceil(W/cs);lh=Math.ceil(H/cs);c.width=lw*cell;c.height=lh*cell;hs=Math.max(1,Math.round(1.5*z*dpr))/dpr;hw=Math.ceil(W/hs);hh=Math.ceil(H/hs);hc.width=hw;hc.height=hh;R=clamp(Math.min(W,H)*.098,29,58);
  if(!born){b.x=W*.5;b.y=H-M-R;for(const p of P){p.x=M+p.hx*(W-2*M);p.y=M+p.hy*(H-2*M)}born=true}else{b.x*=W/ow;b.y*=H/oh}}
 
 /* ===== 50-overlay.js ===== */
@@ -633,7 +632,7 @@ dots:`struct P{p:vec3f,l:f32,v:vec3f,k:f32,r:vec2f,e:f32,o:f32};@group(0) @bindi
  var br=0.;var z=1.05;var gt=0.;if(mo){let fade=smoothstep(0.,1.,p.l)*smoothstep(0.,1.,p.r.x-p.l);let tw=.5+.5*sin(u.t*(1.+p.r.y*3.)+p.r.y*60.);br=(.05+nr*.42*tw+min(sp*.0011,.30))*mix(.35,1.,p.k)*fade;if(p.r.y>.988){br=br*1.6+.22*tw*fade;gt=1.;z=4.5*clamp(s*1.25,.75,1.4);br*=mix(1.,.45,tu);}}
  else if(ink){if(p.l>0.){br=mix(.30,.12,p.o)*mix(1.,.8,tu)*smoothstep(0.,1.,p.l/max(p.r.x*.8,.01));z=1.1;if(p.r.y>.993){gt=1.;z=4.5;br*=1.6;}}}
  else{br=min(.6,max(p.l,0.)*1.3)*mix(1.,.6,tu);if(p.r.y>.93){gt=1.;z=4.5*smoothstep(0.,.3,p.l)*clamp(s*1.25,.75,1.4)+1.;}}
- br*=p.e*1.2*exp(-max(vz(p.p),-60.)*.0026); // one law of depth for everything
+ br*=p.e*1.2*exp(-max(vz(p.p),-60.)*.0026*(380./max(u.ZD.x,380.))); // one law of depth for everything
  let mb=on(u.wb.xyz);let over=1.-smoothstep(.97,1.05,length(w-mb.xy)/(u.wb.w*mb.z)); // over the marble: what lies behind goes out at its rim, and only a few pass in front
  if(s<mb.z||(mo&&p.r.y<.93)){br*=1.-over;}
  let c=vec2f(f32(n&1u),f32(n>>1u));let q=(w+(c-.5)*z)/u.S;o.p=vec4f(q.x*2.-1.,1.-q.y*2.,0.,1.);if(br<.012){o.p=vec4f(2.,2.,0.,1.);}o.q=c-.5;o.b=vec2f(br,gt);return o;}
@@ -652,7 +651,7 @@ fn side(o:vec2f,d0:vec2f,w:vec4f,s:f32)->vec3f{let d=select(d0,vec2f(1e-4),abs(d
 fn tank(o:vec3f,d:vec3f,w:f32,tu:f32)->vec2f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-o.z)/max(d.z,1e-4),d.z>0.);var e=side(o.xy,d.xy,rest(),1.);if(u.pad>.5){e=side(o.xy,d.xy,wl(o.xy+d.xy*min(e.x,zb)),1.);}
  let back=zb<=e.x;let nf=back&&d.z<=0.;let fb=1.-smoothstep(-.35,.35,u.fwd.z);if(nf&&fb<=0.){return vec2f(.04,.3);}let h=o+d*min(e.x,zb);var I=0.;var c=.3;var g=h.xy-u.S*.5;var n=vec3f(0.,0.,select(-1.,1.,nf));if(!back){n=vec3f(-e.yz,0.);g=select(vec2f(g.x,h.z),vec2f(h.z,g.y),abs(n.x)>abs(n.y));}
  let L=u.wb.xyz-h;let dl=length(L);let lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
- let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let gr=max(ln(g.x,44.,w),ln(g.y,44.,w));let mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022)*mo+mi*lit*.10*mo+lit*.072;
+ let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let gr=max(ln(g.x,44.,w),ln(g.y,44.,w));let mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022*(380./max(u.ZD.x,380.)))*mo+mi*lit*.10*mo+lit*.072;
  I+=shell(h)*(.16+gr*.5);I+=tu*(gr*.045*mo+.022+.032*max(dot(n,vec3f(-.35,-.80,-.48)),0.)+.13*exp(-max(select(min(u.ZD.x-h.z,h.z+(1.-fb)*400.),-sdb(h.xy),back),0.)*.10));
  if(back){let r=h.xy-u.wb.xy;let bd=length(r);let an=atan2(r.y,r.x);
   let pr=nz(h.xy*.0085+vec2f(u.t*.05,-u.t*.03))*3.4+nz(h.xy*.021-vec2f(u.t*.04))*1.1+4.6*exp(-bd*bd/(u.B.z*u.B.z*7.))+.16*sin(an*3.+bd*.045-u.t*2.)*exp(-bd*.008);
@@ -712,7 +711,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
   if(VOL){let r1=dir(p1);let ext=u.ZD.x*.5*abs(u.fwd.z)+(S.x*.5-M)*abs(u.fwd.x)+(S.y*.5-M)*abs(u.fwd.y);let lo=u.ZD.x*.5-ext;let gp=max(u.ZD.x*.25,ext*2./6.);let sm=clamp(vz(u.wb.xyz),lo+ext*.16,lo+ext*1.76);let j0=i32(ceil((lo-sm)/gp));let d0=dot(vec3f(S*.5,u.ZD.x*.5)-u.eye,u.fwd)-u.ZD.x*.5;let km=(d0+sm)/u.focal;
    for(var j=i32(floor((lo+2.*ext-sm)/gp));j>=j0;j--){let s=sm+f32(j)*gp;let k=(d0+s)/u.focal;let X=u.eye+r1*k;if(X.z<0.||X.z>u.ZD.x||(k>tm&&r2<.85)||sdw(X.xy,rest())>18.){continue;}
     if(!put&&k<th){put=true;I=mix(I,max(I*.75,hI),ho);C=mix(C,.02,ho);T*=1.-ho*.75;}
-    let z=jel3((p1-S*.5)*k/km,X,km,f32(j));let q=smoothstep(0.,40.,s-lo)*smoothstep(0.,30.,lo+2.*ext-s)*min(exp(-max(s,-60.)*.0026)*1.3,1.1)*smoothstep(1.,14.,e+20.*tu);
+    let z=jel3((p1-S*.5)*k/km,X,km,f32(j));let q=smoothstep(0.,40.,s-lo)*smoothstep(0.,30.,lo+2.*ext-s)*min(exp(-max(s,-60.)*.0026*(380./max(u.ZD.x,380.)))*1.3,1.1)*smoothstep(1.,14.,e+20.*tu);
     let c=z.y*min(q,1.);let v=z.x*q;I=max(I*(1.-c*.8),v);C=mix(C,z.z,c);T=max(T,z.w*c);if(k<tm){veil=max(veil,v);}}
   }else{
   // flat: strokes at three depths, the bright one at the marble's own. Unturned all three fall on each other, so one is enough
