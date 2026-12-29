@@ -7,5 +7,5 @@ let hintOn=1;
 let blank=false;
 function overlay(){if(hintOn<=.02&&blank&&gpu)return;blank=hintOn<=.02;hx.globalCompositeOperation='source-over';hx.fillStyle='#000';hx.fillRect(0,0,hw,hh);hx.globalCompositeOperation='lighter';
  const m=seen(),bx=m.x/hs,by=m.y/hs,r=m.r/hs,sp=Math.hypot(b.vx,b.vy);
- if(hintOn>.02){const z=Math.max(2,Math.floor(hw/34));ink('b',hintOn);['HOLD','PULL','PUSH'].forEach((s,i)=>type(s,(hw-wide(s,z))/2,hh*.30+i*z*7.5,z))}
+ if(hintOn>.02){const z=Math.max(2,Math.floor(Math.min(hw,hh*.55)/34));ink('b',hintOn);['HOLD','PULL','PUSH'].forEach((s,i)=>type(s,(hw-wide(s,z))/2,hh*.30+i*z*7.5,z))}
 }
