@@ -68,10 +68,10 @@ void main(){vec2 p=vec2(v.x,1.-v.y)*S;float sd=sdb(p);
   float ms=step(al,mix(1.2,5.8,min(en,1.)))*smoothstep(mix(.7,3.0,min(en,1.))+.7,mix(.7,3.0,min(en,1.))-.3,ac)*smoothstep(.05,.13,en)*smoothstep(3.,20.,e);
   veil=ms*(.15+.46*min(en,1.05));I=max(I*(1.-ms*.7),veil);U=mix(U,smoothstep(.70,.28,en),ms);
   float lit=.45+.55*dot(nn,normalize(vec2(-.45,-.85)));
-  I+=exp(-e*.55)*smoothstep(-1.2,1.2,e)*(.40+.50*lit)+exp(-pow((e-6.)*.22,2.))*(.03+.13*pow(max(lit,0.),2.))+exp(-e*.09)*(.035+.07*max(lit,0.));
+  I+=exp(-e*.55)*smoothstep(-1.2,1.2,e)*(.30+.42*lit)+exp(-pow((e-6.)*.22,2.))*(.03+.13*pow(max(lit,0.),2.))+exp(-e*.09)*(.035+.07*max(lit,0.));
   float near=max(0.,1.-abs(e-(B.z+${M}.*0.))/B.z);I+=exp(-max(d-B.z,0.)*.055)*.17+exp(-e*.12)*exp(-max(d-B.z*1.1,0.)*.03)*.45;
   for(int i=0;i<4;i++){if(G[i].z>0.){float f=length(p-G[i].xy);I+=exp(-abs(f-G[i].z)*.7)*.9+exp(-abs(f-G[i].z-9.)*.8)*.25+exp(-f*.06)*.16;}}
- }else I=exp(-sd*.4)*.12+smoothstep(1.2,-1.2,sd)*.5;
+ }else I=exp(-sd*.4)*.12+smoothstep(1.2,-1.2,sd)*.4;
  vec2 q=p-B.xy;float ca=cos(Q.x),sa=sin(Q.x);vec2 z=vec2(ca*q.x+sa*q.y,-sa*q.x+ca*q.y)/vec2(1.+Q.y,1.-Q.y*.6)/B.z;q=vec2(ca*z.x-sa*z.y,sa*z.x+ca*z.y);
  float r2=dot(q,q);if(r2<1.){vec3 n=vec3(q,-sqrt(1.-r2)),rd=vec3(0,0,1.);float cs=-n.z;vec3 rf=refract(rd,n,.72),ex=n-2.*dot(rf,n)*rf,no=normalize(ex),bk=refract(rf,-no,1.38);if(dot(bk,bk)<.01)bk=reflect(rf,-no);
   vec2 bg=bk.z>.05?tank(vec3(wd+ex.xy*B.z/zs,min(bz+B.z*.6,ZB-6.)),bk,2.2):vec2(.04,.3);vec3 key=normalize(vec3(-.5,-.72,-.62));

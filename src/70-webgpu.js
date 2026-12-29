@@ -112,11 +112,11 @@ fn jel(w:vec2f,z:f32)->vec3f{let S=u.S;let B=u.B;let gz=vec2f(8.4,6.);let row=fl
    let k=jel(lies(X),zz);let c=k.y*wt*gl*smoothstep(1.,16.,sw)*smoothstep(1.,14.,e+20.*tu);let v=k.x*wt*gl*smoothstep(1.,16.,sw)*smoothstep(1.,14.,e+20.*tu);I=max(I*(1.-c*.7),v);C=mix(C,k.z,c);if(t1<tm||tu<=0.){veil=max(veil,v);}}
   I+=exp(-max(d-rs,0.)*.055)*.17;
   if(face){let lit=.45+.55*dot(scr(nn),normalize(vec2f(-.45,-.85)));
-   G=exp(-e*.55)*smoothstep(-1.2,1.2,e)*(.34+.46*lit)+exp(-pow((e-6.)*.22,2.))*(.03+.13*pow(max(lit,0.),2.))+exp(-e*.09)*(.035+.07*max(lit,0.))+exp(-e*.12)*exp(-max(d-rs*1.1,0.)*.03)*.45;G*=1.-.5*tu;
+   G=exp(-e*.55)*smoothstep(-1.2,1.2,e)*(.26+.38*lit)+exp(-pow((e-6.)*.22,2.))*(.03+.13*pow(max(lit,0.),2.))+exp(-e*.09)*(.035+.07*max(lit,0.))+exp(-e*.12)*exp(-max(d-rs*1.1,0.)*.03)*.45;G*=1.-.5*tu;
   }else{G=exp(-en.z*.10)*.07+exp(-(ZB-en.z)*.35)*.14+pow(1.-abs(dot(dn.xy,sn)),4.)*.06;} // a side seen from outside: clear glass, only its edges
   for(var i=0;i<4;i++){let g=u.GS[i];if(g.z>0.){let f=length(p-g.xy);I+=exp(-abs(f-g.z)*.9)*.95+exp(-abs(f-g.z-9.)*.9)*.25+exp(-f*.06)*.16;}}
  }
- if(!face){G+=(exp(-max(sd,0.)*.4)*.12+smoothstep(1.2,-1.2,sd)*.5)*(1.-.45*tu);}
+ if(!face){G+=(exp(-max(sd,0.)*.4)*.12+smoothstep(1.2,-1.2,sd)*.4)*(1.-.45*tu);}
  if(tm<te){I+=G;G=0.;}
  if(tm<1e8){let cs=sqrt(1.-r2);let q0=vec2f(dot(pq,u.right),dot(pq,u.up));let q=q0/max(length(q0),1e-4)*sqrt(r2);let n=u.right*q.x+u.up*q.y-u.fwd*cs;let rf=refract(u.fwd,n,.72);let ex=n-2.*dot(rf,n)*rf;let no=normalize(ex);var bk=refract(rf,-no,1.38);if(dot(bk,bk)<.01){bk=reflect(rf,-no);}
   let bg=tank(u.wb.xyz+ex*R,bk,1.7,tu);let nv=vec3f(q,-cs);let key=normalize(vec3f(-.5,-.72,-.62));let lam=max(dot(nv,key),0.);let rm=pow(1.-cs,2.6);let dz=clamp(vz(u.wb.xyz),-ZB*.6,ZB)/ZB; // the lamp stays with the viewer, the room turns
