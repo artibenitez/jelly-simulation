@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1, real koi (2026-12-29)
+- The koi have the carp's shape announced in 1.4.0; by a mistake that release still drew the old one.
+- Eight coats after real varieties, painted scale by scale: large on the shoulder, small towards the tail, a pored side line, bare heads, red that is soft in front and sharp behind. Two of a kind differ.
+- Calmer eyes: a quarter smaller, dark, with a quiet rim in place of the bright ring.
+
 ## 1.4.0, the window, the deep box and the koi (2026-12-29)
 - A very deep box, four times its shorter side. Hoops float free and always face you, at any distance, in phrases from near to far. Throws are twice as strong. The hoop glows when letting go would score.
 - Koi, as small holograms, on a shape made with Higgsfield's text to 3D (tools/koi.glb), with our own coats and swimming: four coats, some marked in the marble's colour. They swim about, in and out through the walls, and know nothing of the marble; where it goes through one, its picture goes plainly out of focus and comes back. New ones come in past the camera. They make no sound.
