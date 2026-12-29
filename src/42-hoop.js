@@ -19,7 +19,7 @@ function spawn(k,tries=0){const rnd=(a,b)=>a+Math.random()*(b-a),deep=k===undefi
 // the room changes shape: the hoop keeps its place in it
 function carry(ow,oh){if(!hoop)return;const{home,sway,c,Q,T}=hoop,m=M+Q+T+R*.6;[[ow,W],[oh,H]].forEach(([o,n],i)=>{const k=(n-2*m)/(o-2*m);home[i]=m+(home[i]-m)*k;sway[i]*=Math.min(1,k)});place().forEach((x,i)=>c[i]=x);over=side();going=0}
 // help with aiming: would the marble go through if you let go now, standing still? The throw is flown ahead in thought, by the same drag, weight and spin; the hoop glows while the answer is yes
-function sure(){const f=fing.get(holder);if(!f||f.up||!hoop||hoop.won||b.hold<.25)return false;const{ray}=under(f.tx,f.ty),s=arm(b.power),p=[b.x,b.y,b.z],v=ray.map(x=>x*s),h=1/60;let sp=b.spin;
+function sure(){const f=fing.get(holder);if(!f||f.up||!hoop||hoop.won||b.hold<.25||b.z>REACH)return false;const{ray}=under(f.tx,f.ty),s=arm(b.power),p=[b.x,b.y,b.z],v=ray.map(x=>x*s),h=1/60;let sp=b.spin;
  for(let i=0;i<180;i++){const k=Math.exp(-(HEFT.thick+HEFT.form*Math.hypot(...v))*h);sp=whirl(v,sp,h);for(let a=0;a<3;a++)v[a]*=k;v[1]+=HEFT.pull*h;const z=p[2];for(let a=0;a<3;a++)p[a]+=v[a]*h;
   if(p[2]>=hoop.c[2]){const g=(hoop.c[2]-z)/(p[2]-z)-1,c=place(h*(i+2+g));return Math.hypot(p[0]+v[0]*h*g-c[0],p[1]+v[1]*h*g-c[1])<hoop.Q-R*.75}if(v[2]<25||p[0]<M+R||p[0]>W-M-R||p[1]<M+R||p[1]>H-M-R)return false}return false}
 // a pop in the jelly where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
