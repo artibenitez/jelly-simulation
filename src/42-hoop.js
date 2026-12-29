@@ -16,6 +16,8 @@ function spawn(w,tries=0){if(w===undefined)do{w=Math.floor(Math.random()*(lastWa
  if(Math.hypot(b.x-c[0],b.y-c[1],b.z-c[2])<Q+2.2*R&&tries<20)return spawn(tries<12?w:undefined,tries+1);lastWall=w;
  const from=[...c],to=[...c];from[a]=glass(a,s);to[a]-=s*Q; // the arm: straight out of the wall to the nearest point of the ring
  hoop={c,axis,Q,T,a,s,w,from,to,grow:0,v:0,glow:0,hit:0};over=side();going=0;rimmed=-9;pop(.62,260,.75)}
+// the room changes shape: the hoop goes with its wall and keeps its place along it, as far as it fits
+function carry(ow,oh){if(!hoop)return;const{c,from,to,a,s,Q,T}=hoop;[[ow,W,Q+T+2.15*R],[oh,H,Q+T+R*.5]].forEach(([o,n,m],i)=>{const lo=M+m,hi=n-M-m,x=i===a?(s>0?c[i]:n-o+c[i]):lo>hi?(c[i]<o/2?M+Q+T+RIM.gap*R:n-M-Q-T-RIM.gap*R):clamp(n/2+(c[i]-o/2)*(n-2*M)/(o-2*M),lo,hi),d=x-c[i];c[i]+=d;from[i]+=d;to[i]+=d});over=side();going=0}
 // a pop in the jelly where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
 // the score as a hologram: where the glass broke, moved in just far enough to be read whole, facing you and swinging a little. Gives its middle, its right and up, and how far it is unfolded
 const HOLO={at:[0,0,0],from:.16,len:1.6,flip:.55,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+2':String(score); // first what it was worth, then what you have
