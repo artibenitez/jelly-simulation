@@ -52,7 +52,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 <div id="stage"><canvas id="c" tabindex="0" role="application" aria-label="A glass marble floating in jelly. Drag it, push it with a finger, hold it to lift it out, or use the arrow keys."></canvas>
 <div id="dial"><div id="ring" role="slider" tabindex="-1" aria-label="Marble colour" aria-valuemin="0" aria-valuemax="359"></div></div>
 <button id="bead" class="set" type="button" aria-label="Marble colour" aria-expanded="false" aria-controls="dial"></button>
-<button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="Hoops"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><g transform="rotate(-90 8 8)"><ellipse cx="8" cy="6.4" rx="5.6" ry="2.3" fill="none" stroke="#2a2d34" stroke-width="1.5"/><path d="M3.4 8.6 5.6 13M12.6 8.6 10.4 13M8 9v4.4" stroke="#2a2d34" stroke-width="1.1" stroke-linecap="round"/></g></svg></span></span></span></button>
+<button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="Hoops"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.55" r="6.2" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/><circle cx="8" cy="8" r="6.2" fill="none" stroke="#2a2d34" stroke-width="1.5"/></svg></span></span></span></button>
 <div id="told" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 <div id="fail" hidden>This browser can't draw 3D graphics, so the marble can't be shown here.</div></div>
 <script>{
@@ -172,6 +172,7 @@ function down(u){const k=clamp((.83-u[1])/.38,0,1),t=k*k*(3-2*k),g=[u[0]*t,1-t+u
 function under(tx,ty){const{o,d}=rayAt(tx,ty),w=view().fwd;let best=null,err=1e9,side=5;for(let a=0;a<3;a++){if(Math.abs(w[a])<.12||Math.abs(d[a])<1e-6)continue;const s=w[a]>0?1:-1,L=limit(a,s),t=(L-o[a])/d[a];if(t<=0)continue;
   const q=o.map((x,i)=>i===a?L:clamp(x+d[i]*t,limit(i,1),limit(i,-1))),p=project(q),e=Math.hypot(p.x-tx,p.y-ty);if(e<err-.01){err=e;best=q;side=sideNo(a,s)}}
  const l=Math.hypot(...d);return{at:best||[b.x,b.y,b.z],ray:d.map(x=>x/l),side}}
+const arm=q=>THROW.min*(THROW.max/THROW.min)**q; // how fast a throw of this power leaves
 // letting go of the marble: v is the finger's speed, in points of the screen a second
 function letGo([x,y],f){const s=Math.hypot(x,y),V=view();
  if(f.tap){const[ox,oy]=f.spot,{ray}=under(f.log[0][1],f.log[0][2]),c=Math.sqrt(Math.max(0,1-ox*ox-oy*oy)),n=[0,1,2].map(i=>ray[i]*c-V.right[i]*ox-V.up[i]*oy),l=Math.hypot(...n)||1; // the marble is a ball: the spot tells which way its surface faces
@@ -179,7 +180,7 @@ function letGo([x,y],f){const s=Math.hypot(x,y),V=view();
   
   hit('stick',476,n[0]/l,n[1]/l);b.sv-=3;return}
  // the strength is the meter's, or a fast flick's own. Every notch of the ring is the same step up, about a fifth faster, and the weakest throw still beats a poke; the way is the line of sight, turned by the flick, up to 50 degrees
- const q=Math.max(f.shot,Math.min(1,s/2600)*.8),v=THROW.min*(THROW.max/THROW.min)**q,t=Math.min(1.1,s/900)*.8,{ray}=under(f.tx,f.ty),n=s>1?Math.sin(t)*v/s:0,c=Math.cos(t)*v;
+ const q=Math.max(f.shot,Math.min(1,s/2600)*.8),v=arm(q),t=Math.min(1.1,s/900)*.8,{ray}=under(f.tx,f.ty),n=s>1?Math.sin(t)*v/s:0,c=Math.cos(t)*v;
  b.vx=ray[0]*c;b.vy=ray[1]*c;b.vz=ray[2]*c;push3(x*n,y*n);whoosh(q)}
 let touching=0;
 function step(h,k){const V=view(),{eye:E,right:r,up:p,fwd:w}=V,dot=(a,x,y,z)=>a[0]*x+a[1]*y+a[2]*z,on=(a)=>dot(a,b.x-E[0],b.y-E[1],b.z-E[2]);
@@ -216,17 +217,23 @@ function jelly(h){if(!gpu)for(let i=0;i<P.length;i++){const p=P[i],mote=i<NM;if(
 
 /* ===== 42-hoop.js ===== */
 // ---------- the hoop: a rigid glass ring that floats in the jelly, always square to you, near or far. Clean through it, from either side, scores
-const RIM={ring:2.1,tube:.17,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips
+const RIM={near:2.25,far:2.5,tube:.17,e:.65,mu:.25}; // radii in marble radii, a far one a little larger; how much a hit on the rim gives back, and how much it grips
 let hoop=null,score=0,wait=.9,lastZ=-9999,over=0,rimmed=-9,scoreOn=0,going=0,dim=1;
 const SCORE={age:9,clean:0,broke:true},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
 const HEFT={pull:150,thick:.60,form:.00055}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
 // anywhere in the box: k is how deep, 0 near to 1 far; the farther, the harder. Never at the depth of the last one, never on top of the marble
 const SPOT={near:260,far:BACK-150};
-function spawn(k,tries=0){const Q=RIM.ring*R,T=RIM.tube*R,m=M+Q+T+R*.6,rnd=(a,b)=>a+Math.random()*(b-a),z=k===undefined?rnd(SPOT.near,SPOT.far):SPOT.near+(SPOT.far-SPOT.near)*k,c=[rnd(m,W-m),rnd(m,H-m),z];
+// a hand shakes as much on a small screen as on a large one, so where the world is drawn small the hoop is a little larger in it, and the other way round
+const ringFor=k=>(RIM.near+(RIM.far-RIM.near)*k)*R*clamp(Math.sqrt(.927/zoom),.82,1.12);
+function spawn(k,tries=0){const rnd=(a,b)=>a+Math.random()*(b-a),deep=k===undefined?Math.random():k,z=SPOT.near+(SPOT.far-SPOT.near)*deep,Q=ringFor(deep),T=RIM.tube*R,m=M+Q+T+R*.6,c=[rnd(m,W-m),rnd(m,H-m),z];
  if(tries<20&&(k===undefined&&Math.abs(z-lastZ)<220||Math.hypot(b.x-c[0],b.y-c[1],b.z-z)<Q+2.2*R))return spawn(k,tries+1);lastZ=z;
  hoop={c,axis:[0,0,1],Q,T,grow:0,v:0,glow:0,hit:0};over=side();going=0;rimmed=-9;pop(.62,260,.75)}
 // the room changes shape: the hoop keeps its place in it
 function carry(ow,oh){if(!hoop)return;const{c,Q,T}=hoop,m=M+Q+T+R*.6;[[ow,W],[oh,H]].forEach(([o,n],i)=>c[i]=m+(c[i]-m)*(n-2*m)/(o-2*m));over=side();going=0}
+// help with aiming: would the marble go through if you let go now, standing still? The throw is flown ahead in thought, by the same drag and weight; the hoop glows while the answer is yes
+function sure(){const f=fing.get(holder);if(!f||f.up||!hoop||hoop.won||b.hold<.25)return false;const{ray}=under(f.tx,f.ty),s=arm(b.power),p=[b.x,b.y,b.z],v=ray.map(x=>x*s),c=hoop.c,h=1/60;
+ for(let i=0;i<180;i++){const k=Math.exp(-(HEFT.thick+HEFT.form*Math.hypot(...v))*h);for(let a=0;a<3;a++)v[a]*=k;v[1]+=HEFT.pull*h;const z=p[2];for(let a=0;a<3;a++)p[a]+=v[a]*h;
+  if(p[2]>=c[2]){const g=(c[2]-z)/(p[2]-z)-1;return Math.hypot(p[0]+v[0]*h*g-c[0],p[1]+v[1]*h*g-c[1])<hoop.Q-R*.75}if(v[2]<25||p[0]<M+R||p[0]>W-M-R||p[1]<M+R||p[1]>H-M-R)return false}return false}
 // a pop in the jelly where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
 // the score as a hologram: where the glass broke, moved in just far enough to be read whole, facing you and swinging a little. Gives its middle, its right and up, and how far it is unfolded
 const HOLO={at:[0,0,0],from:.16,len:1.23,flip:.42,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+2':String(score); // first what it was worth, then what you have; folded up again as the next hoop lights
@@ -254,7 +261,7 @@ function tempo(real){SCORE.age+=real;WAVE.age+=real;if(SCORE.broke&&SCORE.age>1)
 function setGame(on){game=on;try{localStorage.setItem('marble-game',on?'on':'off')}catch(e){}hide();if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}else wait=.55;tally()}
 let tally=()=>{}; // tells the switch and VoiceOver; see 86-mode.js
 function hoopFrame(real,dt){if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)return;
- if(hoop){hoop.hit*=Math.exp(-real*7);
+ if(hoop){hoop.lit=(hoop.lit||0)+((sure()?1:0)-(hoop.lit||0))*(1-Math.exp(-real*16));hoop.hit=Math.max(hoop.hit*Math.exp(-real*7),hoop.lit*.5);
   if(!hoop.won){hoop.v+=((1-hoop.grow)*260-hoop.v*15)*dt;hoop.grow=clamp(hoop.grow+hoop.v*dt,0,1.2)}}
  else if(game&&hid&&W&&(wait-=dt)<=0){spawn();appear()}
  dim+=((hoop||!score||!game?1:.45)-dim)*(1-Math.exp(-real*(hoop?9:5)))} // the room holds its breath until the next one is there
@@ -635,9 +642,9 @@ fn tank(o:vec3f,d:vec3f,w:f32)->vec2f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-
  var I=gr*(.090+lit*.82)*exp(-h.z*.0022*(380./max(u.ZD.x,380.)))*smoothstep(20.,135.,h.z)+mi*(.018+lit*.13)*near+lit*.072;
  // the far square, where the four sides meet the back: it says how deep the room is
  let sm=max(select(u.ZD.x-h.z,-sdb(h.xy),back),0.);I+=exp(-sm*.45)*(.18+lit*.5)+exp(-sm*.07)*(.04+lit*.12);
- // on the floor: a thin ring where the marble would land (not while it is at the glass, where it says nothing), and one under the hoop. The eye needs both to judge depth
- if(u.X.x>0.&&n.y<-.5){let q=h.xz-u.wb.xz;I+=u.X.x*exp(-abs(length(q)-u.wb.w*.95)*.5)*.30*smoothstep(35.,110.,u.wb.z);
-  let e=h.xz-u.HC.xz;let hr=select(length(vec2f(max(abs(e.x)-u.HC.w,0.),e.y)),abs(length(e)-u.HC.w),abs(u.HA.y)>.5);I+=u.X.y*exp(-hr*.34)*.26;}
+ // on the floor: a thin ring where the marble would land (not while it is at the glass, where it says nothing), and one under the hoop. The eye needs both to judge depth, so they stay as wide on the screen however far they are
+ if(u.X.x>0.&&n.y<-.5){let q=h.xz-u.wb.xz;let fk=1.+h.z/CAM;I+=u.X.x*exp(-abs(length(q)-u.wb.w*.95)*.5/fk)*.30*smoothstep(35.,110.,u.wb.z);
+  let e=h.xz-u.HC.xz;let hr=length(vec2f(max(abs(e.x)-u.HC.w,0.),e.y));I+=u.X.y*exp(-hr*.34/fk)*.26;}
  I+=shell(h)*(.16+gr*.5);
  // contours on the back wall, as on a weather map: the marble is the storm
  if(back){let r=h.xy-u.wb.xy;let bd=length(r);let pr=nz(h.xy*.0085+vec2f(u.t*.05,-u.t*.03))*3.4+nz(h.xy*.021-vec2f(u.t*.04))*1.1+4.6*exp(-bd*bd/(u.B.z*u.B.z*7.));I+=smoothstep(.08,.025,abs(fract(pr*2.2)-.5))*(.050+lit*.62);
@@ -794,11 +801,12 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   dev.queue.submit([en.finish()]);busy++;dev.queue.onSubmittedWorkDone().then(()=>busy--,()=>busy--);if(shot)shot.b.mapAsync(GPUMapMode.READ).then(()=>shot.f({w:shot.w,h:shot.h,row:shot.row,bgra:fmt[0]==='b',d:new Uint8Array(shot.b.getMappedRange()).slice()}))}}}
 
 /* ===== 80-loop.js ===== */
-// ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the scene's sharpness, then the jelly's effort, last its volume
-// [scene scale, thrift]; it starts on the second rung and climbs when there is clear room; thrift 1: fewer pressure sweeps, 2: jelly steps every second frame, 3: the flat jelly of release 1.0
-const RUNGS=[[1,0],[.84,0],[.7,0],[.59,0],[.5,0],[.5,1],[.5,2],[.5,3]],stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
+// ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the detail of the koi, then the scene's sharpness, then the jelly's effort, last its volume
+// [scene scale, thrift, koiDetail]; it starts on the second rung and climbs when there is clear room; thrift 1: fewer pressure sweeps, 2: jelly steps every second frame, 3: the flat jelly of release 1.0
+const RUNGS=[[1,0,1],[.84,0,1],[.84,0,.5],[.7,0,.5],[.59,0,.35],[.5,0,.35],[.5,1,.35],[.5,2,.2],[.5,3,.2]],LAST=RUNGS.length-1,stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
+let koiDetail=1; // 1 all there is to a koi, towards 0 less and less: for 70-webgpu.js
 let thrift=0,rung=1,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awake=0,rest=0,chipN=0,chipS=0;
-function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?7:4);if(n===rung)return;rung=n;[sscale,thrift]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
+function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?LAST:5);if(n===rung)return;rung=n;[sscale,thrift,koiDetail]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
 window.__rung=rungTo; // for the tools
 // ms: since the last screen refresh. gpu.busy: frames the chip had not finished when this one came; 3 means this one was not drawn at all
 function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // away, not slow
@@ -807,11 +815,11 @@ function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // 
  const early=awake<1.5,w=W0||(W0=[]);w.push(one);const T=w.reduce((a,x)=>a+x,0);if(T<(early?200:600)||w.length<4)return;W0=null;
  const o=[...w].sort((a,b)=>a-b),mid=(T-o[o.length-1])/(o.length-1),best=o[o.length>>3],chip=chipN?chipS/chipN:-1;chipN=chipS=0;stats.ms=mid;stats.chip=chip; // one hitch in a window is forgiven
  // long frames while the chip sits idle are a screen held at 30 (low power), not our doing: nothing to give away
- const idle=chip>=0&&chip<9,slow=mid>17.5&&!idle,uneven=!slow&&!idle&&mid>best*1.35&&rung<4;
- if(slow||uneven){calmT=0;if(++badN<(early&&slow?1:2))return;if(performance.now()/1000-upAt<8)fails=Math.min(5,fails+1);rungTo(rung+(uneven?1:clamp(Math.ceil((mid/16.7-1)*3),1,7)));return}
+ const idle=chip>=0&&chip<9,slow=mid>17.5&&!idle,uneven=!slow&&!idle&&mid>best*1.35&&rung<5;
+ if(slow||uneven){calmT=0;if(++badN<(early&&slow?1:2))return;if(performance.now()/1000-upAt<8)fails=Math.min(5,fails+1);rungTo(rung+(uneven?1:clamp(Math.ceil((mid/16.7-1)*3),1,LAST)));return}
  badN=0;if(!rung)return;
  // up again only after a long calm with clear room to spare, one rung at a time; every climb that failed doubles the wait
- const room=chip<0?mid<best*1.12:chip<(rung>5?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>6?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
+ const room=chip<0?mid<best*1.12:chip<(rung>6?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>7?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
 // how long the chip needs for a frame, from handing it over to done
 function timeChip(){if(!gpu||!gpu.dev||gpu.busy>2)return;const t0=performance.now(),g=gpu;g.dev.queue.onSubmittedWorkDone().then(()=>{if(g===gpu){chipS+=performance.now()-t0;chipN++}},()=>{})}
 const PACE=1.3; // the clock of the whole world, against yours: marble, jelly, specks and the filling of the ring all run faster together, so weight and thickness keep their character. A finger's speed is told to it in its own time; what a hand has to judge, a tap or a hold, stays in yours
@@ -882,7 +890,7 @@ c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],Arro
 // for the band only: four fingers at once (not while the marble is held: that is a palm), or the F key, shows how the machine is doing; again hides it
 {let box=null;const show=()=>{if(box){box.remove();box=null;return}box=document.createElement('pre');box.style.cssText='position:absolute;left:50%;top:6%;transform:translateX(-50%);margin:0;padding:8px 10px;background:#000a;color:#9fb0ff;font:12px/1.4 ui-monospace,monospace;pointer-events:none;z-index:9';$('stage').append(box);
   const me=box;let n=stats.drawn,seenN=n,t0=performance.now(),was=t0,worst=0;const tick=now=>{if(box!==me)return;requestAnimationFrame(tick);if(stats.drawn!==seenN){seenN=stats.drawn;worst=Math.max(worst,now-was);was=now}if(now-t0<1000)return;
-   box.textContent=`${Math.round((stats.drawn-n)*1000/(now-t0))} frames/s  worst ${Math.round(worst)} ms\n${stats.engine}  step ${rung} of 7\nchip ${stats.chip>=0?stats.chip.toFixed(1):'-'} ms  ${Math.round(lw*sscale)}x${Math.round(lh*sscale)}`;n=stats.drawn;worst=0;t0=now};requestAnimationFrame(tick)};
+   box.textContent=`${Math.round((stats.drawn-n)*1000/(now-t0))} frames/s  worst ${Math.round(worst)} ms\n${stats.engine}  step ${rung} of ${LAST}\nchip ${stats.chip>=0?stats.chip.toFixed(1):'-'} ms  ${Math.round(lw*sscale)}x${Math.round(lh*sscale)}`;n=stats.drawn;worst=0;t0=now};requestAnimationFrame(tick)};
  const on=new Set();c.addEventListener('pointerdown',e=>{on.add(e.pointerId);if(on.size===4&&!held())show()});for(const k of['pointerup','pointercancel'])c.addEventListener(k,e=>on.delete(e.pointerId));addEventListener('keydown',e=>{if(e.key==='f'&&!e.metaKey&&!e.ctrlKey)show()})}
 document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)clear()});
 // for VoiceOver: buttons that are read out but never seen, and never in the way of a finger or the Tab key
