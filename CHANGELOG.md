@@ -1,6 +1,6 @@
 # Changelog
 
-## Studio, not released: hold, aim, throw (2026-12-29)
+## 1.3.0, hold, aim, throw (2026-12-29)
 - The motion is rebuilt from six plain rules; they are written at the top of `src/40-physics.js` and tested by `tools/hands.mjs`.
 - Hold: the finger is a magnet on the glass, and a ring of light round the marble fills with power. Let go: it flies along your line of sight to what you point at, straight on the screen. A flick turns the throw. Tap: a poke, it bounces away from the spot you touched.
 - One thick jelly and one light weight, the same in every direction, everywhere in the box, with or without hoops. No random kicks. Slow hits do not bounce, as in real thick fluid.
