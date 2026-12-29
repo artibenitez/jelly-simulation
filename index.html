@@ -17,8 +17,24 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #stage:has(canvas:focus-visible)::after{content:"";position:absolute;inset:3px;border:2px solid #fff;pointer-events:none}
 [hidden]{display:none!important}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center;font-size:16px}
+/* the marble's colour: a bead in the corner opens a ring of ticks, Paul's Light dial bent into a circle */
+#bead{position:absolute;right:max(4px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;z-index:3;-webkit-appearance:none;appearance:none}
+#bead::before{content:"";position:absolute;inset:15px;border-radius:50%;background:var(--m);opacity:.75;transition:opacity .2s,transform .2s;box-shadow:0 0 10px var(--m)}
+#bead:hover::before,#bead[aria-expanded=true]::before{opacity:1;transform:scale(1.25)}
+#dial{position:absolute;inset:0;z-index:2;touch-action:none;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s}
+#dial.on{opacity:1;visibility:visible;transition:opacity .22s}
+#ring{position:absolute;left:50%;top:42%;width:min(264px,78vw,70vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .22s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(#000a 50%,#0000 71%)}
+#dial.on #ring{transform:translate(-50%,-50%)}
+#ring svg{display:block;width:100%;height:100%;overflow:visible}
+#ring:focus-visible svg{outline:2px solid #fff;outline-offset:8px;border-radius:50%}
+#again{position:absolute;left:50%;top:50%;width:88px;height:88px;transform:translate(-50%,-50%);border:0;padding:0;border-radius:50%;background:none;cursor:pointer;touch-action:manipulation}
+#again::before{content:"";position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 7%,#fff0 12%),radial-gradient(circle at 40% 36%,var(--m),var(--n) 78%);box-shadow:0 0 26px var(--m)}
+button:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:50%}
+@media (prefers-reduced-motion:reduce){#bead::before,#dial,#ring{transition:none!important}}
 </style>
 <div id="stage"><canvas id="c" tabindex="0" role="application" aria-label="A glass marble floating in jelly. Drag it, push it with a finger, hold it to lift it out, or use the arrow keys."></canvas>
+<div id="dial"><div id="ring" role="slider" tabindex="-1" aria-label="Marble colour" aria-valuemin="0" aria-valuemax="359"></div></div>
+<button id="bead" type="button" aria-label="Marble colour" aria-expanded="false" aria-controls="dial"></button>
 <div id="fail" hidden>This browser can't draw 3D graphics, so the marble can't be shown here.</div></div>
 <script>{
 
@@ -31,6 +47,13 @@ let W=0,H=0,R=50,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:
 const wall=[0,1,2,3].map(()=>({d:new Float32Array(N),w:new Float32Array(N)}));
 const PAL=[[[.40,.52,1],[.17,.20,.80]]]; // ultramarine and lavender; one palette, no colour jumps
 let colA=[...PAL[0][0]],colB=[...PAL[0][1]];
+// the marble's own colour, as a place on the colour circle (OKLCH hue, degrees). BLUE is where it was born and gives exactly the colours of the room
+const BLUE=272;let tint=BLUE;try{const s=localStorage.getItem('marble-tint'),x=parseFloat(s);if(x>=0&&x<360)tint=x}catch(e){}
+function oklch(L,C,h){const a=Math.cos(h*Math.PI/180),b=Math.sin(h*Math.PI/180),rgb=c=>{const l=(L+.3963377774*a*c+.2158037573*b*c)**3,m=(L-.1055613458*a*c-.0638541728*b*c)**3,s=(L-.0894841775*a*c-1.291485548*b*c)**3;return[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s]};
+ let lo=0,hi=C;for(let i=0;i<14;i++){const c=(lo+hi)/2;if(rgb(c).every(x=>x>=0&&x<=1))lo=c;else hi=c}return rgb(lo).map(x=>{x=Math.min(1,Math.max(0,x));return x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055})}
+// light and dark of one hue; yellows are drawn lighter, or they would look like olives
+function shades(h){if(Math.abs(h-BLUE)<.5)return[[...PAL[0][0]],[...PAL[0][1]]];const y=Math.exp(-((((h-100+540)%360-180)/55)**2));return[oklch(.68+.18*y,.21,h),oklch(.44+.12*y,.20,h)]}
+let [marA,marB]=shades(tint);
 // motes drifting in the jelly, then sparks thrown off by hits
 const NM=300,NS=220,P=[];for(let i=0;i<NM+NS;i++)P.push({x:0,y:0,hx:Math.random(),hy:Math.random(),vx:0,vy:0,l:i<NM?1:0,k:Math.random(),g:Math.random()<.07});
 const pbuf=new Float32Array((NM+NS)*4);let ns=0;
@@ -40,65 +63,149 @@ const pbuf=new Float32Array((NM+NS)*4);let ns=0;
 // ---------- impact: one curve drives everything
 const force=v=>clamp((v-45)/2600,0,1)**.62;
 const rip=[0,1,2,3].map(()=>({x:0,y:0,a:9,f:0}));let ripN=0;
+// left or right in the ears: where the marble appears on the screen. Box unturned: exactly b.x across the width
+const panOf=()=>{let x=b.x;if(typeof cam!=='undefined'&&(cam.yaw||cam.pitch)){const a=project([b.x,b.y,b.z]).x;if(isFinite(a))x=W/2+(a-W/2)*(EYE+b.z)/EYE}return clamp(x/W*2-1,-1,1)*.7};
 function hit(kind,speed,nx,ny){if(speed<45)return;const now=performance.now();if(now-(last[kind]||0)<45)return;last[kind]=now;
- const f=force(speed),z=kind[0]==='z',w=kind[0]==='w'||z,m=seen(),px=m.x+nx*m.r,py=m.y+ny*m.r;if(!z)b.a=Math.atan2(ny,nx);b.sv-=f*(calm?2:8);
+ const f=force(speed),z=kind[0]==='z',w=kind[0]==='w'||z,m=lie(),px=m.x+nx*m.r,py=m.y+ny*m.r;if(!z)b.a=Math.atan2(ny,nx);b.sv-=f*(calm?2:8);
  if(w&&!z){const i='lrtb'.indexOf(kind[1]),W1=wall[i],along=i<2?(py-M)/(H-2*M):(px-M)/(W-2*M),L=i<2?H:W;
   for(let n=1;n<N-1;n++){const d=Math.abs(n/(N-1)-along)*L;if(d<R*2.4)W1.w[n]+=f*(calm?90:560)*Math.cos(d/(R*2.4)*1.5708)**2}}
- if(gpu)gpu.hits.push({x:px,y:py,f,nx,ny,n:Math.round(f*(w?46:18)),w});
+ // the same hit in the room itself: where, and which way the marble struck. In through the glass pushes the jelly inward; out of it draws the jelly after
+ let at3={wx:b.x+nx*R,wy:b.y+ny*R,wz:b.z,nz:0,rx:nx,ry:ny};if(kind==='zb'||kind==='zg')at3={...at3,wz:kind==='zb'?BACK:0,nz:kind==='zb'?1:-1};
+ else if(z){const{a,s}=gate,n=[0,0,0],w3=[b.x,b.y,b.z];n[a]=kind==='zo'?s:-s;w3[a]=glass(a,s);at3={wx:w3[0],wy:w3[1],wz:w3[2],rx:n[0],ry:n[1],nz:n[2]}}
+ else if(kind==='stick'){const V=view(),n=[0,1,2].map(i=>V.right[i]*nx+V.up[i]*ny);at3={wx:b.x+n[0]*R,wy:b.y+n[1]*R,wz:b.z+n[2]*R,rx:n[0],ry:n[1],nz:n[2]}} // a finger's normal is the screen's; walls speak box
+ if(gpu)gpu.hits.push({x:px,y:py,f,nx,ny,n:Math.round(f*(w?46:18)),w,...at3});
  const c0=gpu?0:Math.round(f*(w?14:6));for(let i=0;i<c0;i++){const p=P[NM+ns++%NS],a=Math.atan2(-ny,-nx)+(Math.random()-.5)*(z?6.28:2.6),v=(60+Math.random()*520)*f;p.x=px;p.y=py;p.vx=Math.cos(a)*v+b.vx*.15;p.vy=Math.sin(a)*v+b.vy*.15;p.l=.6+Math.random()*.6;p.g=Math.random()<.25}
- if(w){if(!gpu)stir(px,py,0,0,R*1.5,f*.2,f*400,0);Object.assign(rip[ripN++%4],{x:px,y:py,a:0,f:calm?f*.3:f});}
- sound(w,f,clamp(b.x/W*2-1,-1,1)*.7);if(navigator.vibrate)try{navigator.vibrate(Math.round(6+f*44))}catch(e){}}
+ if(w){if(!gpu)stir(px,py,0,0,R*1.5,f*.2,f*400,0);Object.assign(rip[ripN++%4],{x:px,y:py,a:0,f:calm?f*.3:f,...at3});}
+ sound(kind,f,panOf(),clamp((b.z-REST)/Math.max(1,BACK-R-REST),0,1));if(navigator.vibrate)try{navigator.vibrate(Math.round(6+f*44))}catch(e){}}
 
 
 /* ===== 30-sound.js ===== */
 // ---------- sound: glass struck inside something thick
-let ac,out,noise,on=true;
-function wake(){if(!on)return;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.threshold.value=-15;out.ratio.value=8;const m=ac.createGain();m.gain.value=.85;out.connect(m).connect(ac.destination);
- noise=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}}
-function sound(w,f,pan){if(!on||!ac||ac.state!=='running')return;const T=ac.currentTime,p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();if(p.pan)p.pan.value=pan;p.connect(out);
- const tone=(f0,f1,len,vol)=>{const o=ac.createOscillator(),a=ac.createGain();o.frequency.setValueAtTime(f0,T);o.frequency.exponentialRampToValueAtTime(f1,T+len*.6);a.gain.setValueAtTime(.0001,T);a.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),T+.002);a.gain.exponentialRampToValueAtTime(.0001,T+len);o.connect(a).connect(p);o.start(T);o.stop(T+len+.02)};
- const v=.07+f*.75,g=w?1050:1500;if(w)tone(140+f*150,56+f*22,.16+f*.24,v);
- [[1,1,.22],[2.32,.6,.13],[4.25,.35,.07],[6.6,.2,.04]].forEach(([r,k,l],i)=>tone(g*r,g*r*.995,l*(.5+f*.8),v*k*(w?.2:.34)*Math.pow(f+.08,i*.55)));
- const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noise;z.type='bandpass';z.frequency.value=700+f*5200;z.Q.value=.8;a.gain.setValueAtTime(f*f*.6+.008,T);a.gain.exponentialRampToValueAtTime(.0001,T+.014+f*.03);s.connect(z).connect(a).connect(p);s.start(T);s.stop(T+.06)}
+let ac,out,noise,on=true,busy=0,busyT=0,missed=null; // busy: how much is already sounding; missed: a hit that came while the phone was still waking its audio
+const KNEE=.925;
+function wake(){if(!on)return;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.threshold.value=-15;out.ratio.value=8;const m=ac.createGain();m.gain.value=.85;
+ // a ceiling after the compressor: straight up to KNEE, which one hit alone never reaches; only a crowd is rounded off, so it cannot clip
+ const top=ac.createWaveShaper(),n=4097,cv=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*4,a=Math.abs(x);cv[i]=a<KNEE?x:Math.sign(x)*(KNEE+(.97-KNEE)*Math.tanh((a-KNEE)/(.97-KNEE)))}top.curve=cv;const pre=ac.createGain();pre.gain.value=.25;
+ out.connect(m).connect(pre).connect(top).connect(ac.destination);
+ noise=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state!=='running')ac.resume().then(()=>{const h=missed;missed=null;if(h&&performance.now()-h[0]<120)sound(...h[1])}).catch(()=>{})}catch(e){}}
+// kind: w* walls and zg the front glass from inside, stick a finger, zb the back wall, zo out of the jelly, zf back in. deep: 0 where the marble lies or nearer, 1 at the back wall
+function sound(kind,f,pan,deep=0){if(!on||!ac)return;if(ac.state!=='running'){missed=[performance.now(),[kind,f,pan,deep]];return}
+ const T=ac.currentTime,p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain(),lv=ac.createGain();if(p.pan)p.pan.value=pan;
+ // a hit close behind others steps back, so a marble caught between finger and wall does not rattle; a hit on its own is untouched
+ busy*=Math.exp(-Math.max(0,T-busyT)/.06);busyT=T;lv.gain.value=f/(f+.6*busy)*(1-.2*deep);busy+=f;
+ if(deep>.01){const d=ac.createBiquadFilter();d.type='highshelf';d.frequency.value=1400;d.gain.value=-7*deep;p.connect(d).connect(lv)}else p.connect(lv);lv.connect(out);
+ const tone=(f0,f1,len,vol,to=p,at=T,up=.002)=>{const o=ac.createOscillator(),a=ac.createGain();o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+len*.6);a.gain.setValueAtTime(.0001,at);a.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),at+up);a.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(a).connect(to);o.start(at);o.stop(at+len+.02)};
+ // wet air: noise through a band that slides from h0 to h1
+ const breath=(h0,h1,up,len,vol)=>{const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noise;s.loop=true;z.type='bandpass';z.Q.value=1.2;z.frequency.setValueAtTime(h0,T);z.frequency.exponentialRampToValueAtTime(h1,T+len);a.gain.setValueAtTime(.0001,T);a.gain.exponentialRampToValueAtTime(vol,T+up);a.gain.exponentialRampToValueAtTime(.0001,T+len);s.connect(z).connect(a).connect(p);s.start(T);s.stop(T+len+.02)};
+ if(kind==='zo'){tone(95,250,.26,.11,p,T,.11);breath(320,1100,.12,.2,.09);tone(520,310,.13,.075,p,T+.13,.006);return} // the jelly pulls, stretches, lets go
+ if(kind==='zf'){tone(120+f*70,52,.14+f*.26,.05+f*.42,p,T,.005);tone(290,520-f*110,.09+f*.09,.035+f*.12,p,T+.035+f*.03,.012);breath(900,240,.008,.07+f*.09,.02+f*.09);return} // the body goes in, then the hole closes behind it
+ const w=kind!=='stick',back=kind==='zb';let to=p;if(back){to=ac.createBiquadFilter();to.type='lowpass';to.frequency.value=750;to.Q.value=.5;const q=ac.createGain();q.gain.value=.75;to.connect(q).connect(p)}
+ const v=.07+f*.75,g=w?1050:1500;if(w)tone(140+f*150,56+f*22,(.16+f*.24)*(back?1.2:1),v,to);
+ [[1,1,.22],[2.32,.6,.13],[4.25,.35,.07],[6.6,.2,.04]].forEach(([r,k,l],i)=>tone(g*r,g*r*.995,l*(.5+f*.8),v*k*(w?.2:.34)*Math.pow(f+.08,i*.55),to));
+ const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noise;z.type='bandpass';z.frequency.value=700+f*5200;z.Q.value=.8;a.gain.setValueAtTime(f*f*.6+.008,T);a.gain.exponentialRampToValueAtTime(.0001,T+.014+f*.03);s.connect(z).connect(a).connect(to);s.start(T);s.stop(T+.06)}
 
+/* ===== 35-camera.js ===== */
+
+// ---------- camera: orbits the middle of the box. Unturned it is the plain old projection: the eye EYE in front of the glass
+const cam={yaw:0,pitch:0,vy:0,vp:0,to:null,fit:1},CZ=BACK/2,BACKOFF=5,GROW=.65;
+let vw=null,vkey=[];
+function view(){const{yaw,pitch}=cam;if(vw&&vkey[0]===yaw&&vkey[1]===pitch&&vkey[2]===W&&vkey[3]===H&&vkey[4]===cam.fit)return vw;vkey=[yaw,pitch,W,H,cam.fit];
+ const a=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),p=Math.sin(pitch),fwd=[s*e,p,a*e],right=[a,0,-s],up=[-p*s,e,-p*a];
+ // turning, the eye steps back while the lens zooms in, so the view flattens instead of leering; q goes 0 (today's lens) to 1
+ const hx=W/2-M,hy=H/2-M,X=Math.min(W/2-2,hx*1.05),Y=Math.min(H/2-2,hy*1.05),t=s*s+p*p,q=cam.fit*t/(t+.1),back=BACKOFF*Math.max(1,hx/360,hy/360),D=(EYE+CZ)*(1+back*q),want=EYE*(1+back*q)*(1+GROW*q),need=[];
+ // the zoom stops where a corner would leave the screen, and eases into that. n is how much too large, as a share
+ for(const i of[-hx,hx])for(const j of[-hy,hy])for(const k of[-CZ,CZ]){const z=D+i*fwd[0]+j*fwd[1]+k*fwd[2];need.push(Math.log(want*Math.abs(i*right[0]+k*right[2])/z/X+1e-9),Math.log(want*Math.abs(i*up[0]+j*up[1]+k*up[2])/z/Y+1e-9))}
+ const slack=-Math.log(Math.max(hx/X,hy/Y)),T=slack/5,E=slack*.4,top=Math.max(...need),n=top+T*Math.log(need.reduce((q,v)=>q+Math.exp((v-top)/T),0)),focal=want*Math.exp(n<=-E?0:n>=E?-n:-((n+E)**2)/(4*E));
+ return vw={eye:[W/2-fwd[0]*D,H/2-fwd[1]*D,CZ-fwd[2]*D],right,up,fwd,focal,w:W,h:H}}
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// box to screen, and screen to a ray into the box
+function project(p){const v=view(),d=[p[0]-v.eye[0],p[1]-v.eye[1],p[2]-v.eye[2]],s=v.focal/Math.max(1,dot3(d,v.fwd));return{x:W/2+dot3(d,v.right)*s,y:H/2+dot3(d,v.up)*s,s}}
+function rayAt(sx,sy){const v=view(),x=sx-W/2,y=sy-H/2;return{o:v.eye,d:[0,1,2].map(i=>v.fwd[i]*v.focal+v.right[i]*x+v.up[i]*y)}}
+const seen=()=>{const p=project([b.x,b.y,b.z]);return{x:p.x,y:p.y,r:R*p.s}};
+// is this screen point on the drawn box? the ray is followed through it; distance to a rounded outline has one lowest point
+function onBox(sx,sy){const{o,d}=rayAt(sx,sy);if(!d[2])d[2]=1e-9;let a=-o[2]/d[2],c=(BACK-o[2])/d[2];if(a>c)[a,c]=[c,a];a=Math.max(a,0);if(c<a)return false;const rim=Math.min(R*.76,60); // the drawn corner radius
+ const far=t=>{const x=Math.abs(o[0]+d[0]*t-W/2)-(W/2-M-rim),y=Math.abs(o[1]+d[1]*t-H/2)-(H/2-M-rim);return Math.hypot(Math.max(x,0),Math.max(y,0))+Math.min(Math.max(x,y),0)-rim};
+ for(let i=0;i<40;i++){const l=a+(c-a)/3,r=c-(c-a)/3;if(far(l)<far(r))c=r;else a=l}return far((a+c)/2)<=0}
+// turning: all the way round, both ways. Upside down, left and right swap places, so a drag is mirrored there; `mirror` is decided when the drag starts and kept to its end
+let mirror=1;const upright=()=>mirror=Math.cos(cam.pitch)<0?-1:1;
+function turnBy(dx,dy){cam.to=null;cam.yaw+=dx;cam.pitch+=dy}
+// back to the front, the short way round
+function home(){const near=a=>a-Math.round(a/(2*Math.PI))*2*Math.PI;cam.yaw=near(cam.yaw);cam.pitch=near(cam.pitch);cam.vy=cam.vp=0;cam.to=[0,0]}
+const PERPT=1/CZ; // radians per point of finger travel: keeps the middle of the front glass under the fingers
+function coast(h,held){if(held)return;
+ if(cam.to){const n=Math.ceil(h*480),z=h/n;for(let i=0;i<n;i++){cam.vy+=((cam.to[0]-cam.yaw)*64-cam.vy*16)*z;cam.vp+=((cam.to[1]-cam.pitch)*64-cam.vp*16)*z;cam.yaw+=cam.vy*z;cam.pitch+=cam.vp*z}
+  if(Math.abs(cam.vy)+Math.abs(cam.vp)+Math.abs(cam.to[0]-cam.yaw)+Math.abs(cam.to[1]-cam.pitch)<.002){[cam.yaw,cam.pitch]=cam.to;cam.to=null;cam.vy=cam.vp=0}return}
+ if(!cam.vy&&!cam.vp)return;const k=calm?14:3.4,q=Math.exp(-k*h),g=(1-q)/k,y=cam.yaw,p=cam.pitch;turnBy(cam.vy*g,cam.vp*g);cam.vy*=q;cam.vp*=q;
+ if(Math.abs(cam.vy)<.004||cam.yaw===y)cam.vy=0;if(Math.abs(cam.vp)<.004||cam.pitch===p)cam.vp=0}
 
 /* ===== 40-physics.js ===== */
 // ---------- physics
-// what is at depth z looks smaller and nearer the middle: sc() is that scale, seen() where a point appears
-const sc=z=>EYE/(EYE+z),seen=()=>{const s=sc(b.z);return{x:W/2+(b.x-W/2)*s,y:H/2+(b.y-H/2)*s,r:R*s}};
-// letting go is a throw: finger speed and then some; let go standing still and it slams straight down into the jelly
-function letGo([x,y]){const s=Math.hypot(x,y),g=s>60?Math.min(5000,s*1.7+350)/s:0;b.vx=x*g;b.vy=y*g;b.vz=Math.max(b.vz,0)+420+Math.min(900,s*.4);if(!g){const a=Math.random()*6.28;b.vx=Math.cos(a)*260;b.vy=-380}}
-function step(h,k){// fingers touch the glass; they act at the marble's own depth
- const un=1/sc(b.z);for(const f of fing.values()){const X=f.px+(f.tx-f.px)*k,Y=f.py+(f.ty-f.py)*k;f.x=W/2+(X-W/2)*un;f.y=H/2+(Y-H/2)*un}
- // depth. Held: the longer the hold, the further it comes out of the jelly, up to OUT. Let go above the surface and it falls back in.
- const held=holder!==null&&fing.has(holder),was=b.z;
- if(held){b.lift=Math.min(1,b.lift+h/1.5);const e=b.lift*b.lift*(3-2*b.lift),to=REST+(OUT-REST)*e;b.vz+=((to-b.z)*90-b.vz*17)*h}
- else{b.lift=0;if(b.z<0)b.vz+=2600*h;else{const calmly=1/(1+Math.hypot(b.vx,b.vy)/260);b.vz+=((REST-b.z)*(1+1.6*calmly)-b.vz*(.35+2*calmly))*h}}
- b.z+=b.vz*h;if(was<0&&b.z>=0&&!held)hit('zf',b.vz,0,0);else if(!held&&b.z<0&&was>=0){b.z=0;b.vz=Math.abs(b.vz)*.7}if(was>=0&&b.z<0&&held)hit('zo',190,0,0);
- if(b.z>BACK-R){const v=b.vz;b.z=BACK-R;b.vz=-Math.abs(v)*.8;hit('zb',v,0,0)}
- if(holder!==null&&fing.has(holder)){const f=fing.get(holder);b.vx+=((f.x+f.ox-b.x)*1500-b.vx*56)*h;b.vy+=((f.y+f.oy-b.y)*1500-b.vy*56)*h}else{b.vy+=(b.z<0?0:150)*h} // heavier than the jelly: it sinks slowly and lies on the bottom
+// letting go is a throw: finger speed and then some, in the plane that faces you; let go standing still and it slams straight down into the jelly
+function push3(u,v){const{right:r,up:p}=view();b.vx+=r[0]*u+p[0]*v;b.vy+=r[1]*u+p[1]*v;b.vz+=r[2]*u+p[2]*v;return Math.abs(r[2]*u+p[2]*v)}
+// the marble comes out towards you, whichever side of the box you are looking through: that side is the gate. a: its axis, s: which way is in
+const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'];
+let gate={a:2,s:1};const pad=[0,0,0,0,0,0]; // pad: room left beside the box for a marble that was hanging outside when the gate changed; it closes softly
+const glass=(a,s)=>s>0?(a<2?M:0):[W-M,H-M,BACK][a],depth=()=>(b[AX[gate.a]]-glass(gate.a,gate.s))*gate.s,sideNo=(a,s)=>a*2+(s>0?0:1);
+// how far the marble's middle may go at one side. Outside the gate there are no walls on the side you look from, so it can hang under the finger; falling back, this narrows to the opening
+function limit(a,s,held,w){const g=glass(a,s);if(a===gate.a)return g+s*(s!==gate.s||(b.in&&!held)?R:held?OUT*1.6:-1e3);
+ const o=2*Math.max(0,-depth())/Math.max(.3,w[gate.a]*gate.s)*w[a];return g+s*(R-Math.max(0,o*s)-pad[sideNo(a,s)])}
+// the gate is the side that the line from the marble to your eye meets first. A marble already outside keeps its gate until you have turned well past it
+function chooseGate(held,w){const now=w[gate.a]*gate.s;if(held&&depth()<0&&now>.35)return;let a=-1,best=now>.35?Math.max(depth(),0)/now*.87:1e9;
+ for(let i=0;i<3;i++){const k=Math.abs(w[i]),z=w[i]>0?1:-1;if(k<=.35||i===gate.a&&z===gate.s)continue;const d=Math.max(0,(b[AX[i]]-glass(i,z))*z)/k;if(d<best){best=d;a=i}}if(a<0)return;const s=w[a]>0?1:-1;
+ gate={a,s};pad.fill(0);if(held)for(let i=0;i<3;i++)for(const k of[1,-1])if(i!==a||k!==s)pad[sideNo(i,k)]=Math.max(0,(limit(i,k,held,w)-b[AX[i]])*k);b.from=Math.max(0,depth());b.in=depth()>=R-1e-6}
+// which way is down. Tipped a little, the box keeps its own floor; tipped far or turned over, the marble falls to whatever is lowest on the screen
+function down(u){const k=clamp((.83-u[1])/.38,0,1),t=k*k*(3-2*k),g=[u[0]*t,1-t+u[1]*t,u[2]*t],l=Math.hypot(...g)||1;return g.map(x=>x/l)}
+function letGo([x,y]){const{a,s:i}=gate,A=VX[a],s=Math.hypot(x,y),g=s>60?Math.min(5000,s*1.7+350)/s:0,z=Math.max(b[A]*i,0)+420+Math.min(900,s*.4);b.vx=b.vy=b.vz=0;push3(x*g,y*g);
+ b.fz=Math.abs(b.vz);b[A]+=z*i;if(depth()<R&&b[A]*i<0){if(depth()>0){hit(KIND[sideNo(a,i)],a===2&&i>0?softly(-b[A]*i):-b[A]*i,a===0?-i:0,a===1?-i:0);b[A]*=-.8}else{b[A]=z*i;if(a===2)b.fz=0}} // it meets the glass; from outside, a throw cannot carry it off towards you
+ if(!g){const e=Math.random()*6.28;if(a!==0)b.vx=Math.cos(e)*260;if(a!==1)b.vy=down(view().up)[1]<0?380:-380}}
+Object.assign(b,{fz:0,in:true,out:false,from:REST}); // fz: speed towards or away from the front that a throw gave it; in: wholly inside; from: how deep it lay when the hand took it
+// while the box turns, a held marble rides along so that it stays under its finger
+let rode=null;
+function carry(){const V=view(),O=rode;rode=V;if(!O||O===V||holder===null||O.w!==W||O.h!==H)return;const mid=[W/2,H/2,CZ],d=[b.x,b.y,b.z].map((x,i)=>x-O.eye[i]),a=dot3(d,O.fwd),k=a+dot3(mid.map((x,i)=>x-V.eye[i]),V.fwd)-dot3(mid.map((x,i)=>x-O.eye[i]),O.fwd),u=dot3(d,O.right)/a*k,v=dot3(d,O.up)/a*k;[b.x,b.y,b.z]=V.eye.map((x,i)=>x+V.fwd[i]*k+V.right[i]*u+V.up[i]*v)}
+// one side of the box. A fresh hit rings and bounces; a held marble pressed against it is silent and still, so nothing buzzes when pinned
+let touch=0,touching=0;
+function face(i,kind,v,e,nx,ny){const bit=1<<i,was=holder!==null&&touch&bit;touching|=bit;if(was)return 0;hit(kind,kind==='zg'?softly(v):v,nx,ny);return v*e}
+function softly(v){return 45+(v-45)*.327} // the front glass answers with half the force of a wall
+function step(h,k){// fingers touch the glass; they act on the plane through the marble that faces the viewer. fu,fv: finger on that plane; bu(),bv(): marble
+ const V=view(),{eye:E,right:r,up:p,fwd:w}=V,G=down(p),on=(a,x,y,z)=>a[0]*x+a[1]*y+a[2]*z,bu=()=>on(r,b.x-E[0],b.y-E[1],b.z-E[2]),bv=()=>on(p,b.x-E[0],b.y-E[1],b.z-E[2]);
+ const far=on(w,b.x-E[0],b.y-E[1],b.z-E[2]),un=far/V.focal;for(const f of fing.values()){const u=f.u=(f.px+(f.tx-f.px)*k-W/2)*un,v=f.v=(f.py+(f.ty-f.py)*k-H/2)*un;f.x=E[0]+w[0]*far+r[0]*u+p[0]*v;f.y=E[1]+w[1]*far+r[1]*u+p[1]*v;f.z=E[2]+w[2]*far+r[2]*u+p[2]*v}
+ // depth. Held: the longer the hold, the further it comes out of the jelly, up to OUT, moving along the line of sight so it stays under the finger. Let go above the surface and it falls back in.
+ const held=holder!==null&&fing.has(holder);touching=0;for(let i=0;i<6;i++)pad[i]=Math.max(0,pad[i]-1200*h);if(gpu&&(held||b.in))chooseGate(held,w);
+ const ga=gate.a,gs=gate.s,gv=VX[ga],was=depth(),wi=Math.max(.3,w[ga]*gs),ez=held?.35:.8+.13*Math.min(1,b.fz/800),e=held?.35:.93;
+ if(held){b.fz=0;if(!b.lift)b.from=ga===2&&gs>0?REST:Math.max(0,was);b.lift=Math.min(1,b.lift+h/1.5);const e=b.lift*b.lift*(3-2*b.lift),to=b.from+(OUT-b.from)*e*(.4+.6*wi),a=((to-was)*90/wi-on(w,b.vx,b.vy,b.vz)*17)*h;b.vx+=w[0]*a;b.vy+=w[1]*a;b.vz+=w[2]*a}
+ else{b.lift=0;if(was<0)b[gv]+=2600*h*gs;if(was>=0||ga!==2){const calmly=1/(1+Math.hypot(b.vx,b.vy,b.fz)/260);b.vz+=((REST-b.z)*(1+1.6*calmly)*G[1]*G[1]-b.vz*(.35+2*calmly)+150*G[2])*h}}
+ // one side of the box. Where gravity presses it down it comes to rest instead of ticking, and rolling there is slower
+ const wall1=(a,s)=>{const i=sideNo(a,s),L=limit(a,s,held,w),k=AX[a],v=VX[a];if((b[k]-L)*s>=0||!isFinite(L))return;b[k]=L;const u=-b[v]*s,floor=-G[a]*s>.3;if(a===ga&&s===gs&&!b.in){if(u>0)b[v]=0;return}
+  if(floor&&u<=55){b[v]=0;touching|=1<<i}else if(u>0)b[v]=s*face(i,KIND[i],u,a===2?ez:e,a===0?-s:0,a===1?-s:0);
+  if(floor)for(const o of[0,1])if(o!==a)b[VX[o]]*=Math.exp(-(b[v]===0?1.4:.1)*h)};
+ // in or out through the gate. The glass is solid from inside once the marble is wholly in, unless a hand is lifting it out
+ const through=()=>{let d=depth();if(was<0&&d>=0&&!held)hit('zf',b[gv]*gs,0,0);else if(!held&&d<0&&was>=0&&!b.in){b[AX[ga]]=glass(ga,gs);b[gv]=Math.abs(b[gv])*.7*gs;d=0}
+  if(held&&d<0&&!b.out){b.out=true;hit('zo',190,0,0)}else if(d>12)b.out=false;if(held||d>=R)b.in=d>=R-1e-6};
+ b.vz=clamp(b.vz,-5200,5200);b.z+=b.vz*h;if(ga===2)through();wall1(2,1);wall1(2,-1);
+ if(held){const f=fing.get(holder);push3(((f.u+f.ou-bu())*1500-on(r,b.vx,b.vy,b.vz)*56)*h,((f.v+f.ov-bv())*1500-on(p,b.vx,b.vy,b.vz)*56)*h)}else if(was>=0){b.vx+=150*G[0]*h;b.vy+=150*G[1]*h} // heavier than the jelly: it sinks slowly and lies on the bottom
  // the hand also pulls: jelly between finger and marble drags it along
- if(!held)for(const f of fing.values()){const dx=b.x-f.x,dy=b.y-f.y,d=Math.hypot(dx,dy),g=(R+F)*2.3;if(d<g&&d>R*.5){const k=(1-d/g)*(1-d/g),sp=Math.hypot(f.vx,f.vy);if(sp>20){const m=Math.min(1,k*26*h);b.vx+=(f.vx-b.vx)*m;b.vy+=(f.vy-b.vy)*m}}}
+ if(!held)for(const f of fing.values()){const d=Math.hypot(bu()-f.u,bv()-f.v),g=(R+F)*2.3;if(d<g&&d>R*.5){const k=(1-d/g)*(1-d/g),sp=Math.hypot(f.vx,f.vy);if(sp>20){const m=Math.min(1,k*26*h);b.fz+=push3((f.vx-on(r,b.vx,b.vy,b.vz))*m,(f.vy-on(p,b.vx,b.vy,b.vz))*m)}}}
 
- const sp=Math.hypot(b.vx,b.vy),dr=Math.exp(-(b.z<0?.12:.16+34/(sp+70)+sp*.00005)*h);b.vx*=dr;b.vy*=dr;if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp}b.x+=b.vx*h;b.y+=b.vy*h;
- for(const[id,f]of fing){if(id===holder)continue;let dx=b.x-f.x,dy=b.y-f.y,d=Math.hypot(dx,dy);if(d<R+F){if(d<.01){dx=0;dy=-1;d=1}const nx=dx/d,ny=dy/d,rv=(b.vx-f.vx)*nx+(b.vy-f.vy)*ny;b.x=f.x+nx*(R+F);b.y=f.y+ny*(R+F);if(rv<0){b.vx-=1.72*rv*nx;b.vy-=1.72*rv*ny;hit('stick',-rv,-nx,-ny)}}}
- const e=.93,x0=M+R,x1=W-M-R,y0=M+R,y1=H-M-R;
- if(b.x<x0){b.x=x0;if(b.vx<0){hit('wl',-b.vx,-1,0);b.vx*=-e}}else if(b.x>x1){b.x=x1;if(b.vx>0){hit('wr',b.vx,1,0);b.vx*=-e}}
- if(b.y<y0){b.y=y0;if(b.vy<0){hit('wt',-b.vy,0,-1);b.vy*=-e}}else if(b.y>y1){b.y=y1;if(b.vy>55){hit('wb',b.vy,0,1);b.vy*=-e}else b.vy=0;b.vx*=Math.exp(-(b.vy===0?1.4:.1)*h)}
+ const sp=Math.hypot(b.vx,b.vy,b.fz),dr=Math.exp(-(depth()<0?.12:.16+34/(sp+70)+sp*.00005)*h);b.vx*=dr;b.vy*=dr;b.fz=Math.min(5200,b.fz*dr);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp}b.x+=b.vx*h;b.y+=b.vy*h;if(ga!==2)through();
+ for(const[id,f]of fing){if(id===holder||f.fresh)continue;let du=bu()-f.u,dv=bv()-f.v,d=Math.hypot(du,dv);const old=f.on;f.on=d<R+F;if(f.on){if(d<.01){du=0;dv=-1;d=1}const nu=du/d,nv=dv/d,rv=(on(r,b.vx,b.vy,b.vz)-f.vx)*nu+(on(p,b.vx,b.vy,b.vz)-f.vy)*nv,m=R+F-(d===1&&dv===-1?0:d);
+  b.x+=(r[0]*nu+p[0]*nv)*m;b.y+=(r[1]*nu+p[1]*nv)*m;b.z+=(r[2]*nu+p[2]*nv)*m;if(rv<0){b.fz+=push3(-1.72*rv*nu,-1.72*rv*nv);if(!old)hit('stick',-rv,-r[0]*nu-p[0]*nv,-r[1]*nu-p[1]*nv)}}}
+ b.z=clamp(b.z,limit(2,1,held,w),limit(2,-1,held,w));for(const a of[0,1]){wall1(a,1);wall1(a,-1)}
+ touch=touching;
  b.sv+=(-b.s*1100-b.sv*19)*h;b.s=clamp(b.s+b.sv*h,-.2,.13);
  // the marble turns as it travels
  const wx=-b.vy/R*.42+.10,wy=b.vx/R*.42+.16,[a,x,y,z]=q,hh=h/2;q=[a-(x*wx+y*wy)*hh,x+(a*wx-z*wy)*hh,y+(a*wy+z*wx)*hh,z+(x*wy-y*wx)*hh];const l=Math.hypot(...q);q=q.map(v=>v/l)}
 function jelly(h){if(!gpu)for(let i=0;i<P.length;i++){const p=P[i],mote=i<NM;if(!mote&&p.l<=0)continue;
   const push=(px,py,vx,vy,r,s)=>{const dx=p.x-px,dy=p.y-py,d=Math.hypot(dx,dy);if(d<r){const z=(1-d/r)**2*s;p.vx+=vx*z*h;p.vy+=vy*z*h;if(d<R*1.04&&r>R*2){p.vx+=dx/(d+1)*900*h;p.vy+=dy/(d+1)*900*h}}};
-  push(seen().x,seen().y,b.vx,b.vy,R*3,8);for(const f of fing.values())push(f.x,f.y,f.vx,f.vy,F*4,5);
+  push(lie().x,lie().y,b.vx,b.vy,R*3,8);for(const f of fing.values())push(f.x,f.y,f.vx,f.vy,F*4,5);
   if(mote){const hx=M+p.hx*(W-2*M)+Math.sin(t*.3+p.k*40)*14,hy=M+p.hy*(H-2*M)+Math.cos(t*.23+p.k*70)*18;p.vx+=(hx-p.x)*5*h;p.vy+=(hy-p.y)*5*h}else p.l-=h;
   const d=Math.exp(-(mote?2:3)*h);p.vx*=d;p.vy*=d;p.x=clamp(p.x+p.vx*h,M+3,W-M-3);p.y=clamp(p.y+p.vy*h,M+3,H-M-3)}
- for(const w of wall)for(let s=0;s<3;s++){const z=h/3;for(let i=1;i<N-1;i++)w.w[i]+=((w.d[i-1]+w.d[i+1]-2*w.d[i])*4200-w.d[i]*380-w.w[i]*7)*z;for(let i=1;i<N-1;i++)w.d[i]=clamp(w.d[i]+w.w[i]*z,-22,17)}}
+ const ws=Math.max(1,Math.round(h*180)); // the same small step at any refresh rate
+ for(const w of wall)for(let s=0;s<ws;s++){const z=h/ws;for(let i=1;i<N-1;i++)w.w[i]+=((w.d[i-1]+w.d[i+1]-2*w.d[i])*4200-w.d[i]*380-w.w[i]*7)*z;for(let i=1;i<N-1;i++)w.d[i]=clamp(w.d[i]+w.w[i]*z,-22,17)}}
 
 
 /* ===== 45-size.js ===== */
 // ---------- sizes: a fine CRT grid (about one dot per point), a slightly larger grid for lettering, and a scene scale that adapts
-let lw=1,lh=1,dpr=1,cs=1,cell=1,hs=1.5,hw=1,hh=1,sscale=1;const hc=document.createElement('canvas'),hx=hc.getContext('2d');
+let lw=1,lh=1,dpr=1,cs=1,cell=1,hs=1.5,hw=1,hh=1,sscale=.84;const hc=document.createElement('canvas'),hx=hc.getContext('2d');
 function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;const ow=W,oh=H;W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,3);
  const z=clamp(Math.sqrt(W*H)/546,1,1.6);cell=Math.max(1,Math.round(z*dpr));cs=cell/dpr;lw=Math.ceil(W/cs);lh=Math.ceil(H/cs);c.width=lw*cell;c.height=lh*cell;hs=Math.max(1,Math.round(1.5*z*dpr))/dpr;hw=Math.ceil(W/hs);hh=Math.ceil(H/hs);hc.width=hw;hc.height=hh;R=clamp(Math.min(W,H)*.118,34,68);
  if(!born){b.x=W*.5;b.y=H-M-R;for(const p of P){p.x=M+p.hx*(W-2*M);p.y=M+p.hy*(H-2*M)}born=true}else{b.x*=W/ow;b.y*=H/oh}}
@@ -110,21 +217,35 @@ const gw=c=>c==='M'||c==='W'?5:c==='N'?4:3,wide=(s,z)=>[...s].reduce((a,c)=>a+gw
 function type(s,x,y,z=1){for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{const w=gw(ch);for(let i=0;i<w;i++)if(r>>(w-1-i)&1)dot(x+i*z,y+j*z,z,z)});x+=(gw(ch)+1)*z}}
 const ink=(ch,a)=>hx.fillStyle=`rgba(${ch==='w'?'255,0,0':ch==='o'?'0,255,0':'0,0,255'},${a})`;
 let hintOn=1;
-function overlay(){hx.globalCompositeOperation='source-over';hx.fillStyle='#000';hx.fillRect(0,0,hw,hh);hx.globalCompositeOperation='lighter';
+let blank=false;
+function overlay(){if(hintOn<=.02&&blank&&gpu)return;blank=hintOn<=.02;hx.globalCompositeOperation='source-over';hx.fillStyle='#000';hx.fillRect(0,0,hw,hh);hx.globalCompositeOperation='lighter';
  const m=seen(),bx=m.x/hs,by=m.y/hs,r=m.r/hs,sp=Math.hypot(b.vx,b.vy);
  if(hintOn>.02){const z=Math.max(2,Math.floor(hw/34));ink('b',hintOn);['HOLD','PULL','PUSH'].forEach((s,i)=>type(s,(hw-wide(s,z))/2,hh*.30+i*z*7.5,z))}
 }
 
 /* ===== 60-webgl.js ===== */
+// ---------- the room as the unturned eye knows it. The jelly field is a cone of rays from that eye: a point (x,y,z) looks itself up at middle+(x-middle)*EYE/(EYE+z).
+// lie() is where the marble lies in that field; hits, ripples and stirring live there and never move when the box turns. seen() is for the screen only.
+const lie=()=>{const s=EYE/(EYE+b.z);return{x:W/2+(b.x-W/2)*s,y:H/2+(b.y-H/2)*s,r:R*s}};
+// the view, from src/35-camera.js when it is there; window.__cam={yaw,pitch} overrides it for captures
+const dt3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function viewNow(){const o=window.__cam;if(typeof view==='function')return view();const y=o?o.yaw:0,p=o?o.pitch:0,cy=Math.cos(y),sy=Math.sin(y),cp=Math.cos(p),sp=Math.sin(p);
+ const fwd=[sy*cp,sp,cy*cp],right=[cy,0,-sy],up=[-sy*sp,cp,-cy*sp];let far=EYE+BACK/2;
+ for(let i=0;i<8;i++){const r=[(i&1?1:-1)*(W/2-M),(i&2?1:-1)*(H/2-M),(i&4?1:-1)*BACK/2];far=Math.max(far,EYE*Math.max(Math.abs(dt3(r,right))/(W/2-M),Math.abs(dt3(r,up))/(H/2-M))-dt3(r,fwd))}
+ return{eye:[W/2-fwd[0]*far,H/2-fwd[1]*far,BACK/2-fwd[2]*far],right,up,fwd,focal:EYE}}
 // ---------- the gel moves: a small grid of flow and light, stirred by marble, fingers and hits
 const FW=32,FH=64,fx=new Float32Array(FW*FH),fy=fx.slice(),fd=fx.slice(),gx=fx.slice(),gy=fx.slice(),gd=fx.slice(),fbytes=new Uint8Array(FW*FH*4);
+// the wall at rest, as a distance (below zero inside), and how much of flow and light each cell keeps beside it
+const wallAt=(x,y)=>{const k=Math.min(R*.76,60),a=Math.abs(x-W/2)-W/2+M+k,c=Math.abs(y-H/2)-H/2+M+k;return Math.hypot(Math.max(a,0),Math.max(c,0))+Math.min(Math.max(a,c),0)-k};
+const keep=new Float32Array(FW*FH);let keepKey='';
+function walls(){const k=W+','+H;if(k===keepKey)return;keepKey=k;for(let j=0;j<FH;j++)for(let i=0;i<FW;i++){const z=clamp(-wallAt((i+.5)/FW*W,(j+.5)/FH*H)/16,0,1);keep[j*FW+i]=z*z*(3-2*z)}}
 function stir(px,py,vx,vy,rad,amt,out,dt){const cx=px/W*FW-.5,cy=py/H*FH-.5,rx=rad/W*FW,ry=rad/H*FH;for(let j=Math.max(1,Math.floor(cy-ry*2));j<Math.min(FH-1,cy+ry*2);j++)for(let i=Math.max(1,Math.floor(cx-rx*2));i<Math.min(FW-1,cx+rx*2);i++){const ax=(i-cx)/rx,ay=(j-cy)/ry,d=ax*ax+ay*ay;if(d>4)continue;const k=Math.exp(-d*1.4),n=j*FW+i,l=Math.sqrt(d)+.01;const m=Math.min(1,k*dt*14);fx[n]+=(vx-fx[n])*m*(out?0:1)+ax/l*out*k;fy[n]+=(vy-fy[n])*m*(out?0:1)+ay/l*out*k;fd[n]=Math.min(1.2,fd[n]+amt*k)}}
-function flow(dt){const sp=Math.hypot(b.vx,b.vy);stir(seen().x,seen().y,b.vx*.62,b.vy*.62,R*1.05,Math.min(1,sp/900)*dt*7,0,dt);for(const f of fing.values()){const s=Math.hypot(f.vx,f.vy);stir(f.tx,f.ty,f.vx*.4,f.vy*.4,F*1.7,Math.min(1,s/700)*dt*7,0,dt)}
+function flow(dt){walls();const sp=Math.hypot(b.vx,b.vy);stir(lie().x,lie().y,b.vx*.62,b.vy*.62,R*1.05,Math.min(1,sp/900)*dt*7,0,dt);for(const f of fing.values()){const s=Math.hypot(f.vx,f.vy);stir(f.tx,f.ty,f.vx*.4,f.vy*.4,F*1.7,Math.min(1,s/700)*dt*7,0,dt)}
  const sx=FW/W*dt,sy=FH/H*dt,kv=Math.exp(-dt*1.05),kd=Math.exp(-dt*1.25);
  for(let j=1;j<FH-1;j++)for(let i=1;i<FW-1;i++){const n=j*FW+i,cu=(fx[n-FW]-fx[n+FW])*.5-(fy[n-1]-fy[n+1])*.5,x=clamp(i-fx[n]*sx,0,FW-1.01),y=clamp(j-fy[n]*sy,0,FH-1.01),a=x|0,c0=y|0,u=x-a,v=y-c0,m=c0*FW+a,w0=(1-u)*(1-v),w1=u*(1-v),w2=(1-u)*v,w3=u*v,S=q=>q[m]*w0+q[m+1]*w1+q[m+FW]*w2+q[m+FW+1]*w3;
   // curl keeps the swirls alive a little longer
   gx[n]=(S(fx)+fy[n]*cu*.00006*60*dt)*kv;gy[n]=(S(fy)-fx[n]*cu*.00006*60*dt)*kv;gd[n]=S(fd)*kd}
- for(let j=1;j<FH-1;j++)for(let i=1;i<FW-1;i++){const n=j*FW+i,z=.10;for(const[g,f]of[[gx,fx],[gy,fy],[gd,fd]])f[n]=g[n]*(1-z)+(g[n-1]+g[n+1]+g[n-FW]+g[n+FW])*.25*z}
+ for(let j=1;j<FH-1;j++)for(let i=1;i<FW-1;i++){const n=j*FW+i,z=.10;for(const[g,f]of[[gx,fx],[gy,fy],[gd,fd]])f[n]=(g[n]*(1-z)+(g[n-1]+g[n+1]+g[n-FW]+g[n+FW])*.25*z)*(1-(1-keep[n])*Math.min(1,dt*12))}
  for(let n=0;n<FW*FH;n++){fbytes[n*4]=clamp(128+fx[n]*.08,0,255);fbytes[n*4+1]=clamp(128+fy[n]*.08,0,255);fbytes[n*4+2]=clamp(fd[n]*212,0,255)}}
 
 // ---------- the picture: a lit 3D tank, a refracting glass marble, dither, phosphor, bloom, tube
@@ -135,13 +256,14 @@ float hs(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float dd(float a,float r){return (texture2D(D,vec2(clamp(a,0.,1.)*.984+.008,(r+.5)/4.)).r-.502)*64.;}
 float ln(float x,float s,float w){float f=abs(fract(x/s+.5)-.5)*s;return smoothstep(w,w*.35,f);}
+float sdb(vec2 p){vec2 m=vec2(${M}.),u=(p-m)/(S-2.*m);float l=m.x-dd(u.y,0.),r=S.x-m.x+dd(u.y,1.),T=m.y-dd(u.x,2.),b=S.y-m.y+dd(u.x,3.),k=min(B.z*.95,60.);vec2 a=abs(p-vec2(l+r,T+b)*.5)-vec2(r-l,b-T)*.5+k;return length(max(a,0.))+min(max(a.x,a.y),0.)-k;}
 // look into the tank along a ray that starts at the glass front (z=0) and goes back
 vec2 tank(vec3 o,vec3 d,float w){vec2 lo=vec2(${M}.),hi=S-${M}.;o.xy=clamp(o.xy,lo+.5,hi-.5);
  vec2 e=(mix(lo,hi,step(0.,d.xy))-o.xy)/(sign(d.xy)*max(abs(d.xy),1e-4));float zb=(ZB-o.z)/max(d.z,1e-3),T=min(min(e.x,e.y),zb);vec3 h=o+d*T;float I=0.,U=.3;vec2 g;vec3 n;
  if(T==zb){g=h.xy-S*.5;n=vec3(0,0,-1);}else if(T==e.x){g=vec2(h.z,h.y-S.y*.5);n=vec3(-sign(d.x),0,0);}else{g=vec2(h.x-S.x*.5,h.z);n=vec3(0,-sign(d.y),0);}
  float zs=CAM/(CAM+bz);vec2 wd=S*.5+(B.xy-S*.5)/zs;vec3 L=vec3(wd,bz)-h;float dl=length(L),lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
  float gr=max(ln(g.x,44.,w),ln(g.y,44.,w)),mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));
- float fade=exp(-h.z*.0022);I=gr*(.065+lit*.80)*fade+mi*lit*.10+lit*.075;
+ float fade=exp(-h.z*.0022),mo=smoothstep(4.,70.,h.z);gr*=mo;mi*=mo;I=gr*(.065+lit*.80)*fade+mi*lit*.10+lit*.075;
  if(T==zb){ // pressure map on the back wall: the marble is the storm
   vec2 r=h.xy-wd;float bd=length(r);float an=atan(r.y,r.x);
   float pr=ns(h.xy*.0085+vec2(t*.05,-t*.03))*3.4+ns(h.xy*.021-vec2(t*.04))*1.1+4.6*exp(-bd*bd/(B.z*B.z*7.))+.16*sin(an*3.+bd*.045-t*2.)*exp(-bd*.008);
@@ -155,43 +277,41 @@ vec2 tank(vec3 o,vec3 d,float w){vec2 lo=vec2(${M}.),hi=S-${M}.;o.xy=clamp(o.xy,
  return vec2(I,U);}
 float env(vec3 d){float box=smoothstep(.02,.07,.34-abs(d.x+.44))*smoothstep(.02,.07,.25-abs(d.y+.60));box*=1.-.75*smoothstep(.028,.012,abs(d.x+.44))-.75*smoothstep(.028,.012,abs(d.y+.60));
  float strip=smoothstep(0.,.03,.055-abs(d.x-.78))*smoothstep(0.,.2,.62-abs(d.y));return max(box,0.)*1.25+strip*.75+.10*smoothstep(.2,1.,d.y);}
-void main(){vec2 p=vec2(v.x,1.-v.y)*S,m=vec2(${M}.),u=(p-m)/(S-2.*m);
- float l=m.x-dd(u.y,0.),r=S.x-m.x+dd(u.y,1.),T=m.y-dd(u.x,2.),b=S.y-m.y+dd(u.x,3.);
- vec2 c=vec2(l+r,T+b)*.5,h=vec2(r-l,b-T)*.5;float k=min(B.z*.95,60.);vec2 a=abs(p-c)-h+k;float sd=length(max(a,0.))+min(max(a.x,a.y),0.)-k;
+void main(){vec2 p=vec2(v.x,1.-v.y)*S;float sd=sdb(p);
  float I=0.,U=.3,veil=0.,zs=CAM/(CAM+bz);vec2 wd=S*.5+(B.xy-S*.5)/zs;
- if(sd<0.){float e=-sd;
+ if(sd<0.){float e=-sd,cm=smoothstep(0.,26.,e);
   // the gel bends what is behind it: ripples from hits, drag behind the marble, thick edges
-  vec2 w=p;for(int i=0;i<4;i++){if(J[i].w>0.){vec2 q=p-J[i].xy;float d=length(q)+.01,f=d-J[i].z*820.;w+=q/d*sin(f*.075)*exp(-abs(f)*.016)*J[i].w*exp(-J[i].z*2.6)*17.;}}
-  vec2 q=p-B.xy;float d=length(q);w-=V*.030*exp(-d*d/(B.z*B.z*4.5));vec2 nn=normalize(p-c+.001);w-=nn*exp(-e*.075)*30.;
-  vec2 z=tank(vec3(w,0.),normalize(vec3((w-S*.5)/CAM,1.)),1.7);I=z.x;U=z.y;
+  vec2 w=p;for(int i=0;i<4;i++){if(J[i].w>0.){vec2 q=p-J[i].xy;float d=length(q)+.01,f=d-J[i].z*820.;w+=q/d*sin(f*.075)*exp(-abs(f)*.016)*J[i].w*exp(-J[i].z*2.6)*12.*cm;}}
+  vec2 q=p-B.xy;float d=length(q);w-=V*min(1.,1900./max(length(V),1.))*.030*exp(-d*d/(B.z*B.z*4.5))*cm;vec2 nn=vec2(0.);if(e<60.)nn=normalize(vec2(sdb(p+vec2(1.5,0.))-sdb(p-vec2(1.5,0.)),sdb(p+vec2(0.,1.5))-sdb(p-vec2(0.,1.5)))+1e-5);vec2 wt=w-nn*exp(-e*.075)*9.;
+  vec2 z=tank(vec3(wt,0.),normalize(vec3((wt-S*.5)/CAM,1.)),1.7);I=z.x;U=z.y;
   // the gel itself: slanted strokes that swell with light and lean with the flow
   vec2 gz=vec2(10.5,7.5),ip=w/gz;ip.x+=mod(floor(ip.y),2.)*.5;vec2 id=floor(ip),cc=(id+.5);cc.x-=mod(id.y,2.)*.5;cc*=gz;
   vec4 fl4=texture2D(Y,cc/S);vec2 ve=(fl4.rg-.502)*3187.;float rr=length(cc-B.xy);
   float cur=smoothstep(.60,.88,ns(cc*vec2(.0075,.0125)+vec2(t*.13,sin(t*.11)*1.5))*.72+ns(cc*vec2(.02,.034)-vec2(t*.2,t*.06))*.36);
   float en=fl4.b*.95+cur*(.30+.30*exp(-rr*.006))+exp(-max(rr-B.z,0.)*.050)*.34;
   for(int i=0;i<4;i++){if(J[i].w>0.)en+=J[i].w*exp(-J[i].z*2.2)*exp(-abs(length(cc-J[i].xy)-J[i].z*620.)*.030)*.30;}
-  en=clamp(en,0.,1.25);vec2 di=normalize(vec2(1.,-.30)*150.+ve*sign(ve.x+150.)),qq=w-cc;float al=abs(dot(qq,di)),ac=abs(dot(qq,vec2(-di.y,di.x)));
-  float ms=step(al,mix(1.2,5.8,min(en,1.)))*smoothstep(mix(.7,3.0,min(en,1.))+.7,mix(.7,3.0,min(en,1.))-.3,ac)*smoothstep(.05,.13,en);
+  en=clamp(en,0.,1.25)*smoothstep(2.,52.,-sdb(cc));vec2 di=normalize(vec2(1.,-.30)*150.+ve*sign(ve.x+150.)),qq=w-cc;float al=abs(dot(qq,di)),ac=abs(dot(qq,vec2(-di.y,di.x)));
+  float ms=step(al,mix(1.2,5.8,min(en,1.)))*smoothstep(mix(.7,3.0,min(en,1.))+.7,mix(.7,3.0,min(en,1.))-.3,ac)*smoothstep(.05,.13,en)*smoothstep(3.,20.,e);
   veil=ms*(.15+.46*min(en,1.05));I=max(I*(1.-ms*.7),veil);U=mix(U,smoothstep(.70,.28,en),ms);
   float lit=.45+.55*dot(nn,normalize(vec2(-.45,-.85)));
-  I+=exp(-e*.75)*(.42+.55*lit)+exp(-pow((e-7.)*.45,2.))*(.05+.30*pow(max(lit,0.),2.))+exp(-e*.09)*(.035+.07*max(lit,0.));
+  I+=exp(-e*.55)*smoothstep(-1.2,1.2,e)*(.30+.42*lit)+exp(-pow((e-6.)*.22,2.))*(.03+.13*pow(max(lit,0.),2.))+exp(-e*.09)*(.035+.07*max(lit,0.));
   float near=max(0.,1.-abs(e-(B.z+${M}.*0.))/B.z);I+=exp(-max(d-B.z,0.)*.055)*.17+exp(-e*.12)*exp(-max(d-B.z*1.1,0.)*.03)*.45;
   for(int i=0;i<4;i++){if(G[i].z>0.){float f=length(p-G[i].xy);I+=exp(-abs(f-G[i].z)*.7)*.9+exp(-abs(f-G[i].z-9.)*.8)*.25+exp(-f*.06)*.16;}}
- }else I=exp(-sd*.4)*.12;
+ }else I=exp(-sd*.4)*.12+smoothstep(1.2,-1.2,sd)*.4;
  vec2 q=p-B.xy;float ca=cos(Q.x),sa=sin(Q.x);vec2 z=vec2(ca*q.x+sa*q.y,-sa*q.x+ca*q.y)/vec2(1.+Q.y,1.-Q.y*.6)/B.z;q=vec2(ca*z.x-sa*z.y,sa*z.x+ca*z.y);
  float r2=dot(q,q);if(r2<1.){vec3 n=vec3(q,-sqrt(1.-r2)),rd=vec3(0,0,1.);float cs=-n.z;vec3 rf=refract(rd,n,.72),ex=n-2.*dot(rf,n)*rf,no=normalize(ex),bk=refract(rf,-no,1.38);if(dot(bk,bk)<.01)bk=reflect(rf,-no);
   vec2 bg=bk.z>.05?tank(vec3(wd+ex.xy*B.z/zs,min(bz+B.z*.6,ZB-6.)),bk,2.2):vec2(.04,.3);vec3 key=normalize(vec3(-.5,-.72,-.62));
   float lam=max(dot(n,key),0.),rm=pow(1.-cs,2.6);float E=bg.x*.55*(1.-rm)+.05+lam*lam*.42+exp(-r2*5.5)*.13+rm*(.18+.50*max(dot(normalize(q+.001),vec2(-.5,-.8)),0.))+smoothstep(.985,.996,dot(n,normalize(vec3(-.40,-.54,-.74))))*1.1;
   E=(E+fl*.10)*(1.-.45*bz/ZB);float A=smoothstep(1.,.95,sqrt(r2));I=mix(I,max(E,veil*bz/ZB*.9),A);U=mix(U,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);}
- gl_FragColor=vec4(clamp(I*.5,0.,1.),clamp(U,0.,1.),0.,1.);}`;
+ gl_FragColor=vec4(clamp(I*.5,0.,1.),clamp(U,0.,1.),mix(.85*exp(-max(length(p-B.xy)-B.z,0.)/(B.z*1.1)),1.,step(r2,.95)),1.);}`;
 const PV='attribute vec4 a;uniform vec2 S;uniform float dz;varying vec2 k;void main(){k=vec2(a.z,a.w);gl_Position=vec4(a.x/S.x*2.-1.,1.-a.y/S.y*2.,0.,1.);gl_PointSize=a.w>.5?dz*3.:dz;}';
 const PF='precision highp float;varying vec2 k;void main(){vec2 c=abs(gl_PointCoord-.5);if(k.y>.5&&min(c.x,c.y)>.17)discard;gl_FragColor=vec4(k.x*.5,0.,0.,1.);}';
 // ordered dither, colour ramp, overlay and phosphor afterglow
-const GRADE=HEAD+`uniform sampler2D X,P;uniform vec2 Z;uniform vec3 A,C;uniform float dk;
+const GRADE=HEAD+`uniform sampler2D X,P;uniform vec2 Z;uniform vec3 A,C,MA,MC;uniform float dk;
 float b2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}float b8(vec2 a){return (b2(.25*a)*.25+b2(.5*a))*.25+b2(a);}
 void main(){vec4 s=texture2D(X,v);float I=s.r*2.,L=5.;I=pow(I,1.12);float i=max(0.,floor(I*L+b8(v*Z)*.99)/L);i=mix(i,I,.16);
- vec3 h=mix(A,C,s.g*.8),o=i<.62?h*(i/.62):mix(h,vec3(1.),min((i-.62)/.5,1.));
-  vec3 old=texture2D(P,v).rgb;gl_FragColor=vec4(max(o,old*dk*mix(vec3(1.),A*1.1,.42)-.010),1.);}`;
+ vec3 h=mix(mix(A,C,s.g*.8),mix(MA,MC,s.g*.8),s.b),o=i<.62?h*(i/.62):mix(h,vec3(1.),min((i-.62)/.5,1.));
+  vec3 old=texture2D(P,v).rgb;gl_FragColor=vec4(max(o,old*dk*mix(vec3(1.),mix(A,MA,s.b)*1.1,.42)-.010),1.);}`;
 const BLUR=HEAD+'uniform sampler2D X;uniform vec2 d;void main(){vec4 o=vec4(0.);float s=0.;for(int i=-6;i<=6;i++){float f=float(i),w=exp(-f*f/14.);o+=texture2D(X,v+d*f)*w;s+=w;}gl_FragColor=o/s;}';
 const TUBE=HEAD+`uniform sampler2D X,Y,K,N;uniform vec3 A;uniform vec2 Z;uniform float gz,sd,t,ce;float hs(float n){return fract(sin(n*91.7+sd)*4371.3);}
 void main(){vec2 u=v;float bn=floor(u.y*30.),on=step(1.-gz*.5,hs(bn+floor(t*22.)));u.x+=on*(hs(bn+7.)-.5)*.30*gz;
@@ -211,27 +331,162 @@ function init(){prog={s:make(VS,SCENE),p:make(PV,PF),g:make(VS,GRADE),b:make(VS,
 function target(n,w,h,f){let o=fb[n];if(o&&o.w===w&&o.h===h)return o;if(o){gl.deleteTexture(o.x);gl.deleteFramebuffer(o.f)}o={w,h,x:gl.createTexture(),f:gl.createFramebuffer()};gl.bindTexture(gl.TEXTURE_2D,o.x);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);par(f);gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.x,0);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return fb[n]=o}
 function full(p,o){gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,o?o.f:null);gl.viewport(0,0,o?o.w:c.width,o?o.h:c.height);gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)}
 const tex=(p,n,x,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,x);gl.uniform1i(p.u(n),i)},dbytes=new Uint8Array(N*4),fg=new Float32Array(12),im=new Float32Array(16);
-function draw(dt){const lin=gl.LINEAR,A=target('a',Math.ceil(lw*sscale),Math.ceil(lh*sscale),lin);flip^=1;const G=target('g'+flip,lw,lh,lin),Pv=target('g'+(flip^1),lw,lh,lin),h2=[Math.ceil(lw/2),Math.ceil(lh/2)],h6=[Math.ceil(lw/6),Math.ceil(lh/6)],b1=target('b1',...h2,lin),b2=target('b2',...h2,lin),c1=target('c1',...h6,lin),c2=target('c2',...h6,lin);
+function draw(dt){if(typeof cam==='object'){cam.yaw=cam.pitch=cam.vy=cam.vp=0;cam.to=null} // this engine shows the box from the front only
+ const lin=gl.LINEAR,A=target('a',Math.ceil(lw*sscale),Math.ceil(lh*sscale),lin);flip^=1;const G=target('g'+flip,lw,lh,lin),Pv=target('g'+(flip^1),lw,lh,lin),h2=[Math.ceil(lw/2),Math.ceil(lh/2)],h6=[Math.ceil(lw/6),Math.ceil(lh/6)],b1=target('b1',...h2,lin),b2=target('b2',...h2,lin),c1=target('c1',...h6,lin),c2=target('c2',...h6,lin);
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,htex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,hc);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
  let p=prog.s;for(let i=0;i<4;i++)for(let n=0;n<N;n++)dbytes[i*N+n]=clamp(Math.round(128+wall[i].d[n]*3.98),0,255);
  full(p,A);tex(p,'K',htex,1);tex(p,'D',dtex,0);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,N,4,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,dbytes);
- tex(p,'Y',ftex,2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,FW,FH,0,gl.RGBA,gl.UNSIGNED_BYTE,fbytes);gl.uniform2f(p.u('S'),W,H);const m_=seen();gl.uniform1f(p.u('bz'),b.z);gl.uniform3f(p.u('B'),m_.x,m_.y,m_.r);gl.uniform2f(p.u('Q'),b.a,b.s);gl.uniform2f(p.u('V'),b.vx,b.vy);gl.uniform1f(p.u('t'),t%900);gl.uniform1f(p.u('fl'),flash);
+ tex(p,'Y',ftex,2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,FW,FH,0,gl.RGBA,gl.UNSIGNED_BYTE,fbytes);gl.uniform2f(p.u('S'),W,H);const m_=lie();gl.uniform1f(p.u('bz'),b.z);gl.uniform3f(p.u('B'),m_.x,m_.y,m_.r);gl.uniform2f(p.u('Q'),b.a,b.s);gl.uniform2f(p.u('V'),b.vx,b.vy);gl.uniform1f(p.u('t'),t%900);gl.uniform1f(p.u('fl'),flash);
  const[a,x,y,z]=q;gl.uniformMatrix3fv(p.u('O'),false,[1-2*(y*y+z*z),2*(x*y-a*z),2*(x*z+a*y),2*(x*y+a*z),1-2*(x*x+z*z),2*(y*z-a*x),2*(x*z-a*y),2*(y*z+a*x),1-2*(x*x+y*y)]);
  fg.fill(0);let i=0;for(const[id,f]of fing)if(id!==holder&&i<4)fg.set([f.tx,f.ty,F],i++*3);gl.uniform3fv(p.u('G[0]'),fg);im.fill(0);rip.forEach((o,j)=>{if(o.a<1.6)im.set([o.x,o.y,o.a,o.f],j*4)});gl.uniform4fv(p.u('J[0]'),im);gl.drawArrays(gl.TRIANGLES,0,3);
- let n=0;P.forEach((o,j)=>{if(o.l<=0||Math.hypot(o.x-seen().x,o.y-seen().y)<seen().r*1.02)return;const mote=j<NM,sp=Math.hypot(o.vx,o.vy),nr=Math.exp(-(Math.hypot(o.x-b.x,o.y-b.y)-R)*.012),br=mote?clamp(.05+(.16+nr*.5)*(.5+.5*Math.sin(t*(1+o.k*2)+o.k*60))**2+sp*.0045,0,1.2):Math.min(1.4,o.l*2.2);pbuf.set([o.x,o.y,br,o.g&&br>.34?1:0],n++*4)});
+ let n=0;P.forEach((o,j)=>{if(o.l<=0||Math.hypot(o.x-lie().x,o.y-lie().y)<lie().r*1.02)return;const mote=j<NM,sp=Math.hypot(o.vx,o.vy),nr=Math.exp(-(Math.hypot(o.x-b.x,o.y-b.y)-R)*.012),br=mote?clamp(.05+(.16+nr*.5)*(.5+.5*Math.sin(t*(1+o.k*2)+o.k*60))**2+sp*.0045,0,1.2):Math.min(1.4,o.l*2.2);pbuf.set([o.x,o.y,br*clamp(-wallAt(o.x,o.y)/9,0,1),o.g&&br>.34?1:0],n++*4)});
  p=prog.p;gl.useProgram(p.p);gl.uniform2f(p.u('S'),W,H);gl.uniform1f(p.u('dz'),Math.max(1,Math.round(1.4*A.w/W)));gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,pts);gl.bufferData(gl.ARRAY_BUFFER,pbuf,gl.DYNAMIC_DRAW);const al=gl.getAttribLocation(p.p,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.POINTS,0,n);gl.disable(gl.BLEND);
- p=prog.g;full(p,G);tex(p,'X',A.x,0);tex(p,'P',Pv.x,2);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform3fv(p.u('A'),colA);gl.uniform3fv(p.u('C'),colB);gl.uniform1f(p.u('dk'),Math.exp(-dt*20));gl.drawArrays(gl.TRIANGLES,0,3);
+ p=prog.g;full(p,G);tex(p,'X',A.x,0);tex(p,'P',Pv.x,2);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform3fv(p.u('A'),colA);gl.uniform3fv(p.u('C'),colB);gl.uniform3fv(p.u('MA'),marA);gl.uniform3fv(p.u('MC'),marB);gl.uniform1f(p.u('dk'),Math.exp(-dt*20));gl.drawArrays(gl.TRIANGLES,0,3);
  p=prog.b;const bl=(o,s,dx,dy)=>{full(p,o);tex(p,'X',s.x,0);gl.uniform2f(p.u('d'),dx,dy);gl.drawArrays(gl.TRIANGLES,0,3)};bl(b1,G,.8/h2[0],0);bl(b2,b1,0,.8/h2[1]);bl(c1,b2,1.4/h6[0],0);bl(c2,c1,0,1.4/h6[1]);
  p=prog.t;full(p,null);tex(p,'X',G.x,0);tex(p,'Y',b2.x,1);tex(p,'K',c2.x,2);tex(p,'N',htex,3);gl.uniform3fv(p.u('A'),colA);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform1f(p.u('gz'),glitch);gl.uniform1f(p.u('ce'),cell);gl.uniform1f(p.u('sd'),seed);gl.uniform1f(p.u('t'),calm?0:t%60);gl.drawArrays(gl.TRIANGLES,0,3)}
 
 function startGL(){gl=c.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});if(!gl){$('fail').hidden=false;return}init();ok=true}
 
+/* ===== 65-fluid3d.js ===== */
+// ---------- the jelly as a true volume: a small 3D fluid on the graphics chip. Physics and symbols: research/PRIMER.md
+// const f=makeFluid3D(dev);  each frame: f.step(encoder,{dt,box:[x0,y0,x1,y1,depth],corner:radius (left out: .76 of the marble's, at most 60),marble:{x,y,z,vx,vy,vz,r},fingers:[same],hits:[{x,y,z,nx,ny,nz,f}]})
+// f.vol: xyz = velocity in points/s, w = light. Sample at ((p.xy-box.xy)/(box.zw-box.xy), p.z/depth). Everything in world points; n points from the marble to what it hit.
+// Steps longer than 1/42 s thicken in six softer passes instead of four full ones: with full ones a springy jelly flips back and forth for ever (tested).
+// Call step() once per drawn frame and submit it. f.real, if set, is the time that has truly passed since it was last set, also on frames without a step: a long frame is made up for with two steps (one longer one when saving).
+// Drawn more than about 90 times a second, it also steps every second frame: 60 steps a second are plenty.
+// f.fit(width,height,depth) after a change of size: true means the box changed shape, the grid was rebuilt and f.vol is a new texture.
+// Saving, for slow phones (params.thrift, else the global `thrift` of 80-loop.js): 1 = half the pressure sweeps, 2 = also a step only every second frame, the frame between shows the middle of the two.
+// Cost, counted by hand: 42 dispatches; per cell 10 reads to carry, 18 to push, 4x8 to thicken, 7 to gather, 4x11 to smooth, 34 between grids and to size them, 14 to free = 159;
+// with the two small grids about 170 x 40,960 cells = 7.0 million reads a step (the flat jelly: about 1.2 million). Not timed on any phone.
+function makeFluid3D(dev,opt={}){
+ const near=[32,64,20],grid=(...b)=>{const c=Math.cbrt(b[0]*b[1]*b[2]/40960);return b.map(x=>Math.max(8,Math.round(x/c/4)*4))};let f=fluidGrid(dev,{dims:near,...opt}),wait=0,late=[],half=false,told=false;
+ return{get vol(){return f.vol},get dims(){return f.dims},get tune(){return f.tune},get stretch(){return f.stretch},get pressure(){return f.pressure},get excess(){return f.excess},get openings(){return f.openings},set real(x){told=true;if(x>0&&x<9)wait+=x},
+  fit(...b){if(!b.every(x=>x>0))return false;const h=b.map((x,i)=>x/f.dims[i]),d=grid(...b);if(Math.max(...h)<1.4*Math.min(...h)||d.every((n,i)=>n===f.dims[i]))return false;f.destroy();f=fluidGrid(dev,{...opt,dims:d});half=false;return true},
+  step(en,p){const lv=p.thrift??(typeof thrift==='undefined'?0:thrift),dt=p.dt,twin=lv>1||told&&dt>0&&dt<.0115;if(!told)wait+=dt>0&&dt<9?dt:1/120;told=false;late.push(...(p.hits||[]));late.length=Math.min(4,late.length);
+   if(half){f.show(en);half=false;if(twin)return}
+   const still=wait>.5,n=lv<2&&!still&&wait>.034?2:1,s=Math.min(wait/n,lv<2?1/30:1/20);for(let i=0;i<n;i++)f.step(en,{...p,dt:s,hits:i?[]:late},{few:lv>0,half:twin,still});half=twin;late=[];wait=0},
+  destroy(){f.destroy()}}}
+function fluidGrid(dev,{dims,...tune}){
+ const T0={nu:14,G:300,lam:.7,yield:.5,slip:.35,fade:1.05,warm:.95,cap:3000,mac:1,visc:4,cycles:1,pre:2,post:2,bottom:6},K={...T0,...tune};
+ const [NX,NY,NZ]=dims,L=[0,1,2].map(l=>dims.map(n=>n>>l)),off=[0];if(dims.some(n=>n%4))throw Error('fluid3d: sizes must be multiples of 4');
+ for(const d of L)off.push(off.at(-1)+d[0]*d[1]*d[2]);
+ const head=`struct U{lo:vec3f,dt:f32,size:vec3f,k:f32,B:vec4f,V:vec3f,hole:f32,nu:f32,G:f32,lam:f32,yi:f32,slip:f32,fade:f32,warm:f32,cap:f32,mac:f32,p0:f32,p1:f32,p2:f32,fp:array<vec4f,4>,fv:array<vec4f,4>,hp:array<vec4f,4>,hn:array<vec4f,4>};
+@group(0) @binding(0) var<uniform> u:U;const N=vec3i(${dims});const D=array<vec3i,3>(vec3i(1,0,0),vec3i(0,1,0),vec3i(0,0,1));
+const C=11.;fn hh()->vec3f{return u.size/vec3f(N);} // C: the length ν and G are counted in, whatever the grid
+fn at(i:vec3i)->vec3f{return u.lo+(vec3f(i)+.5)*hh();}
+fn sdw(p:vec2f)->f32{let c=u.size.xy*.5;let a=abs(p-u.lo.xy-c)-c+u.k;return length(max(a,vec2f(0.)))+min(max(a.x,a.y),0.)-u.k;} // to the rounded wall, negative inside
+fn sdb(p:vec3f)->f32{return length(p-u.B.xyz)-u.B.w;}
+fn inn(i:vec3i)->bool{return all(i>=vec3i(0))&&all(i<N);}
+fn keep(q0:vec3f)->vec3f{let m=hh()*.5;var q=clamp(q0,u.lo+m,u.lo+u.size-m);let s=sdw(q.xy)+m.x;if(s>0.){let e=vec2f(1.,0.);let g=vec2f(sdw(q.xy+e)-sdw(q.xy-e),sdw(q.xy+e.yx)-sdw(q.xy-e.yx));q=vec3f(q.xy-g*.5*s,q.z);}return q;} // jelly only ever comes from inside
+fn tame(v:vec4f)->vec4f{let bad=(bitcast<vec4u>(v)&vec4u(0x7f800000u))==vec4u(0x7f800000u);let w=select(v,vec4f(0.),bad);return vec4f(w.xyz*min(1.,u.cap/max(length(w.xyz),1.)),clamp(w.w,0.,1.25));}
+// the face of cell i on its low side along axis a: x = how much is open to the tank, y = how much of that the marble covers
+fn face(i:vec3i,a:i32)->vec2f{if(i[a]==0||i[a]==N[a]){if(a<2||i.z>0||u.hole<=0.){return vec2f(0.);}
+  let p=at(i)-vec3f(D[2])*hh()*.5;return vec2f(clamp(.5+(u.hole-length(p.xy-u.B.xy))/hh().x,0.,1.)*clamp(.5-sdw(p.xy)/hh().x,0.,1.),clamp(.5-sdb(p)/hh().x,0.,1.));}
+ let p=at(i)-vec3f(D[a])*hh()*.5;let h=hh().x;return vec2f(clamp(.5-sdw(p.xy)/h,0.,1.),clamp(.5-sdb(p)/h,0.,1.));}
+`,wg='@compute @workgroup_size(4,4,4) fn main(@builtin(global_invocation_id) id:vec3u){let i=vec3i(id);let h=hh();let p=at(i);';
+ const code={
+ // 1. everything moves with the jelly; the stretch d grows by the motion, and is forgotten, faster past the yield strain
+ carry:`@group(0) @binding(1) var sm:sampler;@group(0) @binding(2) var S:texture_3d<f32>;@group(0) @binding(3) var E:texture_3d<f32>;@group(0) @binding(4) var o:texture_storage_3d<rgba16float,write>;@group(0) @binding(5) var oe:texture_storage_3d<rgba16float,write>;
+${wg}if(u.p0>0.){textureStore(o,i,vec4f(0.));textureStore(oe,i,vec4f(0.));return;}let v=textureLoad(S,i,0).xyz;let q=(keep(p-v*u.dt)-u.lo)/u.size;textureStore(o,i,textureSampleLevel(S,sm,q,0.));
+ let e0=textureLoad(E,i,0).xyz;var s=0.;for(var a=0;a<3;a++){let g=textureLoad(E,min(i+D[a],N-1),0).xyz-textureLoad(E,max(i-D[a],vec3i(0)),0).xyz;s+=dot(g,g)/(4.*h[a]*h[a]);}
+ let r=(1.+6.*max(0.,sqrt(s)/u.yi-1.))/u.lam;var e=textureSampleLevel(E,sm,q,0.).xyz*exp(-u.dt*r)+v*u.dt;e*=min(1.,4.*h.x/max(length(e),.01));if(sdw(p.xy)>h.x*.5){e=vec3f(0.);}
+ textureStore(oe,i,tame(vec4f(e,0.)));}`,
+ // 2. sharper carrying (MacCormack, held inside the values it came from), the pull of the stretched jelly, fingers, hits, light
+ push:`@group(0) @binding(1) var sm:sampler;@group(0) @binding(2) var S:texture_3d<f32>;@group(0) @binding(3) var F:texture_3d<f32>;@group(0) @binding(4) var E:texture_3d<f32>;@group(0) @binding(5) var o:texture_storage_3d<rgba16float,write>;
+${wg}let v0=textureLoad(S,i,0);var w=textureLoad(F,i,0);
+ if(u.mac>0.){let q=keep(p-v0.xyz*u.dt);let back=textureSampleLevel(F,sm,(keep(p+v0.xyz*u.dt)-u.lo)/u.size,0.);let c=vec3i(floor((q-u.lo)/h-.5));var a=vec4f(1e9);var b=-a;
+  for(var n=0;n<8;n++){let z=textureLoad(S,clamp(c+vec3i(n&1,(n>>1)&1,n>>2),vec3i(0),N-1),0);a=min(a,z);b=max(b,z);}w=clamp(w+.5*(v0-back),a,b);}
+ let e0=textureLoad(E,i,0).xyz;var f=vec3f(0.);for(var a=0;a<3;a++){for(var s=-1;s<2;s+=2){let j=i+D[a]*s;var e=e0*u.slip;if(inn(j)){e=textureLoad(E,j,0).xyz;}f+=(e-e0)*(C*C)/(h[a]*h[a]);}}
+ var v=w.xyz+u.dt*u.G*f;var l=w.w*exp(-u.dt*(u.fade+7.*(1.-smoothstep(0.,1.6*h.x,min(-sdw(p.xy),min(p.z,u.size.z-p.z))))));
+ let sp=length(u.V);l+=min(1.,sp/900.)*exp(-max(sdb(p),0.)/(u.B.w*.45))*u.dt*5.;
+ for(var n=0;n<4;n++){let g=u.fp[n];if(g.w>0.){let z=p-g.xyz;let e=exp(-dot(z,z)/(g.w*g.w*3.));v=mix(v,u.fv[n].xyz,(1.-exp(-u.dt*16.*e))*.7);l+=min(1.,length(u.fv[n].xyz)/700.)*e*u.dt*6.;}
+  let H=u.hp[n];if(H.w>0.){let z=p-H.xyz;let e=exp(-dot(z,z)/(u.B.w*u.B.w*1.2));v-=u.hn[n].xyz*H.w*420.*e;l+=H.w*.55*e;}} // a hit pushes one way, back off the wall; pressure rolls it into a ring
+ if(sdw(p.xy)>h.x*.5){v=vec3f(0.);l=0.;}textureStore(o,i,tame(vec4f(v,l)));}`,
+ // 3. thickness: neighbours share their motion (implicit, so any thickness is safe); the springy part leans on it too
+ thick:`@group(0) @binding(1) var X:texture_3d<f32>;@group(0) @binding(2) var B0:texture_3d<f32>;@group(0) @binding(3) var o:texture_storage_3d<rgba16float,write>;
+${wg}let b=textureLoad(B0,i,0);let x=textureLoad(X,i,0).xyz;let k=u.dt*(u.nu+u.G*u.dt)*(C*C)/(h*h);var s=b.xyz;
+ for(var a=0;a<3;a++){for(var n=-1;n<2;n+=2){let j=i+D[a]*n;var y=x*u.slip;if(inn(j)){y=textureLoad(X,j,0).xyz;}s+=k[a]*y;}}textureStore(o,i,vec4f(mix(x,s/(1.+2.*(k.x+k.y+k.z)),u.p1),b.w));}`,
+ // 4. what flows in and must flow out, with the walls and the moving marble as solids that cover part of a face
+ gather:`@group(0) @binding(1) var X:texture_3d<f32>;@group(0) @binding(2) var<storage,read_write> P:array<f32>;@group(0) @binding(3) var<storage,read_write> R:array<f32>;@group(0) @binding(4) var<storage,read_write> W:array<vec4f>;
+${wg}if(!inn(i)){return;}let c=i.x+N.x*(i.y+N.y*i.z);let x=textureLoad(X,i,0).xyz;var lo=vec3f(0.);var dg=0.;var d=0.;
+ for(var a=0;a<3;a++){for(var n=0;n<2;n++){let f=face(i+D[a]*n,a);let j=i+D[a]*(2*n-1);var y=x[a];if(inn(j)){y=(y+textureLoad(X,j,0)[a])*.5;}
+   let A=f.x*(1.-f.y);let g=A/(h[a]*h[a]);dg+=g;if(n==0){lo[a]=g;}d+=f32(2*n-1)*(A*y+f.x*f.y*u.V[a])/h[a];}}
+ let ok=dg*h.x*h.x>.02;W[c]=vec4f(lo,select(0.,1./max(dg,1e-9),ok));R[c]=select(0.,d,ok);P[c]=select(0.,P[c]*u.warm,ok);}`,
+ // 6. take the pressure's push off; solid faces hand over their own speed
+ free:`@group(0) @binding(1) var X:texture_3d<f32>;@group(0) @binding(2) var<storage,read_write> P:array<f32>;@group(0) @binding(3) var o:texture_storage_3d<rgba16float,write>;
+fn pr(i:vec3i)->f32{return P[i.x+N.x*(i.y+N.y*i.z)];}
+${wg}if(!inn(i)){return;}let x=textureLoad(X,i,0);var v=x.xyz;let c=pr(i);
+ for(var a=0;a<3;a++){for(var n=0;n<2;n++){let f=face(i+D[a]*n,a);let j=i+D[a]*(2*n-1);var y=x[a];var q=0.;if(inn(j)){y=(y+textureLoad(X,j,0)[a])*.5;q=pr(j);}
+   let g=(q-c)*f32(2*n-1)/h[a];let A=f.x*(1.-f.y);v[a]+=.5*mix(u.V[a]*step(.001,f.x*f.y)-y,-g,smoothstep(0.,.4,A));}}
+ var r=vec4f(v,x.w);if(sdw(p.xy)>h.x*.5){r=vec4f(0.);}textureStore(o,i,tame(r));}`,
+ // 7. only when saving: show the middle of the last state and the new one
+ middle:`@group(0) @binding(1) var X:texture_3d<f32>;@group(0) @binding(2) var Y:texture_3d<f32>;@group(0) @binding(3) var o:texture_storage_3d<rgba16float,write>;
+${wg}textureStore(o,i,mix(textureLoad(X,i,0),textureLoad(Y,i,0),.5));}`};
+ // 5. pressure, solved on three grids at once so that a push in one end is felt at the other in the same instant
+ const mh=`override nx:i32;override ny:i32;override nz:i32;override of0:i32;override of1:i32;override col:i32=0;
+@group(0) @binding(0) var<storage,read_write> P:array<f32>;@group(0) @binding(1) var<storage,read_write> R:array<f32>;@group(0) @binding(2) var<storage,read_write> W:array<vec4f>;
+fn ix(i:vec3i)->i32{return of0+i.x+nx*(i.y+ny*i.z);}
+fn nb(i:vec3i,c:i32)->f32{let w=W[c];var s=0.;if(i.x>0){s+=w.x*P[c-1];}if(i.y>0){s+=w.y*P[c-nx];}if(i.z>0){s+=w.z*P[c-nx*ny];}
+ if(i.x+1<nx){s+=W[c+1].x*P[c+1];}if(i.y+1<ny){s+=W[c+nx].y*P[c+nx];}if(i.z+1<nz){s+=W[c+nx*ny].z*P[c+nx*ny];}return s;}
+`,mg={
+ smooth:`@compute @workgroup_size(4,4,4) fn main(@builtin(global_invocation_id) id:vec3u){let j=vec3i(id);let i=vec3i(2*j.x+((j.y+j.z+col)&1),j.yz);if(i.x>=nx||i.y>=ny||i.z>=nz){return;}let c=ix(i);let g=W[c].w;if(g>0.){P[c]=(nb(i,c)-R[c])*g;}}`,
+ // here nx.. is the finer grid, the ids run over the coarser one
+ down:`@compute @workgroup_size(4,4,4) fn main(@builtin(global_invocation_id) id:vec3u){let I=vec3i(id);let m=vec3i(nx,ny,nz)/2;if(any(I>=m)){return;}var r=0.;for(var n=0;n<8;n++){let i=I*2+vec3i(n&1,(n>>1)&1,n>>2);let c=ix(i);let g=W[c].w;if(g>0.){r+=R[c]-nb(i,c)+P[c]/g;}}
+ let C=of1+I.x+m.x*(I.y+m.y*I.z);R[C]=select(0.,r*.125,W[C].w>0.);P[C]=0.;}`,
+ sizes:`fn fw(i:vec3i,a:i32)->f32{if(i[a]>=vec3i(nx,ny,nz)[a]){return 0.;}return W[ix(i)][a];}
+fn cf(I:vec3i,a:i32)->f32{var s=0.;for(var n=0;n<4;n++){var o=vec3i(0);o[(a+1)%3]=n&1;o[(a+2)%3]=n>>1;s+=fw(I*2+o,a);}return s/16.;}
+@compute @workgroup_size(4,4,4) fn main(@builtin(global_invocation_id) id:vec3u){let I=vec3i(id);let m=vec3i(nx,ny,nz)/2;if(any(I>=m)){return;}let l=vec3f(cf(I,0),cf(I,1),cf(I,2));let d=l.x+l.y+l.z+cf(I+vec3i(1,0,0),0)+cf(I+vec3i(0,1,0),1)+cf(I+vec3i(0,0,1),2);W[of1+I.x+m.x*(I.y+m.y*I.z)]=vec4f(l,select(0.,1./max(d,1e-12),d>1e-7));}`,
+ up:`@compute @workgroup_size(4,4,4) fn main(@builtin(global_invocation_id) id:vec3u){let i=vec3i(id);if(i.x>=nx||i.y>=ny||i.z>=nz){return;}let c=ix(i);if(W[c].w<=0.){return;}let m=vec3i(nx,ny,nz)/2;let a=i/2;let b=clamp(a+(i&vec3i(1))*2-1,vec3i(0),m-1);var s=0.;var t=0.;
+ for(var n=0;n<8;n++){let o=vec3i(n&1,(n>>1)&1,n>>2);let q=select(a,b,o==vec3i(1));let C=of1+q.x+m.x*(q.y+m.y*q.z);let g=select(.75,.25,o.x>0)*select(.75,.25,o.y>0)*select(.75,.25,o.z>0);if(W[C].w>0.){s+=g*P[C];t+=g;}}if(t>0.){P[c]+=s/t;}}`};
+ const TU=GPUTextureUsage,BU=GPUBufferUsage,F16='rgba16float',total=off[3];
+ const tex=l=>{const t=dev.createTexture({label:l,size:dims,dimension:'3d',format:F16,usage:TU.TEXTURE_BINDING|TU.STORAGE_BINDING|TU.COPY_SRC|TU.COPY_DST});return{t,v:t.createView()}};
+ const vol=tex('jelly'),E=[tex('stretch0'),tex('stretch1')],A=tex('tmpA'),B=tex('tmpB'),buf=(n,s,u=BU.STORAGE|BU.COPY_SRC)=>dev.createBuffer({label:n,size:s,usage:u});
+ const Pb=buf('pressure',total*4),Rb=buf('excess',total*4),Wb=buf('openings',total*16),ua=new Float32Array(28+64),ub=[0,1].map(i=>buf('fluid'+i,ua.byteLength,BU.UNIFORM|BU.COPY_DST)),sm=dev.createSampler({magFilter:'linear',minFilter:'linear'});
+ const pipe={};for(const k in code)pipe[k]=dev.createComputePipeline({label:k,layout:'auto',compute:{module:dev.createShaderModule({label:k,code:head+code[k]}),entryPoint:'main'}});
+ const ml=dev.createBindGroupLayout({entries:[0,1,2].map(binding=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type:'storage'}}))}),pl=dev.createPipelineLayout({bindGroupLayouts:[ml]}),mm={};for(const k in mg)mm[k]=dev.createShaderModule({label:k,code:mh+mg[k]});
+ const mp=(k,l,col)=>dev.createComputePipeline({label:k+l,layout:pl,compute:{module:mm[k],entryPoint:'main',constants:{nx:L[l][0],ny:L[l][1],nz:L[l][2],of0:off[l],of1:off[l+1]??0,...(k==='smooth'?{col}:{})}}});
+ const sweep=[0,1,2].map(l=>[mp('smooth',l,0),mp('smooth',l,1)]),down=[mp('down',0),mp('down',1)],sizes=[mp('sizes',0),mp('sizes',1)],up=[mp('up',0),mp('up',1)];
+ const set=(k,...r)=>dev.createBindGroup({layout:pipe[k].getBindGroupLayout(0),entries:r.map((x,binding)=>({binding,resource:x.v||(x instanceof GPUBuffer?{buffer:x}:x)}))});
+ const mb=dev.createBindGroup({layout:ml,entries:[Pb,Rb,Wb].map((b,binding)=>({binding,resource:{buffer:b}}))});
+ // the old stretch texture is spent after step 1 and serves as scratch until the next frame
+ const sets=[0,1].map(i=>{const u=ub[i],o=E[i],n=E[i^1];return{carry:set('carry',u,sm,vol,o,A,n),push:set('push',u,sm,vol,A,n,B),t0:set('thick',u,B,B,A),t1:set('thick',u,A,B,o),t2:set('thick',u,o,B,A),gather:set('gather',u,o,Pb,Rb,Wb),free:set('free',u,o,Pb,vol),keep:set('free',u,o,Pb,B)}}),mids=set('middle',ub[0],A,B,vol);
+ let flip=0;const num=(x,m)=>Number.isFinite(x)?Math.min(m,Math.max(-m,x)):0,g4=n=>Math.ceil(n/4);
+ function step(en,{dt,box,corner,marble:b={},fingers=[],hits=[]},{few=false,half=false,still=false}={}){
+  const h=(box[2]-box[0])/NX,s=dt>0?Math.min(dt,1/20):1/120,stiff=[box[2]-box[0],box[3]-box[1],box[4]].reduce((a,x,i)=>a+(11*dims[i]/x)**2,0),big=s>1/42,vel=o=>{const v=[num(o.vx,1e5),num(o.vy,1e5),num(o.vz,1e5)],k=Math.min(1,K.cap/Math.max(1,Math.hypot(...v)));return v.map(x=>x*k)},pos=o=>[num(o.x,1e4),num(o.y,1e4),num(o.z,1e4)],r=num(b.r,h*8),z=num(b.z,1e4);
+  ua.fill(0);ua.set([box[0],box[1],0,s,box[2]-box[0],box[3]-box[1],box[4],num(corner,h*8)||Math.min(r*.76||35,60),...pos(b),r,...vel(b),r>0&&Math.abs(z)<r?Math.sqrt(r*r-z*z)+1.5*h:0,K.nu,Math.min(K.G,(big?3:.5)/(s*s*stiff)),K.lam,K.yield,K.slip,K.fade,K.warm,K.cap,still?0:K.mac,still?1:0,big?.7:1]);
+  fingers.slice(0,4).forEach((f,i)=>{ua.set([...pos(f),num(f.r??24,200)],28+i*4);ua.set(vel(f),44+i*4)});hits.slice(0,4).forEach((o,i)=>{ua.set([...pos(o),Math.min(1,Math.max(0,num(o.f,1)))],60+i*4);ua.set([num(o.nx,1),num(o.ny,1),num(o.nz,1)],76+i*4)});
+  dev.queue.writeBuffer(ub[flip],0,ua);const c=en.beginComputePass({label:'fluid3d'}),S=sets[flip],run=(p,g,d,half)=>{c.setPipeline(p);c.setBindGroup(0,g);c.dispatchWorkgroups(g4(half?d[0]/2:d[0]),g4(d[1]),g4(d[2]))};
+  run(pipe.carry,S.carry,dims);run(pipe.push,S.push,dims);run(pipe.thick,S.t0,dims);run(pipe.thick,S.t1,dims);for(let i=2;i<(big?Math.max(6,K.visc):K.visc);i+=2){run(pipe.thick,S.t2,dims);run(pipe.thick,S.t1,dims)}run(pipe.gather,S.gather,dims);
+  run(sizes[0],mb,L[1]);run(sizes[1],mb,L[2]);const sw=(l,n,a=0)=>{for(let i=0;i<n;i++){run(sweep[l][a],mb,L[l],1);run(sweep[l][a^1],mb,L[l],1)}};
+  for(let i=0;i<K.cycles;i++){sw(0,few?1:K.pre);run(down[0],mb,L[1]);sw(1,few?1:K.pre);run(down[1],mb,L[2]);sw(2,K.bottom);run(up[1],mb,L[1]);sw(1,few?1:K.post,1);run(up[0],mb,L[0]);sw(0,few?1:K.post,1)}
+  run(pipe.free,half?S.keep:S.free,dims);c.end();flip^=1;
+  if(half){en.copyTextureToTexture({texture:vol.t},{texture:A.t},dims);const m=en.beginComputePass();m.setPipeline(pipe.middle);m.setBindGroup(0,mids);m.dispatchWorkgroups(g4(NX),g4(NY),g4(NZ));m.end()}}
+ const show=en=>en.copyTextureToTexture({texture:B.t},{texture:vol.t},dims); // the newest state, kept in tmpB for one frame
+ return{step,show,vol:vol.t,dims,tune:K,get stretch(){return E[flip].t},pressure:Pb,excess:Rb,openings:Wb,destroy(){for(const x of[vol,...E,A,B])x.t.destroy();for(const x of[Pb,Rb,Wb,...ub])x.destroy()}}}
+
 /* ===== 70-webgpu.js ===== */
 // ---------- WebGPU: a real fluid, thousands of motes and the picture, all on the graphics chip
-const WG_HEAD=`struct U{S:vec2f,t:f32,dt:f32,B:vec3f,fl:f32,Q:vec2f,V:vec2f,O0:vec4f,O1:vec4f,O2:vec4f,A:vec3f,gz:f32,C:vec3f,sd:f32,Z:vec2f,ce:f32,dk:f32,held:f32,calm:f32,nh:f32,pad:f32,G:array<vec4f,4>,GV:array<vec4f,4>,J:array<vec4f,4>,H:array<vec4f,8>,D:array<vec4f,64>};
-@group(0) @binding(0) var<uniform> u:U;const M=${M}.;
+// ink: specks that the moving marble gathers on its front and sheds at both sides, as two thin lines in the room. The rest of the 20000 are dust
+const INK=8000;
+const WG_HEAD=`struct U{S:vec2f,t:f32,dt:f32,B:vec3f,fl:f32,Q:vec2f,V:vec2f,O0:vec4f,O1:vec4f,O2:vec4f,A:vec3f,gz:f32,C:vec3f,sd:f32,Z:vec2f,ce:f32,dk:f32,held:f32,calm:f32,nh:f32,pad:f32,G:array<vec4f,4>,GV:array<vec4f,4>,J:array<vec4f,4>,H:array<vec4f,8>,D:array<vec4f,64>,eye:vec3f,focal:f32,right:vec3f,_a:f32,up:vec3f,_b:f32,fwd:vec3f,_c:f32,wb:vec4f,GS:array<vec4f,4>,JW:array<vec4f,4>,MA:vec4f,MC:vec4f};
+@group(0) @binding(0) var<uniform> u:U;const M=${M}.;const ZB=${BACK}.;const CAM=${EYE}.;const INK=${INK}u;
 fn hs(p:vec2f)->f32{return fract(sin(dot(p,vec2f(41.3,289.1)))*43758.5);}
 fn ns(p:vec2f)->f32{let i=floor(p);var f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2f(1,0)),f.x),mix(hs(i+vec2f(0,1)),hs(i+vec2f(1,1)),f.x),f.y);}
+// the wall: one outline for picture, specks and flow. wl = left, right, top, bottom where the wall stands beside p, bulges included, smooth between the 64 samples
+fn bul(a:f32)->vec4f{let x=clamp(a,0.,1.)*63.;let i=i32(floor(x));let f=fract(x);let a0=u.D[max(i-1,0)];let a1=u.D[i];let a2=u.D[min(i+1,63)];let a3=u.D[min(i+2,63)];return a1+.5*f*(a2-a0+f*(2.*a0-5.*a1+4.*a2-a3+f*(3.*(a1-a2)+a3-a0)));}
+fn rest()->vec4f{return vec4f(M,u.S.x-M,M,u.S.y-M);}
+fn wl(p:vec2f)->vec4f{if(u.pad<.5){return rest();}let a=(p-M)/(u.S-2.*M);return rest()+vec4f(bul(a.y).xy,bul(a.x).zw)*vec4f(-1.,1.,-1.,1.);}
+fn kr()->f32{return min(u.wb.w*.76,60.);}
+fn sdw(p:vec2f,w:vec4f)->f32{let k=kr();let a=abs(p-vec2f(w.x+w.y,w.z+w.w)*.5)-vec2f(w.y-w.x,w.w-w.z)*.5+k;return length(max(a,vec2f(0.)))+min(max(a.x,a.y),0.)-k;}
+fn sdb(p:vec2f)->f32{return sdw(p,wl(p));} // below zero inside
+fn lies(x:vec3f)->vec2f{return u.S*.5+(x.xy-u.S*.5)*CAM/max(CAM+x.z,100.);} // where a point of the room lies in the jelly field
+fn vz(x:vec3f)->f32{return dot(x-vec3f(u.S*.5,ZB*.5),u.fwd)+ZB*.5;} // depth as the viewer sees it; unturned this is z
+fn on(x:vec3f)->vec3f{let a=x-u.eye;let k=u.focal/max(dot(a,u.fwd),40.);return vec3f(u.S*.5+vec2f(dot(a,u.right),dot(a,u.up))*k,k);} // on the screen, and how large
+fn nrm(p:vec2f)->vec2f{let e=vec2f(1.5,0.);return normalize(vec2f(sdb(p+e.xy)-sdb(p-e.xy),sdb(p+e.yx)-sdb(p-e.yx))+1e-5);}
+fn cell(x:vec3f)->vec3f{return vec3f((x.xy-M)/(u.S-2.*M),x.z/ZB);} // where a point of the room lies in the volume
+// the gel at the wall: it may slide along, slower the closer; it may not go through. w = wall distance at rest
+fn hug(v:vec2f,p:vec2f,dt:f32)->vec2f{let s=sdw(p,rest());if(s>0.){return vec2f(0.);}if(s<-12.){return v;}let e=vec2f(1.5,0.);let n=normalize(vec2f(sdw(p+e.xy,rest())-sdw(p-e.xy,rest()),sdw(p+e.yx,rest())-sdw(p-e.yx,rest()))+1e-5);let k=smoothstep(0.,10.,-s);
+ let un=dot(v,n);return (v-un*n)/(1.+dt*7.*(1.-k))+n*un*select(1.,k,un>0.);}
 `,WG_QUAD=`struct V{@builtin(position) p:vec4f,@location(0) v:vec2f};
 @vertex fn vs(@builtin(vertex_index) i:u32)->V{let q=vec2f(f32((i<<1u)&2u),f32(i&2u));return V(vec4f(q.x*2.-1.,1.-q.y*2.,0.,1.),q);}
 `;
@@ -239,80 +494,140 @@ const WG={
 // velocity in points per second, z = light carried by the gel
 advect:`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var dst:texture_storage_2d<rgba16float,write>;
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){let n=vec2f(textureDimensions(src));if(any(vec2f(id.xy)>=n)){return;}let p=(vec2f(id.xy)+.5)/n*u.S;
- let v=textureSampleLevel(src,smp,p/u.S,0.).xy;let q=textureSampleLevel(src,smp,(p-v*u.dt)/u.S,0.);var w=q.xy*exp(-u.dt*.62);var d=q.z*exp(-u.dt*1.05);
+ let v=textureSampleLevel(src,smp,p/u.S,0.).xy;var o=p-v*u.dt;o=clamp(o,vec2f(M+3.),u.S-M-3.);let q=textureSampleLevel(src,smp,o/u.S,0.);var w=q.xy*exp(-u.dt*.62);var d=q.z*exp(-u.dt*1.05);
  let r=p-u.B.xy;let k=exp(-dot(r,r)/(u.B.z*u.B.z)*1.15);let sp=length(u.V);w=mix(w,u.V*.72,min(1.,k*u.dt*16.));d+=min(1.,sp/900.)*k*u.dt*6.5;
  for(var i=0;i<4;i++){let g=u.GV[i];if(g.w>0.){let z=p-u.G[i].xy;let e=exp(-dot(z,z)/(g.z*g.z*3.));w=mix(w,g.xy*.5,min(1.,e*u.dt*16.));d+=min(1.,length(g.xy)/700.)*e*u.dt*6.;}}
  for(var i=0;i<i32(u.nh);i++){let h=u.H[i*2];let z=p-h.xy;let l=length(z)+.01;let e=exp(-l*l/(u.B.z*u.B.z*2.));w+=z/l*h.z*460.*e*u.H[i*2+1].w;d+=h.z*.16*e*u.H[i*2+1].w;}
  w+=vec2f(sin(p.y*.021+u.t*.31)+sin(p.y*.008-u.t*.17),cos(p.x*.019-u.t*.23))*9.*u.dt; // the gel is never quite still
- let e=min(p-M,u.S-M-p);if(e.x<4.){w.x=0.;}if(e.y<4.){w.y=0.;}textureStore(dst,id.xy,vec4f(w,min(d,1.25),0.));}`,
+ let sw=sdw(p,rest());w=hug(w,p,u.dt);d*=mix(exp(-u.dt*9.),1.,smoothstep(0.,16.,-sw))*step(sw,0.);textureStore(dst,id.xy,vec4f(w,min(d,1.25),0.));}`,
 diverge:`@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var dst:texture_storage_2d<rgba16float,write>;
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){let n=vec2i(textureDimensions(src));let i=vec2i(id.xy);if(any(i>=n)){return;}let a=vec2i(0);let z=n-1;let s=vec2f(n)/u.S;
- let d=(textureLoad(src,clamp(i+vec2i(1,0),a,z),0).x-textureLoad(src,clamp(i-vec2i(1,0),a,z),0).x)*s.x+(textureLoad(src,clamp(i+vec2i(0,1),a,z),0).y-textureLoad(src,clamp(i-vec2i(0,1),a,z),0).y)*s.y;textureStore(dst,i,vec4f(0.,d*.5,u.t*0.,0.));}`,
+ let d=(textureLoad(src,clamp(i+vec2i(1,0),a,z),0).x-textureLoad(src,clamp(i-vec2i(1,0),a,z),0).x)*s.x+(textureLoad(src,clamp(i+vec2i(0,1),a,z),0).y-textureLoad(src,clamp(i-vec2i(0,1),a,z),0).y)*s.y;let so=step(0.,sdw((vec2f(i)+.5)/s,rest()));textureStore(dst,i,vec4f(0.,d*.5*(1.-so),so,0.));}`,
 press:`@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var dst:texture_storage_2d<rgba16float,write>;
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){let n=vec2i(textureDimensions(src));let i=vec2i(id.xy);if(any(i>=n)){return;}let a=vec2i(0);let z=n-1;let c=textureLoad(src,i,0);
- let p=textureLoad(src,clamp(i+vec2i(1,0),a,z),0).x+textureLoad(src,clamp(i-vec2i(1,0),a,z),0).x+textureLoad(src,clamp(i+vec2i(0,1),a,z),0).x+textureLoad(src,clamp(i-vec2i(0,1),a,z),0).x;textureStore(dst,i,vec4f((p-c.y)*.25+u.t*0.,c.y,0.,0.));}`,
+ let r=textureLoad(src,clamp(i+vec2i(1,0),a,z),0);let l=textureLoad(src,clamp(i-vec2i(1,0),a,z),0);let b=textureLoad(src,clamp(i+vec2i(0,1),a,z),0);let t=textureLoad(src,clamp(i-vec2i(0,1),a,z),0);
+ let p=mix(r.x,c.x,r.z)+mix(l.x,c.x,l.z)+mix(b.x,c.x,b.z)+mix(t.x,c.x,t.z);textureStore(dst,i,vec4f((p-c.y)*.25+u.t*0.,c.y,c.z,0.));}`,
 project:`@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var dst:texture_storage_2d<rgba16float,write>;@group(0) @binding(4) var pr:texture_2d<f32>;
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){let n=vec2i(textureDimensions(src));let i=vec2i(id.xy);if(any(i>=n)){return;}let a=vec2i(0);let z=n-1;let s=u.S/vec2f(n);var v=textureLoad(src,i,0);
- v.x-=.5*(textureLoad(pr,clamp(i+vec2i(1,0),a,z),0).x-textureLoad(pr,clamp(i-vec2i(1,0),a,z),0).x)*s.x;v.y-=.5*(textureLoad(pr,clamp(i+vec2i(0,1),a,z),0).x-textureLoad(pr,clamp(i-vec2i(0,1),a,z),0).x)*s.y;textureStore(dst,i,v);}`,
-motes:`struct P{p:vec2f,v:vec2f,l:f32,k:f32,r:vec2f};@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var<storage,read_write> P0:array<P>;
+ let c=textureLoad(pr,i,0);let r=textureLoad(pr,clamp(i+vec2i(1,0),a,z),0);let l=textureLoad(pr,clamp(i-vec2i(1,0),a,z),0);let b=textureLoad(pr,clamp(i+vec2i(0,1),a,z),0);let t=textureLoad(pr,clamp(i-vec2i(0,1),a,z),0);
+ v.x-=.5*(mix(r.x,c.x,r.z)-mix(l.x,c.x,l.z))*s.x;v.y-=.5*(mix(b.x,c.x,b.z)-mix(t.x,c.x,t.z))*s.y;let w=hug(v.xy,(vec2f(i)+.5)*s,0.);textureStore(dst,i,vec4f(w,v.zw));}`,
+motes:`struct P{p:vec3f,l:f32,v:vec3f,k:f32,r:vec2f,e:f32,o:f32};@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var<storage,read_write> P0:array<P>;@group(0) @binding(4) var J3:texture_3d<f32>;@group(0) @binding(5) var NZ:texture_2d<f32>;@group(0) @binding(6) var rep:sampler;override VOL:bool=true;
+fn nz(p:vec2f)->f32{let i=floor(p);let f=p-i;return textureSampleLevel(NZ,rep,(i+f*f*(3.-2.*f)+.5)/256.,0.).r;} // the same soft noise as ns, one look-up
+fn wind(x:vec3f)->vec3f{if(VOL){return textureSampleLevel(J3,smp,cell(x),0.).xyz+vec3f(sin(x.y*.021+u.t*.31)+sin(x.y*.008-u.t*.17),cos(x.x*.019-u.t*.23),sin(x.x*.017+u.t*.19)*.6)*7.;} // the gel is never quite still
+ return vec3f(textureSampleLevel(src,smp,lies(x)/u.S,0.).xy*(CAM+x.z)/CAM*exp(-abs(x.z-clamp(u.wb.z,0.,ZB))*.005),0.);} // flat: strongest at the marble's own depth
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id:vec3u){let i=id.x;let N=arrayLength(&P0);if(i>=N){return;}var p=P0[i];let NM=N-4096u;let f=f32(i);
- if(i<NM){p.l-=u.dt;if(p.l<=0.){let r=vec2f(hs(vec2f(f*.013,u.t+1.)),hs(vec2f(u.t+3.,f*.017)));p.p=M+r*(u.S-2.*M);p.v=vec2f(0.);p.l=5.+9.*hs(vec2f(f*.031,2.));p.k=hs(vec2f(f*.0071,7.));p.r=vec2f(p.l,hs(vec2f(f*.0113,9.)));}
-  let w=textureSampleLevel(src,smp,p.p/u.S,0.).xy;p.v=mix(p.v,w*mix(.55,1.,p.k),1.-exp(-u.dt*9.));
- }else{for(var h=0;h<i32(u.nh);h++){let a=u.H[h*2];let b=u.H[h*2+1];let j=(i-NM+4096u-u32(b.z))%4096u;if(f32(j)<a.w){let r=vec3f(hs(vec2f(f*.37,u.t)),hs(vec2f(u.t,f*.53)),hs(vec2f(f*.71,u.t+5.)));let an=atan2(-b.y,-b.x)+(r.x-.5)*select(2.7,6.283,dot(b.xy,b.xy)<.1);p.p=a.xy;p.v=vec2f(cos(an),sin(an))*(40.+r.y*r.y*900.)*a.z+u.V*.12;p.l=.35+r.z*.95;p.k=.5+.5*r.x;p.r=vec2f(p.l,r.y);}}
-  p.l-=u.dt;let w=textureSampleLevel(src,smp,p.p/u.S,0.).xy;p.v=mix(p.v,w,1.-exp(-u.dt*2.6));}
- p.p+=p.v*u.dt;let d=p.p-u.B.xy;let l=length(d);if(l<u.B.z*1.03){p.p=u.B.xy+d/max(l,.01)*u.B.z*1.03;}let ed=min(p.p-M,u.S-M-p.p);if(i>=NM&&min(ed.x,ed.y)<6.){p.l=min(p.l,.12);p.v*=.5;}p.p=clamp(p.p,vec2f(M+2.),u.S-M-2.);P0[i]=p;}`,
-dots:`struct P{p:vec2f,v:vec2f,l:f32,k:f32,r:vec2f};@group(0) @binding(1) var<storage,read> P0:array<P>;struct V{@builtin(position) p:vec4f,@location(0) q:vec2f,@location(1) @interpolate(flat) b:vec2f};
-@vertex fn vs(@builtin(vertex_index) n:u32,@builtin(instance_index) i:u32)->V{let p=P0[i];let mo=i<arrayLength(&P0)-4096u;var o:V;let sp=length(p.v);let nr=exp(-max(length(p.p-u.B.xy)-u.B.z,0.)*.014);
- var br=0.;var z=1.05;var gt=0.;if(mo){let fade=smoothstep(0.,1.,p.l)*smoothstep(0.,1.,p.r.x-p.l);let tw=.5+.5*sin(u.t*(1.+p.r.y*3.)+p.r.y*60.);br=(.05+nr*.42*tw+min(sp*.0016,.55))*mix(.35,1.,p.k)*fade;if(p.r.y>.988){br=br*1.6+.22*tw*fade;gt=1.;z=4.5;}}
- else{br=min(.85,max(p.l,0.)*1.7);if(p.r.y>.86){gt=1.;z=4.5*smoothstep(0.,.3,p.l)+1.;}}
- let c=vec2f(f32(n&1u),f32(n>>1u));var w=p.p;if(mo){w=mix(u.S*.5+(p.p-u.S*.5)*.74,p.p,mix(p.k,1.,nr));} // far motes sit deeper in the tank
- let q=(w+(c-.5)*z)/u.S;o.p=vec4f(q.x*2.-1.,1.-q.y*2.,0.,1.);if(br<.012||(mo&&length(w-u.B.xy)<u.B.z)){o.p=vec4f(2.,2.,0.,1.);}o.q=c-.5;o.b=vec2f(br,gt);return o;}
+ if(i<NM&&i>=NM-INK){let V=vec3f(u.V,u._c);let sp=max(length(V),1.);let d=V/sp;let at=u.wb.xyz;let rr=u.wb.w*1.08;
+  if(f32((i-(NM-INK)+INK-u32(u._a))%INK)<u._b){var s=cross(d,normalize(at-u.eye));if(dot(s,s)<.03){s=u.right;}let x=hs(vec2f(f*.017,u.t+1.))*2.-1.;p.v=d*sqrt(1.-x*x)+normalize(s)*x;p.o=1.;p.r=vec2f(.35+1.5*pow(hs(vec2f(u.t,f*.023)),1.6),hs(vec2f(f*.0113,9.)));p.l=p.r.x;p.k=1.;}
+  if(p.l<=0.){return;}
+  if(p.o>.5){let o=normalize(p.v-d*min(sp*.34/u.wb.w*u.dt,.6));if(dot(o,d)>-.08&&sp>90.&&min(min(at.z,ZB-at.z),-sdw(at.xy,rest()))>-u.wb.w*.3){p.v=o;p.p=at+o*rr;p.e=smoothstep(0.,9.,-sdb(p.p.xy));P0[i]=p;return;}
+   // let go somewhere along this frame's path, and carried from that very moment on: so one frame's piece of line joins the next without a step
+   p.o=0.;let k=o-d*dot(o,d);let h=hs(vec2f(f*.029,u.t));p.p=at+k/max(length(k),.2)*rr-V*u.dt*h;let w=wind(p.p);p.p-=w*u.dt*(1.-h);p.v=w;if(dot(o,d)<-.6){p.l=min(p.l,.3);} // turned back at a wall: what it carried goes quickly
+  }else{p.v=wind(p.p);}
+  p.l-=u.dt;
+ }else if(i<NM){p.l-=u.dt;if(p.l<=0.){let r=vec3f(hs(vec2f(f*.013,u.t+1.)),hs(vec2f(u.t+3.,f*.017)),hs(vec2f(f*.0191,u.t+7.)));p.p=vec3f(M+r.xy*(u.S-2.*M),8.+r.z*(ZB-16.));p.v=vec3f(0.);p.l=5.+9.*hs(vec2f(f*.031,2.));p.k=hs(vec2f(f*.0071,7.));p.r=vec2f(p.l,hs(vec2f(f*.0113,9.)));}
+  p.v=mix(p.v,wind(p.p)*mix(.55,1.,p.k)+vec3f(0.,0.,sin(u.t*.23+p.k*40.)*2.5),1.-exp(-u.dt*9.));
+ }else{for(var h=0;h<i32(u.nh);h++){let a=u.H[h*2];let b=u.H[h*2+1];let j=(i-NM+4096u-u32(b.z))%4096u;if(f32(j)<a.w*.5){let r=vec3f(hs(vec2f(f*.37,u.t)),hs(vec2f(u.t,f*.53)),hs(vec2f(f*.71,u.t+5.)));let an=atan2(-b.y,-b.x)+(r.x-.5)*select(2.7,6.283,dot(b.xy,b.xy)<.1);let sp=(40.+r.y*r.y*900.)*a.z;let z=clamp(u.wb.z,8.,ZB-8.);
+   p.p=vec3f((a.xy-u.S*.5)*(CAM+z)/CAM+u.S*.5-b.xy*12.,z);p.v=vec3f(vec2f(cos(an),sin(an))*sp+u.V*.12,(hs(vec2f(f*.19,u.t+2.))-.5)*sp*.8);p.l=.35+r.z*.95;p.k=.5+.5*r.x;p.r=vec2f(p.l,r.y);}}
+  p.l-=u.dt;p.v=mix(p.v,wind(p.p),1.-exp(-u.dt*2.6));}
+ p.p+=p.v*u.dt;let d=p.p-u.wb.xyz;let l=length(d);if(l<u.wb.w*1.03){p.p=u.wb.xyz+d/max(l,.01)*u.wb.w*1.03;}let sw=sdb(p.p.xy);if(sw>-6.){let n=nrm(p.p.xy);let ou=dot(p.v.xy,n);if(i>=NM&&ou>0.){p.l=min(p.l,.12);p.v*=.5;}p.p-=vec3f(n*max(sw+3.,0.),0.);p.v-=vec3f(n*max(ou,0.),0.);}
+ p.p.z=clamp(p.p.z,5.,ZB-5.);p.e=smoothstep(0.,9.,-sw);P0[i]=p;}`,
+dots:`struct P{p:vec3f,l:f32,v:vec3f,k:f32,r:vec2f,e:f32,o:f32};@group(0) @binding(1) var<storage,read> P0:array<P>;struct V{@builtin(position) p:vec4f,@location(0) q:vec2f,@location(1) @interpolate(flat) b:vec2f};
+@vertex fn vs(@builtin(vertex_index) n:u32,@builtin(instance_index) i:u32)->V{let p=P0[i];let NM=arrayLength(&P0)-4096u;let ink=i<NM&&i>=NM-INK;let mo=i<NM&&!ink;var o:V;let sp=length(p.v);let nr=exp(-max(length(p.p-u.wb.xyz)-u.wb.w,0.)*.012);
+ if(!mo&&p.l<=0.){o.p=vec4f(2.,2.,0.,1.);return o;}let sc=on(p.p);let s=sc.z;let w=sc.xy;let tu=smoothstep(0.,.3,1.-u.fwd.z);
+ var br=0.;var z=1.05;var gt=0.;if(mo){let fade=smoothstep(0.,1.,p.l)*smoothstep(0.,1.,p.r.x-p.l);let tw=.5+.5*sin(u.t*(1.+p.r.y*3.)+p.r.y*60.);br=(.05+nr*.42*tw+min(sp*.0011,.30))*mix(.35,1.,p.k)*fade;if(p.r.y>.988){br=br*1.6+.22*tw*fade;gt=1.;z=4.5*clamp(s*1.25,.75,1.4);br*=mix(1.,.45,tu);}}
+ else if(ink){if(p.l>0.){br=mix(.30,.12,p.o)*mix(1.,.8,tu)*smoothstep(0.,1.,p.l/max(p.r.x*.8,.01));z=1.1;if(p.r.y>.993){gt=1.;z=4.5;br*=1.6;}}}
+ else{br=min(.6,max(p.l,0.)*1.3)*mix(1.,.6,tu);if(p.r.y>.93){gt=1.;z=4.5*smoothstep(0.,.3,p.l)*clamp(s*1.25,.75,1.4)+1.;}}
+ br*=p.e*1.2*exp(-max(vz(p.p),-60.)*.0026); // one law of depth for everything
+ let mb=on(u.wb.xyz);let over=1.-smoothstep(.97,1.05,length(w-mb.xy)/(u.wb.w*mb.z)); // over the marble: what lies behind goes out at its rim, and only a few pass in front
+ if(s<mb.z||(mo&&p.r.y<.93)){br*=1.-over;}
+ let c=vec2f(f32(n&1u),f32(n>>1u));let q=(w+(c-.5)*z)/u.S;o.p=vec4f(q.x*2.-1.,1.-q.y*2.,0.,1.);if(br<.012){o.p=vec4f(2.,2.,0.,1.);}o.q=c-.5;o.b=vec2f(br,gt);return o;}
 @fragment fn fs(o:V)->@location(0) vec4f{let c=abs(o.q);if(o.b.y>.5&&min(c.x,c.y)>.13){discard;}return vec4f(o.b.x,0.,0.,0.);}`,
-scene:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var K:texture_2d<f32>;@group(0) @binding(3) var F:texture_2d<f32>;
-const ZB=250.;const CAM=430.;fn zsc()->f32{return CAM/(CAM+u.pad);}fn wpos()->vec2f{return u.S*.5+(u.B.xy-u.S*.5)/zsc();}
-fn dd(a:f32,r:i32)->f32{let x=clamp(a,0.,1.)*63.;let i=i32(floor(x));return mix(u.D[i][r],u.D[min(i+1,63)][r],fract(x));}
+scene:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var K:texture_2d<f32>;@group(0) @binding(3) var F:texture_2d<f32>;@group(0) @binding(4) var J3:texture_3d<f32>;@group(0) @binding(5) var NZ:texture_2d<f32>;@group(0) @binding(6) var rep:sampler;override VOL:bool=true;
+fn nz(p:vec2f)->f32{let i=floor(p);let f=p-i;return textureSampleLevel(NZ,rep,(i+f*f*(3.-2.*f)+.5)/256.,0.).r;} // the same soft noise as ns, one look-up
 fn ln(x:f32,s:f32,w:f32)->f32{let f=abs(fract(x/s+.5)-.5)*s;return smoothstep(w,w*.35,f);}
-fn tank(o0:vec3f,d:vec3f,w:f32)->vec2f{var o=o0;let lo=vec2f(M);let hi=u.S-M;o=vec3f(clamp(o.xy,lo+.5,hi-.5),o.z);let sg=select(vec2f(-1.),vec2f(1.),d.xy>=vec2f(0.));
- let e=(select(lo,hi,d.xy>=vec2f(0.))-o.xy)/(sg*max(abs(d.xy),vec2f(1e-4)));let zb=(ZB-o.z)/max(d.z,1e-3);let T=min(min(e.x,e.y),zb);let h=o+d*T;var I=0.;var c=.3;var g=vec2f(0.);var n=vec3f(0.);let back=T==zb;
- if(back){g=h.xy-u.S*.5;n=vec3f(0.,0.,-1.);}else if(T==e.x){g=vec2f(h.z,h.y-u.S.y*.5);n=vec3f(-sg.x,0.,0.);}else{g=vec2f(h.x-u.S.x*.5,h.z);n=vec3f(0.,-sg.y,0.);}
- let L=vec3f(wpos(),u.pad)-h;let dl=length(L);let lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
- let gr=max(ln(g.x,44.,w),ln(g.y,44.,w));let mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));I=gr*(.060+lit*.82)*exp(-h.z*.0022)+mi*lit*.10+lit*.072;
- if(back){let r=h.xy-wpos();let bd=length(r);let an=atan2(r.y,r.x);
-  let pr=ns(h.xy*.0085+vec2f(u.t*.05,-u.t*.03))*3.4+ns(h.xy*.021-vec2f(u.t*.04))*1.1+4.6*exp(-bd*bd/(u.B.z*u.B.z*7.))+.16*sin(an*3.+bd*.045-u.t*2.)*exp(-bd*.008);
-  let iso=smoothstep(.08,.025,abs(fract(pr*2.2)-.5));I+=iso*(.042+lit*.62);c+=iso*.5;I+=textureSampleLevel(K,smp,h.xy/u.S,0.).b*(.34+lit*.8);let z=(r-vec2f(.5,.75)*u.B.z)/u.B.z;I+=exp(-dot(z,z)*2.6)*.16;}
- for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){let dist=length(h-vec3f(j.xy,0.));let fr=dist-j.z*820.;var q=g/13.;q.x+=abs(floor(q.y)%2.)*.5;let id=floor(q);let f=abs(fract(q)-.5);let ce=step(max(f.x,f.y),.40)*step(.36,hs(id+floor(j.z*20.)));
-   I+=j.w*exp(-j.z*4.6)*(ce*exp(-abs(fr)*.030)*.0+exp(-abs(fr)*.09)*.15);c=mix(c,1.,ce*exp(-abs(fr)*.02));}}
+fn dir(p:vec2f)->vec3f{return u.fwd*u.focal+u.right*(p.x-u.S.x*.5)+u.up*(p.y-u.S.y*.5);}
+fn scr(v:vec2f)->vec2f{return vec2f(dot(vec3f(v,0.),u.right),dot(vec3f(v,0.),u.up));}
+// a line against the rounded outline (walls w): s=1 where it leaves, s=-1 where it enters. x = how far, yz = outward normal; 1e9 = misses
+fn side(o:vec2f,d0:vec2f,w:vec4f,s:f32)->vec3f{let d=select(d0,vec2f(1e-4),abs(d0)<vec2f(1e-4));let c=vec2f(w.x+w.y,w.z+w.w)*.5;let h=vec2f(w.y-w.x,w.w-w.z)*.5;let k=kr();let a=(c-o)/d;let b=abs(h/d);
+ let f=a+s*b;var t=select(max(f.x,f.y),min(f.x,f.y),s>0.);if(s<0.&&t>min(a.x+b.x,a.y+b.y)){return vec3f(1e9,0.,0.);}
+ let e=o+d*t-c;var n=select(vec2f(0.,sign(e.y)),vec2f(sign(e.x),0.),f.x==t);let z=abs(e)-h+k;
+ if(z.x>0.&&z.y>0.){let r=o-c-sign(e)*(h-k);let A=dot(d,d);let B=dot(r,d);let q=B*B-A*(dot(r,r)-k*k);if(q<0.){return vec3f(select(t,1e9,s<0.),n);}t=(-B+s*sqrt(q))/A;n=(r+d*t)/k;}return vec3f(t,n);}
+// what a line sees of the five inner walls; tu = how far the box is turned, 0..1
+fn tank(o:vec3f,d:vec3f,w:f32,tu:f32)->vec2f{let zb=select(-o.z/min(d.z,-1e-4),(ZB-o.z)/max(d.z,1e-4),d.z>0.);var e=side(o.xy,d.xy,rest(),1.);if(u.pad>.5){e=side(o.xy,d.xy,wl(o.xy+d.xy*min(e.x,zb)),1.);}
+ let back=zb<=e.x;let nf=back&&d.z<=0.;let fb=1.-smoothstep(-.35,.35,u.fwd.z);if(nf&&fb<=0.){return vec2f(.04,.3);}let h=o+d*min(e.x,zb);var I=0.;var c=.3;var g=h.xy-u.S*.5;var n=vec3f(0.,0.,select(-1.,1.,nf));if(!back){n=vec3f(-e.yz,0.);g=select(vec2f(g.x,h.z),vec2f(h.z,g.y),abs(n.x)>abs(n.y));}
+ let L=u.wb.xyz-h;let dl=length(L);let lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
+ let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let gr=max(ln(g.x,44.,w),ln(g.y,44.,w));let mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022)*mo+mi*lit*.10*mo+lit*.072;
+ I+=tu*(gr*.045*mo+.022+.032*max(dot(n,vec3f(-.35,-.80,-.48)),0.)+.13*exp(-max(select(min(ZB-h.z,h.z+(1.-fb)*400.),-sdb(h.xy),back),0.)*.10));
+ if(back){let r=h.xy-u.wb.xy;let bd=length(r);let an=atan2(r.y,r.x);
+  let pr=nz(h.xy*.0085+vec2f(u.t*.05,-u.t*.03))*3.4+nz(h.xy*.021-vec2f(u.t*.04))*1.1+4.6*exp(-bd*bd/(u.B.z*u.B.z*7.))+.16*sin(an*3.+bd*.045-u.t*2.)*exp(-bd*.008);
+  let iso=smoothstep(.08,.025,abs(fract(pr*2.2)-.5));I+=iso*(.042+lit*.62);c+=iso*.5;if(!nf){I+=textureSampleLevel(K,smp,h.xy/u.S,0.).b*(.34+lit*.8);}let z=(r-vec2f(.5,.75)*u.B.z)/u.B.z;I+=exp(-dot(z,z)*2.6)*.16;}
+ if(nf){I=mix(.04,I,fb);c=mix(.3,c,fb);}
+ for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){I+=j.w*exp(-j.z*4.6)*exp(-abs(length(h-vec3f(j.xy,0.))-j.z*820.)*.09)*.15;}}
  return vec2f(I,c);}
-fn env(d:vec3f)->f32{var b=smoothstep(.02,.07,.34-abs(d.x+.44))*smoothstep(.02,.07,.25-abs(d.y+.60));b*=1.-.75*smoothstep(.028,.012,abs(d.x+.44))-.75*smoothstep(.028,.012,abs(d.y+.60));
- return max(b,0.)*1.25+smoothstep(0.,.03,.055-abs(d.x-.78))*smoothstep(0.,.2,.62-abs(d.y))*.75+.10*smoothstep(.2,1.,d.y);}
-@fragment fn fs(o:V)->@location(0) vec4f{let p=o.v*u.S;let S=u.S;let B=u.B;let a0=(p-M)/(S-2.*M);
- let l=M-dd(a0.y,0);let r=S.x-M+dd(a0.y,1);let T=M-dd(a0.x,2);let b=S.y-M+dd(a0.x,3);let c=vec2f(l+r,T+b)*.5;let h=vec2f(r-l,b-T)*.5;let k=min(B.z*.95,60.);let a=abs(p-c)-h+k;let sd=length(max(a,vec2f(0.)))+min(max(a.x,a.y),0.)-k;
- var I=0.;var C=.3;var veil=0.;let pb=p-B.xy;let d=length(pb);
- if(sd<0.){let e=-sd;var w=p;
-  for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){let q=p-j.xy;let m=length(q)+.01;let f=m-j.z*820.;w+=q/m*sin(f*.075)*exp(-abs(f)*.016)*j.w*exp(-j.z*2.6)*17.;}}
-  w-=u.V*.030*exp(-d*d/(B.z*B.z*4.5));let nn=normalize(p-c+.001);w-=nn*exp(-e*.075)*30.;
-  let z=tank(vec3f(w,0.),normalize(vec3f((w-S*.5)/CAM,1.)),1.25);I=z.x;C=z.y;
-  let gz=vec2f(8.4,6.);let row=floor(w.y/gz.y);let sh=abs(row%2.)*.5;let cc=vec2f(floor(w.x/gz.x+sh)+.5-sh,row+.5)*gz;
+// the strokes of the jelly where a line crosses depth z, looked up in the field at w. x = light, y = cover, z = colour
+fn jel(w:vec2f,z:f32)->vec3f{let S=u.S;let B=u.B;let gz=vec2f(8.4,6.);let row=floor(w.y/gz.y);let sh=abs(row%2.)*.5;let cc=vec2f(floor(w.x/gz.x+sh)+.5-sh,row+.5)*gz;
   let fl=textureSampleLevel(F,smp,cc/S,0.);let rr=length(cc-B.xy);
-  let cur=smoothstep(.60,.88,ns(cc*vec2f(.0075,.0125)+vec2f(u.t*.13,sin(u.t*.11)*1.5))*.72+ns(cc*vec2f(.02,.034)-vec2f(u.t*.2,u.t*.06))*.36);
+  let cur=smoothstep(.60,.88,nz(cc*vec2f(.0075,.0125)+vec2f(u.t*.13,sin(u.t*.11)*1.5))*.72+nz(cc*vec2f(.02,.034)-vec2f(u.t*.2,u.t*.06))*.36);
   var en=fl.z*.92+cur*(.28+.30*exp(-rr*.006))+exp(-max(rr-B.z,0.)*.050)*.32;
-  for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){en+=j.w*exp(-j.z*2.2)*exp(-abs(length(cc-j.xy)-j.z*620.)*.030)*.30;}}en=clamp(en,0.,1.25);let m1=min(en,1.);
+  for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){en+=j.w*exp(-j.z*2.2)*exp(-abs(length(cc-j.xy)-j.z*620.)*.030)*.30;}}
+  en=clamp(en,0.,1.25)*smoothstep(2.,52.,-sdb(S*.5+(cc-S*.5)*(CAM+z)/CAM));let m1=min(en,1.); // strokes thin out toward the wall
   let ve=fl.xy;let di=normalize(vec2f(1.,-.30)*150.+ve*select(-1.,1.,ve.x>=-150.));let qq=w-cc;let al=abs(dot(qq,di));let ac=abs(dot(qq,vec2f(-di.y,di.x)));let tk=mix(.45,2.45,m1);let lg=mix(1.,4.7,m1);
-  let ms=smoothstep(lg+.4,lg-.4,al)*smoothstep(tk+.5,tk-.35,ac)*smoothstep(.05,.13,en);veil=ms*(.15+.46*min(en,1.05));I=max(I*(1.-ms*.7),veil);C=mix(C,smoothstep(.70,.28,en),ms);
-  let lit=.45+.55*dot(nn,normalize(vec2f(-.45,-.85)));I+=exp(-e*.9)*(.44+.58*lit)+exp(-pow((e-7.)*.5,2.))*(.05+.30*pow(max(lit,0.),2.))+exp(-e*.09)*(.035+.07*max(lit,0.));
-  I+=exp(-max(d-B.z,0.)*.055)*.17+exp(-e*.12)*exp(-max(d-B.z*1.1,0.)*.03)*.45;
-  for(var i=0;i<4;i++){let g=u.G[i];if(g.z>0.){let f=length(p-g.xy);I+=exp(-abs(f-g.z)*.9)*.95+exp(-abs(f-g.z-9.)*.9)*.25+exp(-f*.06)*.16;}}
- }else{I=exp(-sd*.4)*.12;}
- let ca=cos(u.Q.x);let sa=sin(u.Q.x);let zz=vec2f(ca*pb.x+sa*pb.y,-sa*pb.x+ca*pb.y)/vec2f(1.+u.Q.y,1.-u.Q.y*.6)/B.z;let q=vec2f(ca*zz.x-sa*zz.y,sa*zz.x+ca*zz.y);let r2=dot(q,q);
- if(r2<1.){let n=vec3f(q,-sqrt(1.-r2));let rd=vec3f(0.,0.,1.);let cs=-n.z;let rf=refract(rd,n,.72);let ex=n-2.*dot(rf,n)*rf;let no=normalize(ex);var bk=refract(rf,-no,1.38);if(dot(bk,bk)<.01){bk=reflect(rf,-no);}
-  var bg=vec2f(.04,.3);if(bk.z>.05){bg=tank(vec3f(wpos()+ex.xy*B.z/zsc(),min(u.pad+B.z*.6,ZB-6.)),bk,1.7);}let key=normalize(vec3f(-.5,-.72,-.62));let lam=max(dot(n,key),0.);let rm=pow(1.-cs,2.6);
-  var E=bg.x*.55*(1.-rm)+.05+lam*lam*.42+exp(-r2*5.5)*.13+rm*(.18+.50*max(dot(normalize(q+.001),vec2f(-.5,-.8)),0.))+smoothstep(.985,.996,dot(n,normalize(vec3f(-.40,-.54,-.74))))*1.1;
-  E=(E+u.fl*.10)*(1.-.45*u.pad/ZB);let A=smoothstep(1.,.95,sqrt(r2));I=mix(I,max(E,veil*u.pad/ZB*.9),A);C=mix(C,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);}
- return vec4f(max(I,0.),clamp(C,0.,1.),0.,1.);}`,
+  let ms=smoothstep(lg+.4,lg-.4,al)*smoothstep(tk+.5,tk-.35,ac)*smoothstep(.05,.13,en);return vec3f(ms*(.15+.46*min(en,1.05)),ms,smoothstep(.70,.28,en));}
+// the strokes of the volume on a plane that faces the viewer. g = the point in that plane, in screen points at the marble's depth; X = the same point in the room; k = dist/focal; kn = which slice
+fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec4f{let gz=vec2f(8.4,6.);let gg=g+vec2f(3.1,2.3)*kn;let row=floor(gg.y/gz.y);let sh=abs(row%2.)*.5;let qq=gg-vec2f(floor(gg.x/gz.x+sh)+.5-sh,row+.5)*gz;
+  let c=X-(u.right*qq.x+u.up*qq.y)*k;let wall=-sdb(c.xy);let gl=min(c.z,ZB-c.z);if(wall<3.||gl<1.){return vec4f(0.);}
+  let fl=textureSampleLevel(J3,smp,cell(c),0.);let main=select(.30,1.,kn==0.);let rr=length(c-u.wb.xyz);let n0=c.xy+c.z*vec2f(.9,.6);
+  let cur=smoothstep(.60,.88,nz(n0*vec2f(.0065,.0105)+vec2f(u.t*.13,sin(u.t*.11)*1.5))*.72+nz(n0*vec2f(.017,.029)-vec2f(u.t*.2,u.t*.06))*.36);
+  var en=(fl.w*.92+cur*(.28+.30*exp(-rr*.005))*main+exp(-max(rr-u.wb.w,0.)*.042)*.32)*smoothstep(3.,40.,wall);
+  for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){en+=j.w*exp(-j.z*2.2)*exp(-abs(length(c-u.JW[i].xyz)-j.z*620.)*.030)*.24*select(.35,1.,kn==0.)*mix(1.,.55,smoothstep(0.,.3,1.-u.fwd.z));}} // a hit starts at the wall itself, with its sound
+  en=.95*(1.-exp(-en*1.15))*smoothstep(3.,14.,wall)*smoothstep(1.,14.,gl);let m1=min(en,1.);if(en<.05){return vec4f(0.);}
+  let ve=vec2f(dot(fl.xyz,u.right),dot(fl.xyz,u.up));let di=normalize(vec2f(1.,-.30)*150.+ve*select(-1.,1.,ve.x>=-150.));let al=abs(dot(qq,di));let ac=abs(dot(qq,vec2f(-di.y,di.x)));let tk=mix(.45,2.45,m1);let lg=mix(1.,4.7,m1);
+  let ms=smoothstep(lg+.4,lg-.4,al)*smoothstep(tk+.5,tk-.35,ac)*smoothstep(.05,.13,en);return vec4f(ms*(.15+.46*min(en,1.05)),ms,smoothstep(.70,.28,en),clamp(fl.w*1.6,0.,1.));} // w: how much of its light the marble brought
+@fragment fn fs(o:V)->@location(0) vec4f{let p=o.v*u.S;let S=u.S;let B=u.B;let R=u.wb.w;let rd=dir(p);let tu=smoothstep(0.,.05,1.-u.fwd.z);
+ // where the line meets the box: the front glass, or a side when the box is turned
+ var sd=1e3;var te=1e9;var en=vec3f(0.);var sn=vec2f(0.);let fro=rd.z>1.;if(fro){te=-u.eye.z/rd.z;en=u.eye+rd*te;sd=sdb(en.xy);}let face=sd<0.;var inn=face;var bk0=-1.; // bk0: seen through the back, and how far from its edge
+ if(!face&&tu>0.){var s=side(u.eye.xy,rd.xy,rest(),-1.);if(s.x<1e8){if(u.pad>.5){let a=side(u.eye.xy,rd.xy,wl(u.eye.xy+rd.xy*s.x),-1.);if(a.x<1e8){s=a;}}let x=u.eye+rd*s.x;if(x.z>0.&&x.z<ZB){inn=true;te=s.x;en=x;sn=s.yz;}}
+  if(!inn&&rd.z<-1.){let t=(ZB-u.eye.z)/rd.z;let x=u.eye+rd*t;let k=-sdb(x.xy);if(k>0.){inn=true;te=t;en=x;bk0=k;}}}
+ let mb=on(u.wb.xyz);let rs=R*mb.z;let pm=p-mb.xy;let d=length(pm); // distance from the marble's middle, in points on the screen
+ var I=0.;var C=.3;var T=.85*exp(-max(d-rs,0.)/(rs*1.1));var veil=0.;var G=0.;
+ // the marble: always a perfect circle on the screen (true perspective would stretch it into an egg away from the middle), squashed along the last hit
+ let ax=scr(vec2f(cos(u.Q.x),sin(u.Q.x)));let al=length(ax);let an=ax/max(al,1e-3);let qs=u.Q.y*al;let ql=vec2f(dot(pm,an)/(1.+qs),dot(pm,vec2f(-an.y,an.x))/(1.-qs*.6))/rs;let q=an*ql.x+vec2f(-an.y,an.x)*ql.y;
+ let r2=dot(q,q);var tm=1e9;if(r2<1.&&mb.z<u.focal/41.){tm=1./mb.z-R*sqrt(1.-r2)/u.focal;}
+ let dn=normalize(rd);if(inn){let e=select(en.z,-sd,face);let calmly=smoothstep(0.,26.,e);let zm=clamp(u.wb.z,20.,ZB-30.);
+  // the gel bends what is behind it: ripples from hits, drag behind the marble
+  let q0=lies(u.eye+rd*(dot(vec3f(u.wb.xy,zm)-u.eye,u.fwd)/u.focal));var w=vec2f(0.);
+  for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){let q=q0-j.xy;let l=length(q)+.01;let f=l-j.z*820.;w+=q/l*sin(f*.075)*exp(-abs(f)*.016)*j.w*exp(-j.z*2.6)*12.*calmly;}} // above 13 the picture would fold
+  let qb=q0-B.xy;w-=u.V*min(1.,1900./max(length(u.V),1.))*.030*exp(-dot(qb,qb)/(B.z*B.z*4.5))*calmly;
+  var nn=vec2f(0.);if(face&&e<60.){nn=nrm(en.xy);}let p1=p+scr(w)*mix(1.,.45,tu);
+  if(r2>.9||tm>=1e8){let z=tank(u.eye,normalize(dir(p1-scr(nn)*exp(-e*.075)*9.)),1.25,tu);I=z.x;C=z.y;} // the thick rim bends the room behind, gently; the gel itself is not bent
+  // the jelly: planes facing the viewer, a quarter of the box apart. One rides at the marble's depth and takes the others with it; they fade in and out at both ends. More planes when turned, but a line meets about four at most
+  if(VOL){let r1=dir(p1);let ext=ZB*.5*abs(u.fwd.z)+(S.x*.5-M)*abs(u.fwd.x)+(S.y*.5-M)*abs(u.fwd.y);let lo=ZB*.5-ext;let gp=max(ZB*.25,ext*2./6.);let sm=clamp(vz(u.wb.xyz),lo+ext*.16,lo+ext*1.76);let j0=i32(ceil((lo-sm)/gp));let d0=dot(vec3f(S*.5,ZB*.5)-u.eye,u.fwd)-ZB*.5;let km=(d0+sm)/u.focal;
+   for(var j=i32(floor((lo+2.*ext-sm)/gp));j>=j0;j--){let s=sm+f32(j)*gp;let k=(d0+s)/u.focal;let X=u.eye+r1*k;if(X.z<0.||X.z>ZB||(k>tm&&r2<.85)||sdw(X.xy,rest())>18.){continue;}
+    let z=jel3((p1-S*.5)*k/km,X,km,f32(j));let q=smoothstep(0.,40.,s-lo)*smoothstep(0.,30.,lo+2.*ext-s)*min(exp(-max(s,-60.)*.0026)*1.3,1.1)*smoothstep(1.,14.,e+20.*tu);
+    let c=z.y*min(q,1.);let v=z.x*q;I=max(I*(1.-c*.8),v);C=mix(C,z.z,c);T=max(T,z.w*c);if(k<tm){veil=max(veil,v);}}
+  }else{
+  // flat: strokes at three depths, the bright one at the marble's own. Unturned all three fall on each other, so one is enough
+  let r1=dir(p1);let gl=smoothstep(.12,.45,r1.z/length(r1));
+  for(var i=select(0,2,tu>0.);i>=0;i--){var zz=10.;var wt=mix(1.,.28,tu);if(i==1){zz=zm;wt=1.;}if(i==2){zz=205.;}let t1=(zz-u.eye.z)/r1.z;let X=u.eye+r1*t1;let sw=-sdb(X.xy);if(sw<=0.){continue;}
+   let k=jel(lies(X),zz);let c=k.y*wt*gl*smoothstep(1.,16.,sw)*smoothstep(1.,14.,e+20.*tu);let v=k.x*wt*gl*smoothstep(1.,16.,sw)*smoothstep(1.,14.,e+20.*tu);I=max(I*(1.-c*.7),v);C=mix(C,k.z,c);if(t1<tm||tu<=0.){veil=max(veil,v);}}}
+  I+=exp(-max(d-rs,0.)*.055)*.17;
+  if(face){let lit=.45+.55*dot(scr(nn),normalize(vec2f(-.45,-.85)));
+   G=exp(-e*.9)*smoothstep(-.3,.5,e)*(.44+.58*lit)+exp(-pow((e-7.)*.5,2.))*(.04+.22*pow(max(lit,0.),2.))+exp(-e*.09)*(.035+.07*max(lit,0.))+exp(-e*.12)*exp(-max(d-rs*1.1,0.)*.03)*.45;G*=1.-.90*tu;
+  }else if(bk0>0.){G=exp(-bk0*.35)*.09;
+  }else{let fb=1.-smoothstep(-.35,.35,u.fwd.z);G=exp(-en.z*mix(.12,.35,fb))*mix(.015,.09,fb)+exp(-(ZB-en.z)*.35)*.09+pow(1.-abs(dot(dn.xy,sn)),4.)*.02;} // a side seen from outside: clear glass, only its edges
+  for(var i=0;i<4;i++){let g=u.GS[i];if(g.z>0.){let f=length(p-g.xy);I+=exp(-abs(f-g.z)*.9)*.95+exp(-abs(f-g.z-9.)*.9)*.25+exp(-f*.06)*.16;}}
+ }
+ if(!face){G+=exp(-max(sd,0.)*.4)*.12*(1.-.9*tu);}
+ if(tm<te){I+=G;G=0.;}
+ if(tm<1e8){let cs=sqrt(1.-r2);let n=u.right*q.x+u.up*q.y-u.fwd*cs;let rf=refract(u.fwd,n,.72);let ex=n-2.*dot(rf,n)*rf;let no=normalize(ex);var bk=refract(rf,-no,1.38);if(dot(bk,bk)<.01){bk=reflect(rf,-no);}
+  let bg=tank(u.wb.xyz+ex*R,bk,1.7,tu);let nv=vec3f(q,-cs);let key=normalize(vec3f(-.5,-.72,-.62));let lam=max(dot(nv,key),0.);let rm=pow(1.-cs,2.6);let dz=clamp(vz(u.wb.xyz),-ZB*.6,ZB)/ZB; // the lamp stays with the viewer, the room turns
+  var E=bg.x*.55*(1.-rm)+.05+lam*lam*.42+exp(-r2*5.5)*.13+rm*(.18+.50*max(dot(normalize(q+.001),vec2f(-.5,-.8)),0.))+smoothstep(.985,.996,dot(nv,normalize(vec3f(-.40,-.54,-.74))))*1.1;
+  E=(E+u.fl*.10)*(1.-.45*dz);let A=smoothstep(1.,.95,sqrt(r2));I=mix(I,max(E,veil*max(dz,0.)*.9),A);C=mix(C,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);T=mix(T,1.,A);}
+ return vec4f(max(I+G,0.),clamp(C,0.,1.),clamp(T,0.,1.),1.);}`,
 grade:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var X:texture_2d<f32>;@group(0) @binding(3) var Pv:texture_2d<f32>;
 fn b2(p:vec2f)->f32{let a=floor(p);return fract(a.x*.5+a.y*a.y*.75);}fn b8(a:vec2f)->f32{return (b2(.25*a)*.25+b2(.5*a))*.25+b2(a);}
-@fragment fn fs(o:V)->@location(0) vec4f{let s=textureSampleLevel(X,smp,o.v,0.);let I=pow(s.r,1.12);let L=6.;var i=max(0.,floor(I*L+b8(o.v*u.Z)*.99)/L);i=mix(i,I,.22);let h=mix(u.A,u.C,s.g*.8);
- var c=mix(h,vec3f(1.),clamp((i-.62)/.5,0.,1.));if(i<.62){c=h*(i/.62);}let old=textureSampleLevel(Pv,smp,o.v,0.).rgb;return vec4f(max(c,old*u.dk*mix(vec3f(1.),u.A*1.1,.42)-.008),1.);}`,
+@fragment fn fs(o:V)->@location(0) vec4f{let s=textureSampleLevel(X,smp,o.v,0.);let I=pow(s.r,1.12);let L=6.;var i=max(0.,floor(I*L+b8(o.v*u.Z)*.99)/L);i=mix(i,I,.22);let h=mix(mix(u.A,u.C,s.g*.8),mix(u.MA.rgb,u.MC.rgb,s.g*.8),s.b);
+ var c=mix(h,vec3f(1.),clamp((i-.62)/.5,0.,1.));if(i<.62){c=h*(i/.62);}let old=textureSampleLevel(Pv,smp,o.v,0.).rgb;return vec4f(max(c,old*u.dk*mix(vec3f(1.),mix(u.A,u.MA.rgb,s.b)*1.1,.42)-.008),1.);}`,
 blur:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var X:texture_2d<f32>;override dx:f32=1.;override dy:f32=0.;
 @fragment fn fs(o:V)->@location(0) vec4f{let d=vec2f(dx,dy)/vec2f(textureDimensions(X))*(1.+u.t*0.);var c=vec4f(0.);var s=0.;for(var i=-7;i<=7;i++){let f=f32(i);let w=exp(-f*f/18.);c+=textureSampleLevel(X,smp,o.v+d*f,0.)*w;s+=w;}return c/s;}`,
 tube:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var X:texture_2d<f32>;@group(0) @binding(3) var Y:texture_2d<f32>;@group(0) @binding(4) var K:texture_2d<f32>;@group(0) @binding(5) var N:texture_2d<f32>;@group(0) @binding(6) var near:sampler;
@@ -323,13 +638,19 @@ fn h1(n:f32)->f32{return fract(sin(n*91.7+u.sd)*4371.3);}
  let fc=floor(o.p.xy);if(u.ce>1.5){let tr=fc.x%3.;let ph=vec3f(select(.62,1.,tr<.5),select(.62,1.,tr>.5&&tr<1.5),select(.62,1.,tr>1.5));p*=1.18*mix(vec3f(1.),ph,.62)*select(1.08,.70,fc.y%u.ce<1.);}else{p*=select(1.06,.84,fc.y%2.<1.);}
  let roll=exp(-pow((fract(v.y-t*.07)-.5)*9.,2.));var c=p*(1.+roll*.05)+textureSampleLevel(Y,smp,q,0.).rgb*.30+textureSampleLevel(K,smp,q,0.).rgb*.44;let z=v-.5;c*=1.-dot(z,z)*.5;c+=(h1(dot(fc,vec2f(1.,157.))%911.+floor(t*30.))-.5)*.016;return vec4f(c,1.);}`};
 async function startGPU(){if(!navigator.gpu)throw Error('not available');const ad=await Promise.race([navigator.gpu.requestAdapter({powerPreference:'high-performance'}),new Promise(r=>setTimeout(r,2500))]);if(!ad)throw Error('no adapter');const dev=await ad.requestDevice(),fmt=navigator.gpu.getPreferredCanvasFormat(),F16='rgba16float',TU=GPUTextureUsage;
- let dead=false;dev.lost.then(i=>{dead=true;if(i.reason!=='destroyed')startGPU().then(g=>gpu=g).catch(()=>{$('fail').hidden=false})});dev.onuncapturederror=e=>console.error(e.error.message);
+ let dead=false;dev.lost.then(i=>{dead=true;const again=n=>startGPU().then(g=>gpu=g).catch(()=>{n?setTimeout(again,1000,n-1):$('fail').hidden=false});if(i.reason!=='destroyed')again(5)});dev.onuncapturederror=e=>console.error(e.error.message);
  const mod={};for(const k in WG)mod[k]=dev.createShaderModule({code:WG_HEAD+WG[k],label:k});
  const comp=k=>dev.createComputePipelineAsync({layout:'auto',label:k,compute:{module:mod[k],entryPoint:'main'}}),rend=(k,f,o={})=>dev.createRenderPipelineAsync({layout:'auto',label:k,vertex:{module:mod[k],entryPoint:'vs'},fragment:{module:mod[k],entryPoint:'fs',constants:o.c,targets:[{format:f,blend:o.b}]},primitive:{topology:o.p||'triangle-list'}});
  const add={color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'one',dstFactor:'one'}};
  const [advect,diverge,press,project,motes,dots,scene,grade,blurX,blurY,tube]=await Promise.all([comp('advect'),comp('diverge'),comp('press'),comp('project'),comp('motes'),rend('dots',F16,{b:add,p:'triangle-strip'}),rend('scene',F16),rend('grade',F16),rend('blur',F16,{c:{dx:1.1,dy:0}}),rend('blur',F16,{c:{dx:0,dy:1.1}}),rend('tube',fmt)]);
  const ctx=c.getContext('webgpu');if(!ctx)throw Error('no canvas');ctx.configure({device:dev,format:fmt,alphaMode:'opaque'});
- const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),near=dev.createSampler(),ua=new Float32Array(94*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*32,usage:GPUBufferUsage.STORAGE});
+ const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),near=dev.createSampler(),rep=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'}),ua=new Float32Array(109*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
+ // 256 x 256 random heights, whole numbers of 1/1024 so that half floats hold them exactly
+ const nt=dev.createTexture({size:[256,256],format:'r16float',usage:TU.TEXTURE_BINDING|TU.COPY_DST}),half=x=>{if(!x)return 0;const e=Math.floor(Math.log2(x));return(e+15<<10)|Math.round((x/2**e-1)*1024)};dev.queue.writeTexture({texture:nt},Uint16Array.from({length:65536},()=>half(Math.floor(Math.random()*1024)/1024)),{bytesPerRow:512},[256,256]);const NZ=nt.createView();
+ // the jelly itself: the volume of 65-fluid3d.js. window.__flat=1 brings back the flat one of release 1.0, for looking at the two side by side; its two programs are only built when asked for
+ let f3=null;try{f3=makeFluid3D(dev)}catch(e){console.info('flat jelly:',e.message)}
+ const none=dev.createTexture({size:[1,1,1],dimension:'3d',format:F16,usage:TU.TEXTURE_BINDING}).createView();let J3=f3?f3.vol.createView():none,old=null;
+ const flatOnes=()=>old||(old={motes:dev.createComputePipeline({layout:'auto',label:'motes',compute:{module:mod.motes,entryPoint:'main',constants:{VOL:0}}}),scene:dev.createRenderPipeline({layout:'auto',label:'scene',vertex:{module:mod.scene,entryPoint:'vs'},fragment:{module:mod.scene,entryPoint:'fs',constants:{VOL:0},targets:[{format:F16}]},primitive:{topology:'triangle-list'}})});
  let tx={},groups=new Map(),key='',flip=0,fl=0,spark=0;
  const T=(w,h,f,use)=>{const t=dev.createTexture({size:[Math.max(1,w),Math.max(1,h)],format:f,usage:use});return{t,v:t.createView(),w,h}};
  function alloc(){const k=[lw,lh,hw,hh,sscale].join();if(k===key)return;const same=key.split(',').slice(0,4).join()===k.split(',').slice(0,4).join();key=k;groups.clear();const R0=TU.TEXTURE_BINDING|TU.RENDER_ATTACHMENT,C0=TU.TEXTURE_BINDING|TU.STORAGE_BINDING;
@@ -337,18 +658,28 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   const m=Math.min(1,256/Math.max(W,H)*1.6),fw=Math.round(W*.36*Math.max(m,.2)/8)*8||8,fh=Math.round(H*.36*Math.max(m,.2)/8)*8||8;for(const n of['f0','f1','p0','p1'])mk(n,fw,fh,F16,C0)}
  const bind=(p,id,r)=>{let g=groups.get(id);if(!g)groups.set(id,g=dev.createBindGroup({layout:p.getBindGroupLayout(0),entries:r.map(([b,x])=>({binding:b,resource:x}))}));return g};
  const U0=[0,{buffer:ub}];
- let busy=0,owed=0; // never queue frames faster than the chip can draw them
- return{hits:[],draw(dt){if(dead||!W)return;owed+=dt;if(busy>1)return;dt=owed;owed=0;alloc();const hits=this.hits.splice(0,4);this.hits.length=0;dt=Math.min(dt,.034);
-  const[a,x,y,z]=q,m_=seen();ua.fill(0);ua.set([W,H,t%900,dt, m_.x,m_.y,m_.r,flash, b.a,b.s,b.vx,b.vy, 1-2*(y*y+z*z),2*(x*y-a*z),2*(x*z+a*y),0, 2*(x*y+a*z),1-2*(x*x+z*z),2*(y*z-a*x),0, 2*(x*z-a*y),2*(y*z+a*x),1-2*(x*x+y*y),0, ...colA,glitch, ...colB,seed, lw,lh,cell,Math.exp(-dt*20), holder===null?0:1,calm?1:0,hits.length,b.z]);
-  let i=0;for(const[id,f]of fing)if(i<4){if(id!==holder)ua.set([f.tx,f.ty,F,0],40+i*4);else ua.set([f.tx,f.ty,0,0],40+i*4);ua.set([f.vx,f.vy,F,1],56+i*4);i++}
-  rip.forEach((o,j)=>{if(o.a<1.6)ua.set([o.x,o.y,o.a,o.f],72+j*4)});hits.forEach((h,j)=>{ua.set([h.x,h.y,h.f,h.n,h.nx,h.ny,spark,h.w?1:.35],88+j*8);spark=(spark+h.n)%4096});for(let n=0;n<N;n++)for(let k=0;k<4;k++)ua[120+n*4+k]=wall[k].d[n];
-  dev.queue.writeBuffer(ub,0,ua);dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);
-  const en=dev.createCommandEncoder(),cp=en.beginComputePass(),run=(p,id,r,w,h=1)=>{if((window.__skip||[]).includes(p.label))return;cp.setPipeline(p);cp.setBindGroup(0,bind(p,id,r));cp.dispatchWorkgroups(w,h)},gx=Math.ceil(tx.f0.w/8),gy=Math.ceil(tx.f0.h/8);
-  const A='f'+fl,B0='f'+(fl^1);run(advect,'ad'+fl,[U0,[1,smp],[2,tx[A].v],[3,tx[B0].v]],gx,gy);run(diverge,'di'+fl,[U0,[2,tx[B0].v],[3,tx.p0.v]],gx,gy);
-  for(let n=0;n<18;n++)run(press,'pr'+(n&1),[U0,[2,tx['p'+(n&1)].v],[3,tx['p'+(n&1^1)].v]],gx,gy);run(project,'pj'+fl,[U0,[2,tx[B0].v],[3,tx[A].v],[4,tx.p0.v]],gx,gy);
-  run(motes,'mo'+fl,[U0,[1,smp],[2,tx[A].v],[3,{buffer:pb}]],Math.ceil(NP/64));cp.end();
+ let inked=false,busy=0,owed=0,inkAt=0,inkDue=0; // never queue frames faster than the chip can draw them
+ return{dev,hits:[],draw(dt){if(dead||!W)return;owed+=dt;this.busy=busy;if(busy>2)return;stats.drawn++;dt=owed;owed=0;alloc();if(f3){f3.real=dt;if(f3.fit(W-2*M,H-2*M,BACK)){J3=f3.vol.createView();groups.clear()}}const hits=this.hits.splice(0,4);this.hits.length=0;dt=Math.min(dt,.034);
+  const[a,x,y,z]=q,m_=lie(),vw=viewNow(),mz=dt3([b.x-vw.eye[0],b.y-vw.eye[1],b.z-vw.eye[2]],vw.fwd)/vw.focal;
+  // a finger on the glass, carried to the plane through the marble that faces the viewer, then into the jelly field. Unturned: itself
+  const into=(sx,sy)=>{const p=[0,1,2].map(i=>vw.eye[i]+(vw.fwd[i]*vw.focal+vw.right[i]*(sx-W/2)+vw.up[i]*(sy-H/2))*mz),s=EYE/Math.max(EYE+p[2],100);return[W/2+(p[0]-W/2)*s,H/2+(p[1]-H/2)*s]};
+  ua.fill(0);ua.set([W,H,t%900,dt, m_.x,m_.y,m_.r,flash, b.a,b.s,b.vx,b.vy, 1-2*(y*y+z*z),2*(x*y-a*z),2*(x*z+a*y),0, 2*(x*y+a*z),1-2*(x*x+z*z),2*(y*z-a*x),0, 2*(x*z-a*y),2*(y*z+a*x),1-2*(x*x+y*y),0, ...colA,glitch, ...colB,seed, lw,lh,cell,window.__clean?0:Math.exp(-dt*20), holder===null?0:1,calm?1:0,hits.length,wall.some(w=>w.d.some(x=>Math.abs(x)>.12))?1:0]);
+  let i=0;for(const[id,f]of fing)if(i<4){const g=into(f.tx,f.ty),o=into(f.tx-f.vx/60,f.ty-f.vy/60);ua.set([...g,id!==holder?F:0,0],40+i*4);ua.set([(g[0]-o[0])*60,(g[1]-o[1])*60,F,1],56+i*4);ua.set([f.tx,f.ty,id!==holder?F:0,0],396+i*4);i++}
+  rip.forEach((o,j)=>{if(o.a<1.6){ua.set([o.x,o.y,o.a,o.f],72+j*4);ua.set([o.wx,o.wy,o.wz,0],412+j*4)}});hits.forEach((h,j)=>{ua.set([h.x,h.y,h.f,h.n,h.nx,h.ny,spark,h.w?1:.35],88+j*8);spark=(spark+h.n)%4096});for(let n=0;n<N;n++)for(let k=0;k<4;k++)ua[120+n*4+k]=wall[k].d[n];
+  ua.set([...vw.eye,vw.focal,...vw.right,0,...vw.up,0,...vw.fwd,0,b.x,b.y,b.z,R],376);ua.set([...marA,0,...marB,0],428);
+  const go=Math.hypot(b.vx,b.vy,b.vz);inkDue=go>140&&depth()>-R*.3?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
+  dev.queue.writeBuffer(ub,0,ua);if(hintOn>.02||inked){dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);inked=hintOn>.02} // copying is slow on phones: only while there is lettering, and once more to clear it
+  
+  const vol=f3&&!window.__flat,en=dev.createCommandEncoder();
+  const both=window.__both;if(f3&&(vol||both)){const w=(sx,sy)=>[0,1,2].map(i=>vw.eye[i]+(vw.fwd[i]*vw.focal+vw.right[i]*(sx-W/2)+vw.up[i]*(sy-H/2))*mz),fingers=[];
+   for(const f of fing.values()){const p=w(f.tx,f.ty),v=[0,1,2].map(i=>(vw.right[i]*f.vx+vw.up[i]*f.vy)*mz*.7);fingers.push({x:p[0],y:p[1],z:p[2],vx:v[0],vy:v[1],vz:v[2],r:F})}
+   f3.step(en,{dt,box:[M,M,W-M,H-M,BACK],marble:{x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,r:R},fingers,hits:hits.map(h=>({x:h.wx,y:h.wy,z:h.wz,nx:h.rx,ny:h.ry,nz:h.nz,f:h.f*(h.w?1:.35)}))})}
+  const cp=en.beginComputePass(),run=(p,id,r,w,h=1)=>{if((window.__skip||[]).includes(p.label))return;cp.setPipeline(p);cp.setBindGroup(0,bind(p,id,r));cp.dispatchWorkgroups(w,h)},gx=Math.ceil(tx.f0.w/8),gy=Math.ceil(tx.f0.h/8);
+  const A='f'+fl,B0='f'+(fl^1);if(!vol||both){run(advect,'ad'+fl,[U0,[1,smp],[2,tx[A].v],[3,tx[B0].v]],gx,gy);run(diverge,'di'+fl,[U0,[2,tx[B0].v],[3,tx.p0.v]],gx,gy);
+  for(let n=0;n<18;n++)run(press,'pr'+(n&1),[U0,[2,tx['p'+(n&1)].v],[3,tx['p'+(n&1^1)].v]],gx,gy);run(project,'pj'+fl,[U0,[2,tx[B0].v],[3,tx[A].v],[4,tx.p0.v]],gx,gy);}
+  const P2=vol?{motes,scene}:flatOnes(),kind=vol?'v':'f';run(P2.motes,'mo'+kind,[U0,[1,smp],[2,tx[A].v],[3,{buffer:pb}],[4,J3]],Math.ceil(NP/64));cp.end();
   const pass=(view,load,fn)=>{const r=en.beginRenderPass({colorAttachments:[{view,loadOp:load,storeOp:'store',clearValue:[0,0,0,1]}]});fn(r);r.end()},tri=(r,p,id,e)=>{if((window.__skip||[]).includes(p.label))return;r.setPipeline(p);r.setBindGroup(0,bind(p,id,e));r.draw(3)};
-  pass(tx.a.v,'clear',r=>{tri(r,scene,'sc'+fl,[U0,[1,smp],[2,tx.k.v],[3,tx[A].v]]);if((window.__skip||[]).includes('dots'))return;r.setPipeline(dots);r.setBindGroup(0,bind(dots,'do',[U0,[1,{buffer:pb}]]));r.draw(4,NP)});
+  pass(tx.a.v,'clear',r=>{tri(r,P2.scene,'sc'+kind,[U0,[1,smp],[2,tx.k.v],[3,tx[A].v],[4,J3],[5,NZ],[6,rep]]);if((window.__skip||[]).includes('dots'))return;r.setPipeline(dots);r.setBindGroup(0,bind(dots,'do',[U0,[1,{buffer:pb}]]));r.draw(4,NP)});
   flip^=1;const G='g'+flip,O='g'+(flip^1);pass(tx[G].v,'clear',r=>tri(r,grade,'gr'+flip,[U0,[1,smp],[2,tx.a.v],[3,tx[O].v]]));
   const bl=(o,s,p,id)=>pass(tx[o].v,'clear',r=>tri(r,p,id,[U0,[1,smp],[2,tx[s].v]]));bl('b1',G,blurX,'b1'+flip);bl('b2','b1',blurY,'b2');bl('c1','b2',blurX,'c1');bl('c2','c1',blurY,'c2');
   pass(ctx.getCurrentTexture().createView(),'clear',r=>tri(r,tube,'tu'+flip,[U0,[1,smp],[2,tx[G].v],[3,tx.b2.v],[4,tx.c2.v],[5,tx.k.v],[6,near]]));
@@ -357,32 +688,120 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   dev.queue.submit([en.finish()]);busy++;dev.queue.onSubmittedWorkDone().then(()=>busy--,()=>busy--);if(shot)shot.b.mapAsync(GPUMapMode.READ).then(()=>shot.f({w:shot.w,h:shot.h,row:shot.row,bgra:fmt[0]==='b',d:new Uint8Array(shot.b.getMappedRange()).slice()}))}}}
 
 /* ===== 80-loop.js ===== */
-// ---------- pace: follow the screen's own refresh rate; if the phone can't keep up, soften the scene a little, never the frame rate
-let times=[],since=0;const stats={ms:0,engine:'',scale:1};
-function pace(ms){if(ms>100)return;times.push(ms);if(times.length<90)return;const s=[...times].sort((a,b)=>a-b),mid=s[45],best=s[8];times=[];stats.ms=mid;since++;
- if(window.__still)return;if((mid>best*1.35||mid>18)&&sscale>.5){sscale=Math.max(.5,sscale*.84);since=0}else if(mid<best*1.12&&mid<17.5&&since>12&&sscale<1){sscale=Math.min(1,sscale*1.1);since=0}stats.scale=sscale}
-let prev=0,hid=false;
-function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const dt=clamp((now-prev)/1000,.001,.034);pace(now-prev);prev=now;t+=dt;let far=Math.hypot(b.vx,b.vy)*dt;
- for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;f.vx=(f.tx-f.px)/dt;f.vy=(f.ty-f.py)/dt;far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
- const n=clamp(Math.ceil(far/10),6,60);for(let i=1;i<=n;i++)step(dt/n,i/n);jelly(dt);
- flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}
+// ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the scene's sharpness, then the jelly's effort, last its volume
+// [scene scale, thrift]; it starts on the second rung and climbs when there is clear room; thrift 1: fewer pressure sweeps, 2: jelly steps every second frame, 3: the flat jelly of release 1.0
+const RUNGS=[[1,0],[.84,0],[.7,0],[.59,0],[.5,0],[.5,1],[.5,2],[.5,3]],stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
+let thrift=0,rung=1,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awake=0,rest=0,chipN=0,chipS=0;
+function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?7:4);if(n===rung)return;rung=n;[sscale,thrift]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
+window.__rung=rungTo; // for the tools
+// ms: since the last screen refresh. gpu.busy: frames the chip had not finished when this one came; 3 means this one was not drawn at all
+function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // away, not slow
+ if(gpu!==who){who=gpu;awake=0;rest=.15;W0=null;late=0;badN=0} // a new chip, or the old one back after a loss: look afresh
+ const s=ms/1000;late+=ms;if(gpu&&gpu.busy>2)return;const one=late;late=0;awake+=one/1000;if(rest>0){rest-=one/1000;chipN=chipS=0;return}
+ const early=awake<1.5,w=W0||(W0=[]);w.push(one);const T=w.reduce((a,x)=>a+x,0);if(T<(early?200:600)||w.length<4)return;W0=null;
+ const o=[...w].sort((a,b)=>a-b),mid=(T-o[o.length-1])/(o.length-1),best=o[o.length>>3],chip=chipN?chipS/chipN:-1;chipN=chipS=0;stats.ms=mid;stats.chip=chip; // one hitch in a window is forgiven
+ // long frames while the chip sits idle are a screen held at 30 (low power), not our doing: nothing to give away
+ const idle=chip>=0&&chip<9,slow=mid>17.5&&!idle,uneven=!slow&&!idle&&mid>best*1.35&&rung<4;
+ if(slow||uneven){calmT=0;if(++badN<(early&&slow?1:2))return;if(performance.now()/1000-upAt<8)fails=Math.min(5,fails+1);rungTo(rung+(uneven?1:clamp(Math.ceil((mid/16.7-1)*3),1,7)));return}
+ badN=0;if(!rung)return;
+ // up again only after a long calm with clear room to spare, one rung at a time; every climb that failed doubles the wait
+ const room=chip<0?mid<best*1.12:chip<(rung>5?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>6?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
+// how long the chip needs for a frame, from handing it over to done
+function timeChip(){if(!gpu||!gpu.dev||gpu.busy>2)return;const t0=performance.now(),g=gpu;g.dev.queue.onSubmittedWorkDone().then(()=>{if(g===gpu){chipS+=performance.now()-t0;chipN++}},()=>{})}
+let prev=0,hid=false,seenT=-1,tones=null;
+// a finger's speed is measured over at least one sixtieth of a second, so a fast screen feels the same finger as a slow one
+function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]);let T=0,x=0,y=0,i=q.length;while(i>0&&T<.0125){i--;T+=q[i][0];x+=q[i][1];y+=q[i][2]}q.splice(0,i);f.vx=x/T;f.vy=y/T}
+function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const dt=clamp((now-prev)/1000,.001,.034);pace(now-prev);prev=now;t+=dt;settle();coast(dt,turning.size>0);carry();let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
+ for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,dt);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
+ const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);jelly(dt);
+ flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}{const w=tint===seenT?tones:(seenT=tint,tones=shades(tint)),k=1-Math.exp(-dt*12);for(let i=0;i<3;i++){marA[i]+=(w[0][i]-marA[i])*k;marB[i]+=(w[1][i]-marB[i])*k}}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-dt*4));
- if(!gpu)flow(dt);if(gpu||ok){overlay();gpu?gpu.draw(dt):draw(dt)}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;letGo(f.go||[0,0])}}}
+ if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt);timeChip()}else{draw(dt);stats.drawn++}}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go)}}}
+
+
+/* ===== 85-colour.js ===== */
+// ---------- the marble's colour: a bead in the corner, and a ring of 72 ticks round the colour circle. Blue, where it began, sits at the top; the marble in the middle takes it back there
+{const bead=$('bead'),dial=$('dial'),ring=$('ring'),T=72,css=c=>`rgb(${c.map(x=>Math.round(x*255))})`,names=[[8,'pink'],[40,'red'],[65,'orange'],[88,'amber'],[112,'yellow'],[133,'lime'],[156,'green'],[180,'mint'],[212,'teal'],[250,'sky blue'],[278,'blue'],[300,'violet'],[320,'purple'],[350,'magenta'],[361,'pink']],
+  nameOf=h=>names.find(n=>h<n[0])[1];
+ const spot=(a,r)=>`${(Math.sin(a)*r).toFixed(2)} ${(-Math.cos(a)*r).toFixed(2)}`;let s='<svg viewBox="-100 -100 200 200" aria-hidden="true">';
+ for(let i=0;i<T;i++){const a=i/T*2*Math.PI;s+=`<path d="M${spot(a,78)}L${spot(a,i%6?90:94)}" stroke="${css(shades((BLUE+i*360/T)%360)[0])}" stroke-width="2.6" stroke-linecap="round"/>`}
+ ring.innerHTML=s+'<path id="needle" d="M0 -68V-98" stroke="#000" stroke-width="7" stroke-linecap="round"/><path id="needle2" d="M0 -68V-98" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><button id="again" type="button" aria-label="Back to blue"></button>';
+ const N1=$('needle'),N2=$('needle2'),again=$('again');
+ const show=()=>{const[a,n]=shades(tint);for(const e of[bead,again]){e.style.setProperty('--m',css(a));e.style.setProperty('--n',css(n))}const t=`rotate(${(tint-BLUE+360)%360})`;N1.setAttribute('transform',t);N2.setAttribute('transform',t);ring.setAttribute('aria-valuenow',Math.round(tint));ring.setAttribute('aria-valuetext',nameOf(tint))};
+ const pick=h=>{tint=((h%360)+360)%360;const d=Math.abs(tint-BLUE);if(d<3)tint=BLUE;show();try{localStorage.setItem('marble-tint',tint.toFixed(1))}catch(e){}};
+ const open=on=>{dial.classList.toggle('on',on);bead.setAttribute('aria-expanded',on);ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide();if(on)ring.focus({preventScroll:true});else if(dial.contains(document.activeElement))bead.focus({preventScroll:true})};
+ const isOpen=()=>dial.classList.contains('on');
+ bead.addEventListener('click',()=>{wake();open(!isOpen())});again.addEventListener('click',()=>pick(BLUE));
+ let turn=null;const at2=e=>{const r=ring.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return[Math.atan2(x,-y)*180/Math.PI,Math.hypot(x,y)/(r.width/2)]};
+ dial.addEventListener('pointerdown',e=>{if(e.target===again)return;const[a,d]=at2(e);if(d>1.22){e.preventDefault();open(false);return}if(d<.36)return;e.preventDefault();ring.focus({preventScroll:true});turn=e.pointerId;try{dial.setPointerCapture(turn)}catch(_){}pick(BLUE+a)});
+ dial.addEventListener('pointermove',e=>{if(e.pointerId===turn)pick(BLUE+at2(e)[0])});for(const k of['pointerup','pointercancel'])dial.addEventListener(k,e=>{if(e.pointerId===turn)turn=null});
+ ring.addEventListener('keydown',e=>{if(e.target!==ring)return;const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(d){e.preventDefault();pick(tint+d)}});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen())open(false)});show()}
 
 
 /* ===== 90-input.js ===== */
-// ---------- fingers, keys, sound button
+
+// ---------- fingers, keys. One finger is the hand; two fingers, or one that starts outside the drawn box, turn it
 const at=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},hide=()=>hid=true;
-c.addEventListener('pointerdown',e=>{e.preventDefault();wake();hide();const[x,y]=at(e);try{c.setPointerCapture(e.pointerId)}catch(_){}fing.set(e.pointerId,{x,y,px:x,py:y,tx:x,ty:y,vx:0,vy:0,ox:0,oy:0,up:false,log:[[e.timeStamp,x,y]]});const m=seen(),f=fing.get(e.pointerId);f.x=W/2+(x-W/2)/sc(b.z);f.y=H/2+(y-H/2)/sc(b.z);f.ox=b.x-f.x;f.oy=b.y-f.y;if(holder===null&&Math.hypot(m.x-x,m.y-y)<Math.max(30,m.r*1.2))holder=e.pointerId});
-c.addEventListener('pointermove',e=>{const f=fing.get(e.pointerId);if(!f||f.up)return;[f.tx,f.ty]=at(e);f.log.push([e.timeStamp,f.tx,f.ty]);if(f.log.length>12)f.log.shift()});
-const end=e=>{const f=fing.get(e.pointerId);if(f&&!f.up){f.up=true;const L=f.log,z=L[L.length-1],a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000;f.go=e.timeStamp-z[0]<80&&d>.004?[(z[1]-a[1])/d,(z[2]-a[2])/d]:[0,0]}wake()};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',e=>{const f=fing.get(e.pointerId);if(f){f.up=true;f.go=[0,0]}});addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();wake();hide();b.vx+=k[0]*620;b.vy+=k[1]*620}});
-document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden){fing.clear();holder=null}});
+const GRACE=45,MOVED=12,YOUNG=160; // the hand starts at once, but for GRACE ms a touch that has not moved MOVED points does not bat the marble, and for YOUNG ms a grab can still become a turn
+const turning=new Map();let sweep=[],solo=false; // sweep: how the box was dragged lately, for the coast
+const onMarble=(x,y)=>{const m=seen();return Math.hypot(m.x-x,m.y-y)<Math.max(30,m.r*1.2)};
+function hand(id,o){const L=o.log,z=L[L.length-1],a=[...L].reverse().find(p=>z[0]-p[0]>=16)||z,V=view(),d=[b.x-V.eye[0],b.y-V.eye[1],b.z-V.eye[2]],un=dot3(d,V.fwd)/V.focal;
+ const f={x:0,y:0,z:0,u:0,v:0,px:a[1],py:a[2],tx:z[1],ty:z[2],vx:0,vy:0,ou:dot3(d,V.right)-(L[0][1]-W/2)*un,ov:dot3(d,V.up)-(L[0][2]-H/2)*un,up:false,born:o.born,fresh:o.touch,was:[b.vx,b.vy,b.vz],log:L};
+ const l=Math.hypot(f.ou,f.ov),m=Math.max(30/seen().r,1.2)*R;if(l>m){f.ou*=m/l;f.ov*=m/l}fing.set(id,f);if(holder===null&&(o.near||onMarble(z[1],z[2])))holder=id;return f}
+function turner(id,p){fing.delete(id);if(holder===id)holder=null;if(!turning.size){upright();sweep=[];cam.vy=cam.vp=0;cam.to=null}turning.set(id,p)}
+function settle(){const n=performance.now();for(const f of fing.values())if(f.fresh&&n-f.born>=GRACE)f.fresh=false}
+const drop=id=>{if(fing.has(id)){fing.delete(id);if(holder===id)holder=null}if(turning.delete(id)&&!turning.size){sweep=[];cam.vy=cam.vp=0}};
+const clear=()=>{fing.clear();turning.clear();sweep=[];holder=null;cam.vy=cam.vp=0};
+c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch',can=!!gpu;if(!touch&&e.button!==0&&e.button!==2)return;wake();hide();const id=e.pointerId,[x,y]=at(e),now=performance.now();drop(id);try{c.setPointerCapture(id)}catch(_){}
+ const near=onMarble(x,y),o={born:now,touch,near,log:[[e.timeStamp,x,y]]};cam.vy=cam.vp=0; // a touch stops a coasting box, like a hand on a globe
+ if(!can){hand(id,o);return} // the fallback picture shows the front only, so there every finger is a hand
+ if(!touch&&(e.button===2||e.ctrlKey)){solo=true;return turner(id,[x,y])}
+ // the marble first: a turning finger outside the box and a hand on the marble live together
+ if(near&&holder===null&&!free().length&&(!turning.size||solo)){hand(id,o);return}
+ if(!onBox(x,y)&&!free().length){if(!turning.size)solo=true;return turner(id,[x,y])}
+ if(!touch){hand(id,o);return}
+ // a second finger: both turn. A grab only just begun and not moved was the first of the two
+ const h=fing.get(holder),young=h&&now-h.born<YOUNG&&Math.hypot(h.tx-h.log[0][1],h.ty-h.log[0][2])<MOVED;
+ const pair=free().map(([i,f])=>[i,f.log]).concat(young?[[holder,h.log]]:[]);
+ if(pair.length||turning.size){solo=false;if(young)[b.vx,b.vy,b.vz]=h.was;for(const[i,L]of pair)turner(i,L[L.length-1].slice(1));turner(id,[x,y])}else hand(id,o)});
+const free=()=>[...fing].filter(([i,f])=>i!==holder&&!f.up);
+c.addEventListener('pointermove',e=>{const id=e.pointerId,[x,y]=at(e),p=turning.get(id),f=fing.get(id);
+ if(p){const n=turning.size,dx=(x-p[0])/n*PERPT*mirror,dy=(y-p[1])/n*PERPT;p[0]=x;p[1]=y;turnBy(dx,dy);sweep.push([e.timeStamp,dx,dy]);if(sweep.length>40)sweep.shift();return}
+ if(!f||f.up)return;f.tx=x;f.ty=y;if(Math.hypot(x-f.log[0][1],y-f.log[0][2])>MOVED)f.fresh=false;f.log.push([e.timeStamp,x,y]);if(f.log.length>12)f.log.shift();if(e.pointerType==='mouse'&&!(e.buttons&1))end(e)});
+const end=e=>{const id=e.pointerId;const f=fing.get(id);
+ if(turning.delete(id)&&!turning.size){const n=e.timeStamp,S=sweep.filter(s=>n-s[0]<=90),T=S.length>1?(S[S.length-1][0]-S[0][0])/1000:0;if(T>.012&&n-S[S.length-1][0]<60){let y=0,p=0;for(const s of S.slice(1)){y+=s[1];p+=s[2]}cam.vy=clamp(y/T,-6,6);cam.vp=clamp(p/T,-6,6)}sweep=[]}
+ if(f&&!f.up){f.up=true;const L=f.log,z=L[L.length-1],a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000;f.go=e.timeStamp-z[0]<80&&d>.004?[(z[1]-a[1])/d,(z[2]-a[2])/d]:[0,0]}wake()};c.addEventListener('pointerup',end);
+// a touch taken away by the phone is not a throw: whatever it held is simply let go
+c.addEventListener('pointercancel',e=>drop(e.pointerId));c.addEventListener('lostpointercapture',e=>{const f=fing.get(e.pointerId);if(!f||!f.up)drop(e.pointerId)});
+addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('gesturestart',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+const nudge=(x,y)=>{b.fz+=push3(x*620,y*620)},spin=(x,y)=>{if(!gpu)return;const k=calm?14:3.4;cam.to=null;cam.vy=clamp(cam.vy+x*.17*k*upright(),-3,3);cam.vp=clamp(cam.vp+y*.17*k,-3,3)};
+c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();wake();hide();(e.shiftKey?spin:nudge)(...k)}});
+// two quick taps with two fingers, or a double click with a mouse or trackpad: the box swings back to face you
+{const downs=new Map();let tap=null,last=-1e9;
+ c.addEventListener('pointerdown',e=>{const[x,y]=at(e);if(!downs.size)tap={t:e.timeStamp,n:0,ok:true};downs.set(e.pointerId,[x,y]);if(tap)tap.n+=e.pointerType==='mouse'?2:1});
+ c.addEventListener('pointermove',e=>{const p=downs.get(e.pointerId);if(!p||!tap)return;const[x,y]=at(e);if(Math.hypot(x-p[0],y-p[1])>MOVED*1.5)tap.ok=false});
+ c.addEventListener('pointercancel',e=>{downs.delete(e.pointerId);tap=null;last=-1e9});
+ c.addEventListener('pointerup',e=>{downs.delete(e.pointerId);if(downs.size||!tap)return;const o=tap,n=e.timeStamp;tap=null;
+  if(!o.ok||o.n!==2||n-o.t>300){last=-1e9;return}
+  if(o.t-last<380){last=-1e9;if(gpu)home()}else last=n})}
+// for the band only: four fingers at once, or the F key, shows how the machine is doing; again hides it
+{let box=null;const show=()=>{if(box){box.remove();box=null;return}box=document.createElement('pre');box.style.cssText='position:absolute;left:50%;top:6%;transform:translateX(-50%);margin:0;padding:8px 10px;background:#000a;color:#9fb0ff;font:12px/1.4 ui-monospace,monospace;pointer-events:none;z-index:9';$('stage').append(box);
+  const me=box;let n=stats.drawn,seenN=n,t0=performance.now(),was=t0,worst=0;const tick=now=>{if(box!==me)return;requestAnimationFrame(tick);if(stats.drawn!==seenN){seenN=stats.drawn;worst=Math.max(worst,now-was);was=now}if(now-t0<1000)return;
+   box.textContent=`${Math.round((stats.drawn-n)*1000/(now-t0))} frames/s  worst ${Math.round(worst)} ms\n${stats.engine}  step ${rung} of 7\nchip ${stats.chip>=0?stats.chip.toFixed(1):'-'} ms  ${Math.round(lw*sscale)}x${Math.round(lh*sscale)}`;n=stats.drawn;worst=0;t0=now};requestAnimationFrame(tick)};
+ const on=new Set();c.addEventListener('pointerdown',e=>{on.add(e.pointerId);if(on.size===4)show()});for(const k of['pointerup','pointercancel'])c.addEventListener(k,e=>on.delete(e.pointerId));addEventListener('keydown',e=>{if(e.key==='f'&&!e.metaKey&&!e.ctrlKey)show()})}
+document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)clear()});
+// for VoiceOver: buttons that are read out but never seen, and never in the way of a finger or the Tab key
+c.setAttribute('aria-label','A glass marble floating in a box of jelly. Drag it, push it with a finger, hold it to lift it out, or use the arrow keys. Turn the box with two fingers, or with Shift and the arrow keys. Double tap with two fingers, or double click, to face the front.');
+{const g=document.createElement('div');g.setAttribute('role','group');g.setAttribute('aria-label','Marble and box');g.style.cssText='position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none';
+ for(const[n,f]of[['Toss the marble',()=>nudge(Math.random()<.5?-1.2:1.2,-2.2)],['Push the marble left',()=>nudge(-1.5,0)],['Push the marble right',()=>nudge(1.5,0)],['Turn the box left',()=>spin(-2,0)],['Turn the box right',()=>spin(2,0)],['Tip the box up',()=>spin(0,-2)],['Tip the box down',()=>spin(0,2)],['Face the front',home]]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();hide();f()});g.append(a)}$('stage').append(g)}
 c.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});c.addEventListener('webglcontextrestored',()=>{init();ok=true});
 (async()=>{let g=null;if(!/webgl/.test(location.hash))try{g=await startGPU()}catch(e){console.info('WebGPU not used:',e.message)}
  if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl'}
  new ResizeObserver(size).observe($('stage'));size();requestAnimationFrame(n=>{prev=n;requestAnimationFrame(frame)})})();
-window.__jelly=()=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,W,H,R,M,holder,pal,z:b.z,lift:b.lift,lw,lh,cell,...stats,ac:ac&&ac.state});
+window.__jelly=()=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,W,H,R,M,holder,pal,z:b.z,lift:b.lift,lw,lh,cell,...stats,ac:ac&&ac.state,vz:b.vz,cam,view:view(),seen:seen(),fingers:fing.size,turning:turning.size});
+// for the tools: window.__cam={yaw,pitch} sets the view
+Object.defineProperty(window,'__cam',{configurable:true,get:()=>cam,set:v=>{Object.assign(cam,{vy:0,vp:0,to:null},v)}});
 
 }</script>
 

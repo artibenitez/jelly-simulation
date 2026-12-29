@@ -1,10 +1,23 @@
 // ---------- sound: glass struck inside something thick
-let ac,out,noise,on=true;
-function wake(){if(!on)return;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.threshold.value=-15;out.ratio.value=8;const m=ac.createGain();m.gain.value=.85;out.connect(m).connect(ac.destination);
- noise=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}}
-function sound(w,f,pan){if(!on||!ac||ac.state!=='running')return;const T=ac.currentTime,p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();if(p.pan)p.pan.value=pan;p.connect(out);
- const tone=(f0,f1,len,vol)=>{const o=ac.createOscillator(),a=ac.createGain();o.frequency.setValueAtTime(f0,T);o.frequency.exponentialRampToValueAtTime(f1,T+len*.6);a.gain.setValueAtTime(.0001,T);a.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),T+.002);a.gain.exponentialRampToValueAtTime(.0001,T+len);o.connect(a).connect(p);o.start(T);o.stop(T+len+.02)};
- const v=.07+f*.75,g=w?1050:1500;if(w)tone(140+f*150,56+f*22,.16+f*.24,v);
- [[1,1,.22],[2.32,.6,.13],[4.25,.35,.07],[6.6,.2,.04]].forEach(([r,k,l],i)=>tone(g*r,g*r*.995,l*(.5+f*.8),v*k*(w?.2:.34)*Math.pow(f+.08,i*.55)));
- const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noise;z.type='bandpass';z.frequency.value=700+f*5200;z.Q.value=.8;a.gain.setValueAtTime(f*f*.6+.008,T);a.gain.exponentialRampToValueAtTime(.0001,T+.014+f*.03);s.connect(z).connect(a).connect(p);s.start(T);s.stop(T+.06)}
-
+let ac,out,noise,on=true,busy=0,busyT=0,missed=null; // busy: how much is already sounding; missed: a hit that came while the phone was still waking its audio
+const KNEE=.925;
+function wake(){if(!on)return;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.threshold.value=-15;out.ratio.value=8;const m=ac.createGain();m.gain.value=.85;
+ // a ceiling after the compressor: straight up to KNEE, which one hit alone never reaches; only a crowd is rounded off, so it cannot clip
+ const top=ac.createWaveShaper(),n=4097,cv=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*4,a=Math.abs(x);cv[i]=a<KNEE?x:Math.sign(x)*(KNEE+(.97-KNEE)*Math.tanh((a-KNEE)/(.97-KNEE)))}top.curve=cv;const pre=ac.createGain();pre.gain.value=.25;
+ out.connect(m).connect(pre).connect(top).connect(ac.destination);
+ noise=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state!=='running')ac.resume().then(()=>{const h=missed;missed=null;if(h&&performance.now()-h[0]<120)sound(...h[1])}).catch(()=>{})}catch(e){}}
+// kind: w* walls and zg the front glass from inside, stick a finger, zb the back wall, zo out of the jelly, zf back in. deep: 0 where the marble lies or nearer, 1 at the back wall
+function sound(kind,f,pan,deep=0){if(!on||!ac)return;if(ac.state!=='running'){missed=[performance.now(),[kind,f,pan,deep]];return}
+ const T=ac.currentTime,p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain(),lv=ac.createGain();if(p.pan)p.pan.value=pan;
+ // a hit close behind others steps back, so a marble caught between finger and wall does not rattle; a hit on its own is untouched
+ busy*=Math.exp(-Math.max(0,T-busyT)/.06);busyT=T;lv.gain.value=f/(f+.6*busy)*(1-.2*deep);busy+=f;
+ if(deep>.01){const d=ac.createBiquadFilter();d.type='highshelf';d.frequency.value=1400;d.gain.value=-7*deep;p.connect(d).connect(lv)}else p.connect(lv);lv.connect(out);
+ const tone=(f0,f1,len,vol,to=p,at=T,up=.002)=>{const o=ac.createOscillator(),a=ac.createGain();o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+len*.6);a.gain.setValueAtTime(.0001,at);a.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),at+up);a.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(a).connect(to);o.start(at);o.stop(at+len+.02)};
+ // wet air: noise through a band that slides from h0 to h1
+ const breath=(h0,h1,up,len,vol)=>{const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noise;s.loop=true;z.type='bandpass';z.Q.value=1.2;z.frequency.setValueAtTime(h0,T);z.frequency.exponentialRampToValueAtTime(h1,T+len);a.gain.setValueAtTime(.0001,T);a.gain.exponentialRampToValueAtTime(vol,T+up);a.gain.exponentialRampToValueAtTime(.0001,T+len);s.connect(z).connect(a).connect(p);s.start(T);s.stop(T+len+.02)};
+ if(kind==='zo'){tone(95,250,.26,.11,p,T,.11);breath(320,1100,.12,.2,.09);tone(520,310,.13,.075,p,T+.13,.006);return} // the jelly pulls, stretches, lets go
+ if(kind==='zf'){tone(120+f*70,52,.14+f*.26,.05+f*.42,p,T,.005);tone(290,520-f*110,.09+f*.09,.035+f*.12,p,T+.035+f*.03,.012);breath(900,240,.008,.07+f*.09,.02+f*.09);return} // the body goes in, then the hole closes behind it
+ const w=kind!=='stick',back=kind==='zb';let to=p;if(back){to=ac.createBiquadFilter();to.type='lowpass';to.frequency.value=750;to.Q.value=.5;const q=ac.createGain();q.gain.value=.75;to.connect(q).connect(p)}
+ const v=.07+f*.75,g=w?1050:1500;if(w)tone(140+f*150,56+f*22,(.16+f*.24)*(back?1.2:1),v,to);
+ [[1,1,.22],[2.32,.6,.13],[4.25,.35,.07],[6.6,.2,.04]].forEach(([r,k,l],i)=>tone(g*r,g*r*.995,l*(.5+f*.8),v*k*(w?.2:.34)*Math.pow(f+.08,i*.55),to));
+ const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noise;z.type='bandpass';z.frequency.value=700+f*5200;z.Q.value=.8;a.gain.setValueAtTime(f*f*.6+.008,T);a.gain.exponentialRampToValueAtTime(.0001,T+.014+f*.03);s.connect(z).connect(a).connect(to);s.start(T);s.stop(T+.06)}
