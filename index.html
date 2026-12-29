@@ -80,16 +80,16 @@ function sound(kind,f,pan,deep=0){if(!on||!ac)return;if(ac.state!=='running'){mi
 /* ===== 35-camera.js ===== */
 
 // ---------- camera: orbits the middle of the box. Unturned it is the plain old projection: the eye EYE in front of the glass
-const cam={yaw:0,pitch:0,vy:0,vp:0,to:null,fit:1},YAW=.95,PITCH=.6,CZ=BACK/2;
+const cam={yaw:0,pitch:0,vy:0,vp:0,to:null,fit:1},YAW=.95,PITCH=.6,CZ=BACK/2,BACKOFF=5,GROW=.65;
 let vw=null,vkey=[];
 function view(){const{yaw,pitch}=cam;if(vw&&vkey[0]===yaw&&vkey[1]===pitch&&vkey[2]===W&&vkey[3]===H&&vkey[4]===cam.fit)return vw;vkey=[yaw,pitch,W,H,cam.fit];
  const a=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),p=Math.sin(pitch),fwd=[s*e,p,a*e],right=[a,0,-s],up=[-p*s,e,-p*a];
- // back away only as far as the corners ask for, and ease into it, so small turns do not make the box shrink
- const hx=W/2-M,hy=H/2-M,X=Math.min(W/2-2,hx*1.05),Y=Math.min(H/2-2,hy*1.05),D0=EYE+CZ,slack=EYE*(1-Math.max(hx/X,hy/Y)),T=slack/5,E=slack*.4,need=[];
- for(const i of[-hx,hx])for(const j of[-hy,hy])for(const k of[-CZ,CZ]){const z=i*fwd[0]+j*fwd[1]+k*fwd[2];need.push(Math.abs(i*right[0]+k*right[2])*EYE/X-z-D0,Math.abs(i*up[0]+j*up[1]+k*up[2])*EYE/Y-z-D0)}
- const top=Math.max(...need),n=top+T*Math.log(need.reduce((q,v)=>q+Math.exp((v-top)/T),0)),D=D0+cam.fit*(n<=-E?0:n>=E?n:(n+E)**2/(4*E)); // fit 0: never back away
- 
- return vw={eye:[W/2-fwd[0]*D,H/2-fwd[1]*D,CZ-fwd[2]*D],right,up,fwd,focal:EYE,w:W,h:H}}
+ // turning, the eye steps back while the lens zooms in, so the view flattens instead of leering; q goes 0 (today's lens) to 1
+ const hx=W/2-M,hy=H/2-M,X=Math.min(W/2-2,hx*1.05),Y=Math.min(H/2-2,hy*1.05),t=s*s+p*p,q=cam.fit*t/(t+.1),back=BACKOFF*Math.max(1,hx/360,hy/360),D=(EYE+CZ)*(1+back*q),want=EYE*(1+back*q)*(1+GROW*q),need=[];
+ // the zoom stops where a corner would leave the screen, and eases into that. n is how much too large, as a share
+ for(const i of[-hx,hx])for(const j of[-hy,hy])for(const k of[-CZ,CZ]){const z=D+i*fwd[0]+j*fwd[1]+k*fwd[2];need.push(Math.log(want*Math.abs(i*right[0]+k*right[2])/z/X+1e-9),Math.log(want*Math.abs(i*up[0]+j*up[1]+k*up[2])/z/Y+1e-9))}
+ const slack=-Math.log(Math.max(hx/X,hy/Y)),T=slack/5,E=slack*.4,top=Math.max(...need),n=top+T*Math.log(need.reduce((q,v)=>q+Math.exp((v-top)/T),0)),focal=want*Math.exp(n<=-E?0:n>=E?-n:-((n+E)**2)/(4*E));
+ return vw={eye:[W/2-fwd[0]*D,H/2-fwd[1]*D,CZ-fwd[2]*D],right,up,fwd,focal,w:W,h:H}}
 const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // box to screen, and screen to a ray into the box
 function project(p){const v=view(),d=[p[0]-v.eye[0],p[1]-v.eye[1],p[2]-v.eye[2]],s=v.focal/Math.max(1,dot3(d,v.fwd));return{x:W/2+dot3(d,v.right)*s,y:H/2+dot3(d,v.up)*s,s}}
