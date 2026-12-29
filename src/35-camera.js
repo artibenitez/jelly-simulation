@@ -8,7 +8,7 @@ function view(){const{yaw,pitch}=cam;if(vw&&vkey[0]===yaw&&vkey[1]===pitch&&vkey
  const hx=W/2-M,hy=H/2-M,X=Math.min(W/2-2,hx*1.05),Y=Math.min(H/2-2,hy*1.05),D0=EYE+CZ,slack=EYE*(1-Math.max(hx/X,hy/Y)),T=slack/5,E=slack*.4,need=[];
  for(const i of[-hx,hx])for(const j of[-hy,hy])for(const k of[-CZ,CZ]){const z=i*fwd[0]+j*fwd[1]+k*fwd[2];need.push(Math.abs(i*right[0]+k*right[2])*EYE/X-z-D0,Math.abs(i*up[0]+j*up[1]+k*up[2])*EYE/Y-z-D0)}
  const top=Math.max(...need),n=top+T*Math.log(need.reduce((q,v)=>q+Math.exp((v-top)/T),0)),D=D0+(n<=-E?0:n>=E?n:(n+E)**2/(4*E));
- return vw={eye:[W/2-fwd[0]*D,H/2-fwd[1]*D,CZ-fwd[2]*D],right,up,fwd,focal:EYE}}
+ return vw={eye:[W/2-fwd[0]*D,H/2-fwd[1]*D,CZ-fwd[2]*D],right,up,fwd,focal:EYE,w:W,h:H}}
 const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // box to screen, and screen to a ray into the box
 function project(p){const v=view(),d=[p[0]-v.eye[0],p[1]-v.eye[1],p[2]-v.eye[2]],s=v.focal/Math.max(1,dot3(d,v.fwd));return{x:W/2+dot3(d,v.right)*s,y:H/2+dot3(d,v.up)*s,s}}
