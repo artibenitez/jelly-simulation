@@ -67,5 +67,5 @@ fn prof(s:f32)->f32{let r=1.-pow(1.-min(s/.36,1.),1.75);return pow(max(r,0.),.80
  return vec4f(I*vis,mix(.10,.75,1.-deep)*a,T*a,a);}`;
 // the list for this frame: far ones first; a torn one brings pale copies, two of them in the marble's colour, that part from it and come home
 function koiList(){let n=0;const L=typeof KOI==='undefined'?[]:KOI,put=(f,x,y,l,m)=>{if(n>=KOI_MAX)return;const o=n++*48,p=f.p,e=(i)=>Math.hypot(p[i*3]-W/2,p[i*3+1]-H/2,p[i*3+2]+EYE);for(let i=0;i<8;i++)koiBuf.set([p[i*3],p[i*3+1],p[i*3+2],0],o+i*4);const h=f.hit||[0,0,0];koiBuf.set([f.len,f.girth,f.kind,f.seed, f.fade,f.blur,e(7)>e(0)?1:0,0, h[0],h[1],h[2],0, x,y,l,m],o+32)};
- for(const f of[...L].filter(f=>f.fade>.01).sort((a,b)=>b.p[11]-a.p[11])){const u=clamp(f.blur,0,1);if(u>.02){const k=u*(calm?.5:1);if(thrift<1){put(f,-1,.25,.30*k,1);put(f,1,-.25,.30*k,0)}put(f,.45,.5,.24*k,1);put(f,-.4,-.5,.24*k,0)}put(f,0,0,1-.35*u,0)}
+ for(const f of[...L].filter(f=>f.fade>.01).sort((a,b)=>b.p[11]-a.p[11])){const u=clamp(f.blur,0,1);if(u>.02){const k=u*(calm?.5:1);if(thrift<1&&koiDetail>.7){put(f,-1,.25,.30*k,1);put(f,1,-.25,.30*k,0)}if(koiDetail>.3){put(f,.45,.5,.24*k,1);put(f,-.4,-.5,.24*k,0)}}put(f,0,0,1-.35*u,0)}
  return n}
