@@ -302,7 +302,7 @@ function refit(z,x,y){if(z===zoom&&x===offX&&y===offY)return;const X=v=>(v*z+x-o
 let lw=1,lh=1,dpr=1,cs=1,cell=1,hs=1.5,hw=1,hh=1,sscale=.84;const hc=document.createElement('canvas'),hx=hc.getContext('2d');
 let zoom=1,offX=0,offY=0; // screen points per point of the world, and where the picture starts
 function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;dpr=Math.min(devicePixelRatio||1,3);const was=[zoom,offX,offY],ow=W,oh=H,z=clamp(Math.sqrt(r.width*r.height)/546,1,1.6);
- cell=Math.max(1,Math.round(z*dpr));lw=Math.max(64,Math.floor(r.width*dpr/cell+.01));lh=Math.max(64,Math.floor(r.height*dpr/cell+.01));const sw=lw*cell/dpr,sh=lh*cell/dpr;zoom=Math.min(sw,sh)/SIDE;W=sw/zoom;H=sh/zoom;cs=cell/dpr/zoom;c.width=lw*cell;c.height=lh*cell; // whole dots, so that the grid stays even
+ cell=Math.max(1,Math.round(z*.75*dpr));lw=Math.max(64,Math.floor(r.width*dpr/cell+.01));lh=Math.max(64,Math.floor(r.height*dpr/cell+.01));const sw=lw*cell/dpr,sh=lh*cell/dpr;zoom=Math.min(sw,sh)/SIDE;W=sw/zoom;H=sh/zoom;cs=cell/dpr/zoom;c.width=lw*cell;c.height=lh*cell; // whole dots, so that the grid stays even
  offX=Math.round((r.width-sw)/2*dpr)/dpr;offY=Math.round((r.height-sh)/2*dpr)/dpr;const strip=Math.max(0,(window.innerHeight||0)-r.bottom);c.style.height=r.height+strip+'px';c.style.padding=`${offY}px ${r.width-sw-offX}px ${r.height-sh-offY+strip}px ${offX}px`; // a few points at most, and below them the strip of the controls: it draws nothing, but between the buttons a finger can turn the box from there
  refit(...was);hs=Math.max(1,Math.round(1.5*z*dpr))/dpr/zoom;hw=Math.ceil(W/hs);hh=Math.ceil(H/hs);hc.width=hw;hc.height=hh;
  if(!born){b.x=W*.5;b.y=H-M-R;for(const p of P){p.x=M+p.hx*(W-2*M);p.y=M+p.hy*(H-2*M)}born=true}
@@ -843,10 +843,11 @@ function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // 
  const room=chip<0?mid<best*1.12:chip<(rung>5?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>6?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
 // how long the chip needs for a frame, from handing it over to done
 function timeChip(){if(!gpu||!gpu.dev||gpu.busy>2)return;const t0=performance.now(),g=gpu;g.dev.queue.onSubmittedWorkDone().then(()=>{if(g===gpu){chipS+=performance.now()-t0;chipN++}},()=>{})}
+const PACE=1.3; // the clock of the whole world, against yours: marble, jelly, specks and the filling of the ring all run faster together, so weight and thickness keep their character
 let prev=0,hid=false,seenT=-1,tones=null;
 // a finger's speed is measured over at least one sixtieth of a second, so a fast screen feels the same finger as a slow one
 function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]);let T=0,x=0,y=0,i=q.length;while(i>0&&T<.0125){i--;T+=q[i][0];x+=q[i][1];y+=q[i][2]}q.splice(0,i);f.vx=x/T;f.vy=y/T}
-function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),dt=real*tempo(real);hoopFrame(real,dt);pace(now-prev);prev=now;t+=dt;settle();coast(real,turning.size>0);let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
+function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),dt=real*PACE*tempo(real);hoopFrame(real,dt);pace(now-prev);prev=now;t+=dt;settle();coast(real,turning.size>0);let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
  for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,real);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
  const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);jelly(dt);
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}{const w=tint===seenT?tones:(seenT=tint,tones=shades(tint)),k=1-Math.exp(-real*12);for(let i=0;i<3;i++){marA[i]+=(w[0][i]-marA[i])*k;marB[i]+=(w[1][i]-marB[i])*k}}
