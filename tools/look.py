@@ -1,8 +1,7 @@
-"""usage: look.py OUTDIR [gpu|gl|both] [WEBDIR] [yaw,pitch ...]  Rest, hard hit in a corner, then the box from each given angle. Prints page errors and a contact sheet all.png."""
+"""usage: look.py OUTDIR [gpu|gl|both] [WEBDIR] Rest, then a hard hit in a corner. Prints page errors and a contact sheet all.png."""
 import sys,pathlib,re
 from PIL import Image
 D=pathlib.Path(sys.argv[1]);D.mkdir(parents=True,exist_ok=True);which=sys.argv[2] if len(sys.argv)>2 else 'gpu';web=sys.argv[3] if len(sys.argv)>3 else str(pathlib.Path(__file__).resolve().parent.parent)
-cams=[tuple(map(float,a.split(','))) for a in sys.argv[4:]]
 src=(pathlib.Path(__file__).parent/'capture.py').read_text();head=src[:src.index("    g.wait_for_timeout(15000)")]
 for m in(['gpu','gl'] if which=='both' else [which]):
     sys.argv=['x',m,str(D),web]
@@ -10,15 +9,13 @@ for m in(['gpu','gl'] if which=='both' else [which]):
     N=[];
     def shot(n):
         grab(g,S+m+'-'+n+'.png');N.append(n)
-    g.wait_for_timeout(9000);g.evaluate("(window.__cam={yaw:0,pitch:0},0)");shot('rest');print(m,J())
+    g.wait_for_timeout(9000);shot('rest');print(m,J())
     g.focus('#c')
     for k in ['ArrowUp']*4+['ArrowRight']*3:g.keyboard.press(k)
     for i in range(60):
         g.wait_for_timeout(60)
         if len(g.evaluate('V'))>0:break
     shot('hit');g.wait_for_timeout(150);shot('hit2');print('hits',g.evaluate('V'),J())
-    for y,q in cams:
-        g.evaluate("([yaw,pitch])=>{window.__cam={yaw,pitch}}",[y,q]);g.wait_for_timeout(1500);shot(f'y{y}p{q}')
     print(m,'errors',er[:5])
     I=[Image.open(S+m+'-'+n+'.png') for n in N];w,h=I[0].size;o=Image.new('RGB',((w+10)*len(I),h),'#444')
     for i,a in enumerate(I):o.paste(a,(i*(w+10),0))

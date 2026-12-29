@@ -2,7 +2,7 @@
 import fs from 'fs';import vm from 'vm';
 export function load(root,{w=424,h=760,seed=7,calm=false,game=false}={}){
  let now=1000,raf=[],s=seed;const on={},doc={},win={},hits=[];
- const el=()=>({style:{},append(){},setAttribute(){},addEventListener(){},getContext:()=>ctx,setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:w,height:h,right:w,bottom:h})}),ctx=new Proxy({},{get:()=>()=>{},set:()=>true});
+ const el=()=>({style:{},append(){},setAttribute(){},remove(){},addEventListener(){},getContext:()=>ctx,setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:w,height:h,right:w,bottom:h})}),ctx=new Proxy({},{get:()=>()=>{},set:()=>true});
  const canvas={...el(),addEventListener:(k,f)=>(on[k]??=[]).push(f)},made=[];
  const M={};for(const k of Object.getOwnPropertyNames(Math))M[k]=Math[k];M.random=()=>{s=(s*16807)%2147483647;return s/2147483647};
  const g={console,Math:M,performance:{now:()=>now},requestAnimationFrame:f=>raf.push(f),matchMedia:()=>({matches:calm}),devicePixelRatio:2,location:{hash:''},navigator:{vibrate:n=>{hits.push([Math.round(now),n]);return true}},ResizeObserver:class{observe(){}},

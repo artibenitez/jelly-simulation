@@ -6,7 +6,7 @@ for m in('gpu','gl'):
     sys.argv=['x',m,'/tmp/check',web]
     exec(compile(head+'''
     g.wait_for_timeout(4000);g.focus('#c')
-    for a in ((0,0),(.5,.3),(-.95,-.6)):
-        g.evaluate("([yaw,pitch])=>{window.__cam={yaw,pitch}}",a);[g.keyboard.press(k) for k in ('ArrowUp','ArrowUp','ArrowLeft')];g.wait_for_timeout(1200)
+    for a in range(3):
+        [g.keyboard.press(k) for k in ('ArrowUp','ArrowUp','ArrowLeft')];g.wait_for_timeout(1200)
     q=J();print(m,q['engine'],round(q['x']),round(q['y']),'hits',len(g.evaluate('V')),'errors',er[:4])
 ''','check','exec'))
