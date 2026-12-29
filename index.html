@@ -211,9 +211,9 @@ function step(h,k){const V=view(),{eye:E,right:r,up:p,fwd:w}=V,dot=(a,x,y,z)=>a[
  const un=on(w)/V.focal;for(const f of fing.values()){f.u=(f.px+(f.tx-f.px)*k-W/2)*un;f.v=(f.py+(f.ty-f.py)*k-H/2)*un;f.x=b.x+r[0]*(f.u-on(r))+p[0]*(f.v-on(p));f.y=b.y+r[1]*(f.u-on(r))+p[1]*(f.v-on(p));f.z=b.z+r[2]*(f.u-on(r))+p[2]*(f.v-on(p))}
  const f=holder!==null?fing.get(holder):null;
  if(f){ // held: a moment's grace, so that a tap stays a tap; then towards the glass, and under the finger at once
-  b.hold+=h;const pull=clamp((b.hold-(f.far?.02:.14))*9,0,1),{at,ray,side}=under(f.px+(f.tx-f.px)*k,f.py+(f.ty-f.py)*k),d=[at[0]-b.x,at[1]-b.y,at[2]-b.z],deep=dot3(d,ray),K=pull*(1-Math.exp(-13*h)),S=pull*(1-Math.exp(-48*h)),m=d.map((x,i)=>ray[i]*deep*K+(x-ray[i]*deep)*S);
+  b.hold+=h/PACE;const pull=clamp((b.hold-(f.far?.02:.14))*9,0,1),{at,ray,side}=under(f.px+(f.tx-f.px)*k,f.py+(f.ty-f.py)*k),d=[at[0]-b.x,at[1]-b.y,at[2]-b.z],deep=dot3(d,ray),K=pull*(1-Math.exp(-13*h)),S=pull*(1-Math.exp(-48*h)),m=d.map((x,i)=>ray[i]*deep*K+(x-ray[i]*deep)*S);
   b.x+=m[0];b.y+=m[1];b.z+=m[2];const l=Math.hypot(...m)/h,z=l>5200?5200/l:1;[b.vx,b.vy,b.vz]=m.map(x=>x/h*z);const far=Math.hypot(...d);b.far=Math.max(b.far,far);if(far<2&&b.far>40){hit(KIND[side],Math.min(900,b.far*2.2),side===0?-1:side===1?1:0,side===2?-1:side===3?1:0);b.far=0}
-  if(b.hold>.2){const was=b.power;b.power=Math.min(1,(b.hold-.2)/CHARGE);const n=Math.floor(b.power*8);if(n>Math.floor(was*8)){charge(n);if(n===8&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}}if(!f.up)b.shot=b.power}
+  if(b.hold>.2){const was=b.power;b.power=Math.min(1,(b.hold-.2)*PACE/CHARGE);const n=Math.floor(b.power*8);if(n>Math.floor(was*8)){charge(n);if(n===8&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}}if(!f.up)b.shot=b.power}
  else{b.hold=b.power=b.far=0;const G=down(p),v=[b.vx,b.vy,b.vz],u=[0,0,0];
   for(const g of fing.values()){const sp=Math.hypot(g.vx,g.vy),reach=R*3.2,d=Math.hypot(on(r)-g.u,on(p)-g.v);if(sp>20&&d<reach){const q=(1-d/reach)**2*Math.min(1,900/sp);for(let i=0;i<3;i++)u[i]+=(r[i]*g.vx+p[i]*g.vy)*q}} // the jelly around it, stirred
   const rel=v.map((x,i)=>x-u[i]),keep=Math.exp(-(HEFT.thick+HEFT.form*Math.hypot(...rel))*h);[b.vx,b.vy,b.vz]=rel.map((x,i)=>u[i]+x*keep+HEFT.pull*G[i]*h);const sp=Math.hypot(b.vx,b.vy,b.vz);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp;b.vz*=5200/sp}
@@ -843,12 +843,12 @@ function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // 
  const room=chip<0?mid<best*1.12:chip<(rung>5?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>6?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
 // how long the chip needs for a frame, from handing it over to done
 function timeChip(){if(!gpu||!gpu.dev||gpu.busy>2)return;const t0=performance.now(),g=gpu;g.dev.queue.onSubmittedWorkDone().then(()=>{if(g===gpu){chipS+=performance.now()-t0;chipN++}},()=>{})}
-const PACE=1.3; // the clock of the whole world, against yours: marble, jelly, specks and the filling of the ring all run faster together, so weight and thickness keep their character
+const PACE=1.3; // the clock of the whole world, against yours: marble, jelly, specks and the filling of the ring all run faster together, so weight and thickness keep their character. A finger's speed is told to it in its own time; what a hand has to judge, a tap or a hold, stays in yours
 let prev=0,hid=false,seenT=-1,tones=null;
 // a finger's speed is measured over at least one sixtieth of a second, so a fast screen feels the same finger as a slow one
 function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]);let T=0,x=0,y=0,i=q.length;while(i>0&&T<.0125){i--;T+=q[i][0];x+=q[i][1];y+=q[i][2]}q.splice(0,i);f.vx=x/T;f.vy=y/T}
 function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),dt=real*PACE*tempo(real);hoopFrame(real,dt);pace(now-prev);prev=now;t+=dt;settle();coast(real,turning.size>0);let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
- for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,real);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
+ for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,real*PACE);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
  const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);jelly(dt);
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}{const w=tint===seenT?tones:(seenT=tint,tones=shades(tint)),k=1-Math.exp(-real*12);for(let i=0;i<3;i++){marA[i]+=(w[0][i]-marA[i])*k;marB[i]+=(w[1][i]-marB[i])*k}}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-real*4));

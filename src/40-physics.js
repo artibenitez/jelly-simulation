@@ -31,9 +31,9 @@ function step(h,k){const V=view(),{eye:E,right:r,up:p,fwd:w}=V,dot=(a,x,y,z)=>a[
  const un=on(w)/V.focal;for(const f of fing.values()){f.u=(f.px+(f.tx-f.px)*k-W/2)*un;f.v=(f.py+(f.ty-f.py)*k-H/2)*un;f.x=b.x+r[0]*(f.u-on(r))+p[0]*(f.v-on(p));f.y=b.y+r[1]*(f.u-on(r))+p[1]*(f.v-on(p));f.z=b.z+r[2]*(f.u-on(r))+p[2]*(f.v-on(p))}
  const f=holder!==null?fing.get(holder):null;
  if(f){ // held: a moment's grace, so that a tap stays a tap; then towards the glass, and under the finger at once
-  b.hold+=h;const pull=clamp((b.hold-(f.far?.02:.14))*9,0,1),{at,ray,side}=under(f.px+(f.tx-f.px)*k,f.py+(f.ty-f.py)*k),d=[at[0]-b.x,at[1]-b.y,at[2]-b.z],deep=dot3(d,ray),K=pull*(1-Math.exp(-13*h)),S=pull*(1-Math.exp(-48*h)),m=d.map((x,i)=>ray[i]*deep*K+(x-ray[i]*deep)*S);
+  b.hold+=h/PACE;const pull=clamp((b.hold-(f.far?.02:.14))*9,0,1),{at,ray,side}=under(f.px+(f.tx-f.px)*k,f.py+(f.ty-f.py)*k),d=[at[0]-b.x,at[1]-b.y,at[2]-b.z],deep=dot3(d,ray),K=pull*(1-Math.exp(-13*h)),S=pull*(1-Math.exp(-48*h)),m=d.map((x,i)=>ray[i]*deep*K+(x-ray[i]*deep)*S);
   b.x+=m[0];b.y+=m[1];b.z+=m[2];const l=Math.hypot(...m)/h,z=l>5200?5200/l:1;[b.vx,b.vy,b.vz]=m.map(x=>x/h*z);const far=Math.hypot(...d);b.far=Math.max(b.far,far);if(far<2&&b.far>40){hit(KIND[side],Math.min(900,b.far*2.2),side===0?-1:side===1?1:0,side===2?-1:side===3?1:0);b.far=0}
-  if(b.hold>.2){const was=b.power;b.power=Math.min(1,(b.hold-.2)/CHARGE);const n=Math.floor(b.power*8);if(n>Math.floor(was*8)){charge(n);if(n===8&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}}if(!f.up)b.shot=b.power}
+  if(b.hold>.2){const was=b.power;b.power=Math.min(1,(b.hold-.2)*PACE/CHARGE);const n=Math.floor(b.power*8);if(n>Math.floor(was*8)){charge(n);if(n===8&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}}if(!f.up)b.shot=b.power}
  else{b.hold=b.power=b.far=0;const G=down(p),v=[b.vx,b.vy,b.vz],u=[0,0,0];
   for(const g of fing.values()){const sp=Math.hypot(g.vx,g.vy),reach=R*3.2,d=Math.hypot(on(r)-g.u,on(p)-g.v);if(sp>20&&d<reach){const q=(1-d/reach)**2*Math.min(1,900/sp);for(let i=0;i<3;i++)u[i]+=(r[i]*g.vx+p[i]*g.vy)*q}} // the jelly around it, stirred
   const rel=v.map((x,i)=>x-u[i]),keep=Math.exp(-(HEFT.thick+HEFT.form*Math.hypot(...rel))*h);[b.vx,b.vy,b.vz]=rel.map((x,i)=>u[i]+x*keep+HEFT.pull*G[i]*h);const sp=Math.hypot(b.vx,b.vy,b.vz);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp;b.vz*=5200/sp}
