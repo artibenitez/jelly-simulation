@@ -1,7 +1,7 @@
 # Changelog
 
 ## Studio, not released (2026-12-29)
-- Turn the box: drag with two fingers, or drag outside the tank, right-drag, or Shift and the arrow keys. One finger stays the hand, from any angle.
+- Turn the box: drag with two fingers, or drag outside the tank, right-drag, or Shift and the arrow keys. One finger stays the hand, from any angle. Double tap with two fingers, or double click, to face the front again.
 - The jelly is a true 3D fluid with solid, rounded walls. It stretches and slowly comes back.
 - The wake closes behind the marble in two bright lines, in three dimensions.
 - No more sharp lines at the borders. Drifting specks have real depth.
