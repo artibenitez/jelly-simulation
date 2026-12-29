@@ -1,6 +1,6 @@
 # Jelly simulation
 
-A glass marble in a tank of glowing jelly. Hold it to lift it out, throw it, push it around. Two fingers turn the box; the bead in the corner changes the colour. Sound on.
+A glass marble in a tank of glowing jelly. Hold it to lift it out, throw it, push it around. Two fingers turn the box; the jewel in the corner changes the colour. The switch in the lower left adds hoops: flick harder to throw deeper, two points each. Sound on.
 
 Play: https://artibenitez.github.io/jelly-simulation/
 
