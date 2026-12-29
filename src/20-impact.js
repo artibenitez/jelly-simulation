@@ -2,7 +2,7 @@
 const force=v=>clamp((v-45)/2600,0,1)**.62;
 const rip=[0,1,2,3].map(()=>({x:0,y:0,a:9,f:0}));let ripN=0;
 function hit(kind,speed,nx,ny){if(speed<45)return;const now=performance.now();if(now-(last[kind]||0)<45)return;last[kind]=now;
- const f=force(speed),z=kind[0]==='z',w=kind[0]==='w'||z,m=seen(),px=m.x+nx*m.r,py=m.y+ny*m.r;if(!z)b.a=Math.atan2(ny,nx);b.sv-=f*(calm?2:8);
+ const f=force(speed),z=kind[0]==='z',w=kind[0]==='w'||z,m=lie(),px=m.x+nx*m.r,py=m.y+ny*m.r;if(!z)b.a=Math.atan2(ny,nx);b.sv-=f*(calm?2:8);
  if(w&&!z){const i='lrtb'.indexOf(kind[1]),W1=wall[i],along=i<2?(py-M)/(H-2*M):(px-M)/(W-2*M),L=i<2?H:W;
   for(let n=1;n<N-1;n++){const d=Math.abs(n/(N-1)-along)*L;if(d<R*2.4)W1.w[n]+=f*(calm?90:560)*Math.cos(d/(R*2.4)*1.5708)**2}}
  if(gpu)gpu.hits.push({x:px,y:py,f,nx,ny,n:Math.round(f*(w?46:18)),w});
