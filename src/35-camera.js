@@ -1,13 +1,14 @@
 
 // ---------- camera: orbits the middle of the box. Unturned it is the plain old projection: the eye EYE in front of the glass
-const cam={yaw:0,pitch:0,vy:0,vp:0,to:null},YAW=.95,PITCH=.6,CZ=BACK/2;
+const cam={yaw:0,pitch:0,vy:0,vp:0,to:null,fit:1},YAW=.95,PITCH=.6,CZ=BACK/2;
 let vw=null,vkey=[];
-function view(){const{yaw,pitch}=cam;if(vw&&vkey[0]===yaw&&vkey[1]===pitch&&vkey[2]===W&&vkey[3]===H)return vw;vkey=[yaw,pitch,W,H];
+function view(){const{yaw,pitch}=cam;if(vw&&vkey[0]===yaw&&vkey[1]===pitch&&vkey[2]===W&&vkey[3]===H&&vkey[4]===cam.fit)return vw;vkey=[yaw,pitch,W,H,cam.fit];
  const a=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),p=Math.sin(pitch),fwd=[s*e,p,a*e],right=[a,0,-s],up=[-p*s,e,-p*a];
  // back away only as far as the corners ask for, and ease into it, so small turns do not make the box shrink
  const hx=W/2-M,hy=H/2-M,X=Math.min(W/2-2,hx*1.05),Y=Math.min(H/2-2,hy*1.05),D0=EYE+CZ,slack=EYE*(1-Math.max(hx/X,hy/Y)),T=slack/5,E=slack*.4,need=[];
  for(const i of[-hx,hx])for(const j of[-hy,hy])for(const k of[-CZ,CZ]){const z=i*fwd[0]+j*fwd[1]+k*fwd[2];need.push(Math.abs(i*right[0]+k*right[2])*EYE/X-z-D0,Math.abs(i*up[0]+j*up[1]+k*up[2])*EYE/Y-z-D0)}
- const top=Math.max(...need),n=top+T*Math.log(need.reduce((q,v)=>q+Math.exp((v-top)/T),0)),D=D0+(n<=-E?0:n>=E?n:(n+E)**2/(4*E));
+ const top=Math.max(...need),n=top+T*Math.log(need.reduce((q,v)=>q+Math.exp((v-top)/T),0)),D=D0+cam.fit*(n<=-E?0:n>=E?n:(n+E)**2/(4*E)); // fit 0: never back away
+ 
  return vw={eye:[W/2-fwd[0]*D,H/2-fwd[1]*D,CZ-fwd[2]*D],right,up,fwd,focal:EYE,w:W,h:H}}
 const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // box to screen, and screen to a ray into the box

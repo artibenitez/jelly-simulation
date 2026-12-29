@@ -2,7 +2,7 @@
 // letting go is a throw: finger speed and then some, in the plane that faces you; let go standing still and it slams straight down into the jelly
 function push3(u,v){const{right:r,up:p}=view();b.vx+=r[0]*u+p[0]*v;b.vy+=r[1]*u+p[1]*v;b.vz+=r[2]*u+p[2]*v;return Math.abs(r[2]*u+p[2]*v)}
 function letGo([x,y]){const s=Math.hypot(x,y),g=s>60?Math.min(5000,s*1.7+350)/s:0,z=Math.max(b.vz,0)+420+Math.min(900,s*.4);b.vx=b.vy=b.vz=0;push3(x*g,y*g);
- b.fz=Math.abs(b.vz);b.vz+=z;if(b.z<R&&b.vz<0){if(b.z>0){hit('zg',-b.vz,0,0);b.vz*=-.8}else{b.vz=z;b.fz=0}} // it meets the front glass; from outside, a throw cannot carry it off towards you
+ b.fz=Math.abs(b.vz);b.vz+=z;if(b.z<R&&b.vz<0){if(b.z>0){hit('zg',softly(-b.vz),0,0);b.vz*=-.8}else{b.vz=z;b.fz=0}} // it meets the front glass; from outside, a throw cannot carry it off towards you
  if(!g){const a=Math.random()*6.28;b.vx=Math.cos(a)*260;b.vy=-380}}
 Object.assign(b,{fz:0,in:true,out:false}); // fz: speed towards or away from the front that a throw gave it; in: wholly behind the front glass
 // while the box turns, a held marble rides along so that it stays under its finger
@@ -10,7 +10,8 @@ let rode=null;
 function carry(){const V=view(),O=rode;rode=V;if(!O||O===V||holder===null||O.w!==W||O.h!==H)return;const mid=[W/2,H/2,CZ],d=[b.x,b.y,b.z].map((x,i)=>x-O.eye[i]),a=dot3(d,O.fwd),k=a+dot3(mid.map((x,i)=>x-V.eye[i]),V.fwd)-dot3(mid.map((x,i)=>x-O.eye[i]),O.fwd),u=dot3(d,O.right)/a*k,v=dot3(d,O.up)/a*k;[b.x,b.y,b.z]=V.eye.map((x,i)=>x+V.fwd[i]*k+V.right[i]*u+V.up[i]*v)}
 // one face of the box. A fresh hit rings and bounces; a held marble pressed against it is silent and still, so nothing buzzes when pinned
 let touch=0,touching=0;
-function face(i,kind,v,e,nx,ny){const bit=1<<i,was=holder!==null&&touch&bit;touching|=bit;if(was)return 0;hit(kind,v,nx,ny);return v*e}
+function face(i,kind,v,e,nx,ny){const bit=1<<i,was=holder!==null&&touch&bit;touching|=bit;if(was)return 0;hit(kind,kind==='zg'?softly(v):v,nx,ny);return v*e}
+function softly(v){return 45+(v-45)*.327} // the front glass answers with half the force of a wall
 function step(h,k){// fingers touch the glass; they act on the plane through the marble that faces the viewer. fu,fv: finger on that plane; bu(),bv(): marble
  const V=view(),{eye:E,right:r,up:p,fwd:w}=V,on=(a,x,y,z)=>a[0]*x+a[1]*y+a[2]*z,bu=()=>on(r,b.x-E[0],b.y-E[1],b.z-E[2]),bv=()=>on(p,b.x-E[0],b.y-E[1],b.z-E[2]);
  const far=on(w,b.x-E[0],b.y-E[1],b.z-E[2]),un=far/V.focal;for(const f of fing.values()){const u=f.u=(f.px+(f.tx-f.px)*k-W/2)*un,v=f.v=(f.py+(f.ty-f.py)*k-H/2)*un;f.x=E[0]+w[0]*far+r[0]*u+p[0]*v;f.y=E[1]+w[1]*far+r[1]*u+p[1]*v;f.z=E[2]+w[2]*far+r[2]*u+p[2]*v}
@@ -29,7 +30,7 @@ function step(h,k){// fingers touch the glass; they act on the plane through the
  if(!held)for(const f of fing.values()){const d=Math.hypot(bu()-f.u,bv()-f.v),g=(R+F)*2.3;if(d<g&&d>R*.5){const k=(1-d/g)*(1-d/g),sp=Math.hypot(f.vx,f.vy);if(sp>20){const m=Math.min(1,k*26*h);b.fz+=push3((f.vx-on(r,b.vx,b.vy,b.vz))*m,(f.vy-on(p,b.vx,b.vy,b.vz))*m)}}}
 
  const sp=Math.hypot(b.vx,b.vy,b.fz),dr=Math.exp(-(b.z<0?.12:.16+34/(sp+70)+sp*.00005)*h);b.vx*=dr;b.vy*=dr;b.fz=Math.min(5200,b.fz*dr);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp}b.x+=b.vx*h;b.y+=b.vy*h;
- for(const[id,f]of fing){if(id===holder)continue;let du=bu()-f.u,dv=bv()-f.v,d=Math.hypot(du,dv);const old=f.on;f.on=d<R+F;if(f.on){if(d<.01){du=0;dv=-1;d=1}const nu=du/d,nv=dv/d,rv=(on(r,b.vx,b.vy,b.vz)-f.vx)*nu+(on(p,b.vx,b.vy,b.vz)-f.vy)*nv,m=R+F-(d===1&&dv===-1?0:d);
+ for(const[id,f]of fing){if(id===holder||f.fresh)continue;let du=bu()-f.u,dv=bv()-f.v,d=Math.hypot(du,dv);const old=f.on;f.on=d<R+F;if(f.on){if(d<.01){du=0;dv=-1;d=1}const nu=du/d,nv=dv/d,rv=(on(r,b.vx,b.vy,b.vz)-f.vx)*nu+(on(p,b.vx,b.vy,b.vz)-f.vy)*nv,m=R+F-(d===1&&dv===-1?0:d);
   b.x+=(r[0]*nu+p[0]*nv)*m;b.y+=(r[1]*nu+p[1]*nv)*m;b.z+=(r[2]*nu+p[2]*nv)*m;if(rv<0){b.fz+=push3(-1.72*rv*nu,-1.72*rv*nv);if(!old)hit('stick',-rv,-r[0]*nu-p[0]*nv,-r[1]*nu-p[1]*nv)}}}
  b.z=clamp(b.z,held?OUT*1.6:b.in?R:-1e3,BACK-R);
  // in front of the glass there are no walls on the side you look from, so it can hang under the finger; falling back, this narrows to the opening
