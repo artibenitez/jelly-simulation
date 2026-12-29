@@ -7,7 +7,7 @@ let hintOn=1;
 let blank=false;
 function overlay(){const quiet=hintOn<=.02&&scoreOn<=.02;if(quiet&&blank&&gpu)return;blank=quiet;hx.globalCompositeOperation='source-over';hx.fillStyle='#000';hx.fillRect(0,0,hw,hh);hx.globalCompositeOperation='lighter';
  const m=seen(),bx=m.x/hs,by=m.y/hs,r=m.r/hs,sp=Math.hypot(b.vx,b.vy);
- if(hintOn>.02&&scoreOn<=.02){const z=Math.max(2,Math.floor(Math.min(hw,hh*.55)/34));ink('b',hintOn);['HOLD','PULL','PUSH'].forEach((s,i)=>type(s,(hw-wide(s,z))/2,hh*.30+i*z*7.5,z))}
+ if(hintOn>.02&&scoreOn<=.02){const z=Math.max(2,Math.floor(Math.min(hw,hh*.55)/34));ink('b',hintOn);['HOLD','AIM','THROW'].forEach((s,i)=>type(s,(hw-wide(s,z))/2,hh*.30+i*z*7.5,z))}
  // the points, for the hologram to read; the picture hangs them in the jelly
  if(scoreOn>.02){const s=board(),z=HOLO.z=Math.max(2,Math.floor(Math.min((hw-4)/(s.length*4),hh/7)));ink('b',1);type(s,Math.round((hw-wide(s,z))/2),Math.round(hh/2-z*2.5),z)}
 }

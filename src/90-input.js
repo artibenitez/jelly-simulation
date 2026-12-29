@@ -33,7 +33,7 @@ const end=e=>{const id=e.pointerId;const f=fing.get(id);
 // a touch taken away by the phone is not a throw: whatever it held is simply let go
 c.addEventListener('pointercancel',e=>drop(e.pointerId));c.addEventListener('lostpointercapture',e=>{const f=fing.get(e.pointerId);if(!f||!f.up)drop(e.pointerId)});
 addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('gesturestart',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-const nudge=(x,y)=>{b.fz+=push3(x*620,y*620)},spin=(x,y)=>{if(!gpu)return;const k=calm?14:3.4;cam.to=null;cam.vy=clamp(cam.vy+x*.17*k*upright(),-3,3);cam.vp=clamp(cam.vp+y*.17*k,-3,3)};
+const nudge=(x,y)=>{push3(x*620,y*620)},spin=(x,y)=>{if(!gpu)return;const k=calm?14:3.4;cam.to=null;cam.vy=clamp(cam.vy+x*.17*k*upright(),-3,3);cam.vp=clamp(cam.vp+y*.17*k,-3,3)};
 c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();wake();hide();(e.shiftKey?spin:nudge)(...k)}});
 // two quick taps with two fingers, or a double click with a mouse or trackpad: the box swings back to face you
 {const downs=new Map();let tap=null,last=-1e9;
@@ -50,13 +50,13 @@ c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],Arro
  const on=new Set();c.addEventListener('pointerdown',e=>{on.add(e.pointerId);if(on.size===4)show()});for(const k of['pointerup','pointercancel'])c.addEventListener(k,e=>on.delete(e.pointerId));addEventListener('keydown',e=>{if(e.key==='f'&&!e.metaKey&&!e.ctrlKey)show()})}
 document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)clear()});
 // for VoiceOver: buttons that are read out but never seen, and never in the way of a finger or the Tab key
-c.setAttribute('aria-label','A glass marble floating in a box of jelly. Hold it to pick it up, let go to drop it, flick to throw it, tap it to bounce it, or use the arrow keys. Turn the box with two fingers, or with Shift and the arrow keys. Double tap with two fingers, or double click, to face the front.');
+c.setAttribute('aria-label','A glass marble floating in a box of jelly. Hold it to pull it to the glass and gather strength, aim, and let go to throw. Tap it to bounce it, or use the arrow keys. Turn the box with two fingers, or with Shift and the arrow keys. Double tap with two fingers, or double click, to face the front.');
 {const g=document.createElement('div');g.setAttribute('role','group');g.setAttribute('aria-label','Marble and box');g.style.cssText='position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none';
  for(const[n,f]of[['Toss the marble',()=>nudge(Math.random()<.5?-1.2:1.2,-2.2)],['Push the marble left',()=>nudge(-1.5,0)],['Push the marble right',()=>nudge(1.5,0)],['Turn the box left',()=>spin(-2,0)],['Turn the box right',()=>spin(2,0)],['Tip the box up',()=>spin(0,-2)],['Tip the box down',()=>spin(0,2)],['Face the front',home]]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();hide();f()});g.append(a)}$('stage').append(g)}
 c.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});c.addEventListener('webglcontextrestored',()=>{init();ok=true});
 (async()=>{let g=null;if(!/webgl/.test(location.hash))try{g=await startGPU()}catch(e){console.info('WebGPU not used:',e.message)}
  if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl';$('mode').hidden=true}tally();
  new ResizeObserver(size).observe($('stage'));size();requestAnimationFrame(n=>{prev=n;requestAnimationFrame(frame)})})();
-window.__jelly=()=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,W,H,R,M,holder,pal,z:b.z,lift:b.lift,lw,lh,cell,...stats,ac:ac&&ac.state,vz:b.vz,cam,view:view(),seen:seen(),fingers:fing.size,turning:turning.size});
+window.__jelly=()=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,W,H,R,M,holder,pal,z:b.z,power:b.power,lw,lh,cell,...stats,ac:ac&&ac.state,vz:b.vz,cam,view:view(),seen:seen(),fingers:fing.size,turning:turning.size});
 // for the tools: window.__cam={yaw,pitch} sets the view
 Object.defineProperty(window,'__cam',{configurable:true,get:()=>cam,set:v=>{Object.assign(cam,{vy:0,vp:0,to:null},v)}});

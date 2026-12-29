@@ -33,3 +33,6 @@ function crackle(){const v=voice();if(!v)return;v.air(4200,900,.16,.09);for(let 
 // the switch and the dial are things: a click, and the small tick of a detent
 function click(on){const v=voice();if(!v)return;v.tone(on?310:240,on?210:150,.035,.16);v.air(2600,1800,.02,.12);v.tone(on?2900:2300,on?2850:2250,.018,.05,.012)}
 function detent(){const v=voice();if(!v)return;v.air(3400,2600,.010,.05);v.tone(1700,1500,.012,.018)}
+// the power ring fills in eight small steps, each a little higher, the last one rings; and the throw is a breath as strong as it is
+function charge(k){const v=voice();if(!v)return;const f=330*2**(k/8);if(k<8)v.tone(f,f*1.01,.06,.035+.006*k,0,.004);else{v.tone(990,985,.35,.09);v.tone(1980,1970,.22,.04)}}
+function whoosh(q){const v=voice();if(!v)return;v.air(420+q*500,160,.16+q*.2,.05+q*.16);v.tone(150+q*70,70,.12+q*.1,.08+q*.2)}

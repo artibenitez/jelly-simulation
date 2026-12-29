@@ -1,9 +1,11 @@
 # Changelog
 
-## Studio, not released: the hand (2026-12-29)
-- The box is closed. Hold: the finger is a magnet on the glass, and the marble comes to the inside of the glass right under it. Let go: it drops straight down. Tap: it bounces. Flick: it flies the way you flicked and into the box, the harder the deeper.
-- One gravity, the same everywhere in the box and with or without hoops. Nothing drifts, no random kicks. Touches match the marble's drawn surface.
-- Rings of light on the floor show where the marble and the hoop are. A hoop glows when a drop would go through.
+## Studio, not released: hold, aim, throw (2026-12-29)
+- The motion is rebuilt from six plain rules; they are written at the top of `src/40-physics.js` and tested by `tools/hands.mjs`.
+- Hold: the finger is a magnet on the glass, and a ring of light round the marble fills with power. Let go: it flies along your line of sight to what you point at, straight on the screen. A flick turns the throw. Tap: it bounces.
+- One thick jelly and one light weight, the same in every direction, everywhere in the box, with or without hoops. No random kicks. Slow hits do not bounce, as in real thick fluid.
+- Touches match the marble's drawn surface.
+- Hoops that face you are smaller, flat ones wider. Rings of light on the floor show where the marble and the hoop are.
 
 ## 1.2.0 (2026-12-29): hoops
 - The box is much deeper, the marble a little smaller, and the controls sit in a strip below the tank.

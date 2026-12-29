@@ -9,7 +9,6 @@ function hit(kind,speed,nx,ny,n3=0){if(speed<45)return;const now=performance.now
   for(let n=1;n<N-1;n++){const d=Math.abs(n/(N-1)-along)*L;if(d<R*2.4)W1.w[n]+=f*(calm?90:560)*Math.cos(d/(R*2.4)*1.5708)**2}}
  // the same hit in the room itself: where, and which way the marble struck. In through the glass pushes the jelly inward; out of it draws the jelly after
  let at3={wx:b.x+nx*R,wy:b.y+ny*R,wz:b.z,nz:0,rx:nx,ry:ny};if(kind==='zb'||kind==='zg')at3={...at3,wz:kind==='zb'?BACK:0,nz:kind==='zb'?1:-1};
- else if(z){const{a,s}=gate,n=[0,0,0],w3=[b.x,b.y,b.z];n[a]=kind==='zo'?s:-s;w3[a]=glass(a,s);at3={wx:w3[0],wy:w3[1],wz:w3[2],rx:n[0],ry:n[1],nz:n[2]}}
  else if(kind==='rim')at3={wx:b.x+nx*R,wy:b.y+ny*R,wz:b.z+n3*R,rx:nx,ry:ny,nz:n3};
  else if(kind==='stick'){const V=view(),n=[0,1,2].map(i=>V.right[i]*nx+V.up[i]*ny);at3={wx:b.x+n[0]*R,wy:b.y+n[1]*R,wz:b.z+n[2]*R,rx:n[0],ry:n[1],nz:n[2]}} // a finger's normal is the screen's; walls speak box
  if(gpu)gpu.hits.push({x:px,y:py,f,nx,ny,n:Math.round(f*(w?46:18)),w,...at3});

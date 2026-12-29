@@ -1,18 +1,16 @@
 // ---------- the hoop: a rigid glass ring on a short arm, on the back wall or one of the four sides. It stands exactly square to its wall. Clean through it, from either side, scores
-const RIM={ring:2.75,tube:.17,gap:.16,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips
+const RIM={ring:2.2,flat:3.1,tube:.17,gap:.16,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips
 let hoop=null,score=0,wait=.9,lastWall=-1,over=0,rimmed=-9,scoreOn=0,going=0,dim=1;
 const SCORE={age:9,clean:0,broke:true},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
-// in the game the marble has weight, and the harder it is flicked the farther in it flies
-const HEFT={pull:600,in0:60,in1:.55,up:.6,up0:160,fall:260};
+const HEFT={pull:150,thick:.60,form:.00022}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
 const WALLS=[[0,1],[0,-1],[1,1],[1,-1],[2,-1]]; // left, right, top, bottom, back: axis, and which way is in
-function spawn(w,tries=0){const Q=RIM.ring*R,T=RIM.tube*R,off=Q+T+RIM.gap*R,rnd=(a,b)=>b>a?a+Math.random()*(b-a):(a+b)/2;
- if(w===undefined)do w=lastWall<0?4:Math.floor(Math.random()*5);while(w===lastWall);const[a,s]=WALLS[w];
+function spawn(w,tries=0){if(w===undefined)do w=lastWall<0?4:Math.floor(Math.random()*5);while(w===lastWall);const[a,s]=WALLS[w];
+ // which way it opens. From ceiling and floor it faces you. From the back wall it lies flat like a basket; from the sides either. One that faces you is easier to point at, so it is smaller
+ const flat=a===2||a===0&&Math.random()<.5,axis=flat?[0,1,0]:[0,0,1],Q=(flat?RIM.flat:RIM.ring)*R,T=RIM.tube*R,off=Q+T+RIM.gap*R,rnd=(a,b)=>b>a?a+Math.random()*(b-a):(a+b)/2;
  // anywhere from near to far: the farther, the harder. Beside it the marble always has room to pass
  const lo=[M+Q+T+2.15*R,M+Q+T+R*.5,REST+R],hi=[W-M-Q-T-2.15*R,H-M-Q-T-R*.5,BACK-off-R*.3],c=[0,1,2].map(i=>rnd(lo[i],hi[i]));c[a]=glass(a,s)+s*off;
  if(a!==0&&lo[0]>hi[0]){const h=Q+T+RIM.gap*R;c[0]=Math.random()<.5?M+h:W-M-h} // a narrow box: close to one side, so that the marble can get past on the other
- // which way it opens. From ceiling and floor it faces you. From the back wall it lies flat like a basket, above or below your eye so that you see into it; from the sides either
- const up=(c[1]-H/2)/(H/2),see=Math.abs(c[1]-H/2)*c[2]/(EYE+c[2]),flat=a===2||a===0&&see>H*.07&&Math.random()<.5,axis=flat?[0,1,0]:[0,0,1];
- if(a===2){const y=H/2-M-3*R;c[1]=H/2+(Math.random()<.65?-1:1)*rnd(y*.6,y)}
+ if(flat){const y=H/2-M-3*R;c[1]=H/2+(Math.random()<.6?-1:1)*rnd(y*.55,y)} // above or below your eye, so that you see into it
  // never on top of the marble
  if(Math.hypot(b.x-c[0],b.y-c[1],b.z-c[2])<Q+2.2*R&&tries<20)return spawn(undefined,tries+1);lastWall=w;
  const from=[...c],to=[...c];from[a]=glass(a,s);to[a]-=s*Q; // the arm: straight out of the wall to the nearest point of the ring
