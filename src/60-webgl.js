@@ -77,15 +77,15 @@ void main(){vec2 p=vec2(v.x,1.-v.y)*S;float sd=sdb(p);
   vec2 bg=bk.z>.05?tank(vec3(wd+ex.xy*B.z/zs,min(bz+B.z*.6,ZB-6.)),bk,2.2):vec2(.04,.3);vec3 key=normalize(vec3(-.5,-.72,-.62));
   float lam=max(dot(n,key),0.),rm=pow(1.-cs,2.6);float E=bg.x*.55*(1.-rm)+.05+lam*lam*.42+exp(-r2*5.5)*.13+rm*(.18+.50*max(dot(normalize(q+.001),vec2(-.5,-.8)),0.))+smoothstep(.985,.996,dot(n,normalize(vec3(-.40,-.54,-.74))))*1.1;
   E=(E+fl*.10)*(1.-.45*bz/ZB);float A=smoothstep(1.,.95,sqrt(r2));I=mix(I,max(E,veil*bz/ZB*.9),A);U=mix(U,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);}
- gl_FragColor=vec4(clamp(I*.5,0.,1.),clamp(U,0.,1.),0.,1.);}`;
+ gl_FragColor=vec4(clamp(I*.5,0.,1.),clamp(U,0.,1.),mix(.85*exp(-max(length(p-B.xy)-B.z,0.)/(B.z*1.1)),1.,step(r2,.95)),1.);}`;
 const PV='attribute vec4 a;uniform vec2 S;uniform float dz;varying vec2 k;void main(){k=vec2(a.z,a.w);gl_Position=vec4(a.x/S.x*2.-1.,1.-a.y/S.y*2.,0.,1.);gl_PointSize=a.w>.5?dz*3.:dz;}';
 const PF='precision highp float;varying vec2 k;void main(){vec2 c=abs(gl_PointCoord-.5);if(k.y>.5&&min(c.x,c.y)>.17)discard;gl_FragColor=vec4(k.x*.5,0.,0.,1.);}';
 // ordered dither, colour ramp, overlay and phosphor afterglow
-const GRADE=HEAD+`uniform sampler2D X,P;uniform vec2 Z;uniform vec3 A,C;uniform float dk;
+const GRADE=HEAD+`uniform sampler2D X,P;uniform vec2 Z;uniform vec3 A,C,MA,MC;uniform float dk;
 float b2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}float b8(vec2 a){return (b2(.25*a)*.25+b2(.5*a))*.25+b2(a);}
 void main(){vec4 s=texture2D(X,v);float I=s.r*2.,L=5.;I=pow(I,1.12);float i=max(0.,floor(I*L+b8(v*Z)*.99)/L);i=mix(i,I,.16);
- vec3 h=mix(A,C,s.g*.8),o=i<.62?h*(i/.62):mix(h,vec3(1.),min((i-.62)/.5,1.));
-  vec3 old=texture2D(P,v).rgb;gl_FragColor=vec4(max(o,old*dk*mix(vec3(1.),A*1.1,.42)-.010),1.);}`;
+ vec3 h=mix(mix(A,C,s.g*.8),mix(MA,MC,s.g*.8),s.b),o=i<.62?h*(i/.62):mix(h,vec3(1.),min((i-.62)/.5,1.));
+  vec3 old=texture2D(P,v).rgb;gl_FragColor=vec4(max(o,old*dk*mix(vec3(1.),mix(A,MA,s.b)*1.1,.42)-.010),1.);}`;
 const BLUR=HEAD+'uniform sampler2D X;uniform vec2 d;void main(){vec4 o=vec4(0.);float s=0.;for(int i=-6;i<=6;i++){float f=float(i),w=exp(-f*f/14.);o+=texture2D(X,v+d*f)*w;s+=w;}gl_FragColor=o/s;}';
 const TUBE=HEAD+`uniform sampler2D X,Y,K,N;uniform vec3 A;uniform vec2 Z;uniform float gz,sd,t,ce;float hs(float n){return fract(sin(n*91.7+sd)*4371.3);}
 void main(){vec2 u=v;float bn=floor(u.y*30.),on=step(1.-gz*.5,hs(bn+floor(t*22.)));u.x+=on*(hs(bn+7.)-.5)*.30*gz;
@@ -115,7 +115,7 @@ function draw(dt){if(typeof cam==='object'){cam.yaw=cam.pitch=cam.vy=cam.vp=0;ca
  fg.fill(0);let i=0;for(const[id,f]of fing)if(id!==holder&&i<4)fg.set([f.tx,f.ty,F],i++*3);gl.uniform3fv(p.u('G[0]'),fg);im.fill(0);rip.forEach((o,j)=>{if(o.a<1.6)im.set([o.x,o.y,o.a,o.f],j*4)});gl.uniform4fv(p.u('J[0]'),im);gl.drawArrays(gl.TRIANGLES,0,3);
  let n=0;P.forEach((o,j)=>{if(o.l<=0||Math.hypot(o.x-lie().x,o.y-lie().y)<lie().r*1.02)return;const mote=j<NM,sp=Math.hypot(o.vx,o.vy),nr=Math.exp(-(Math.hypot(o.x-b.x,o.y-b.y)-R)*.012),br=mote?clamp(.05+(.16+nr*.5)*(.5+.5*Math.sin(t*(1+o.k*2)+o.k*60))**2+sp*.0045,0,1.2):Math.min(1.4,o.l*2.2);pbuf.set([o.x,o.y,br*clamp(-wallAt(o.x,o.y)/9,0,1),o.g&&br>.34?1:0],n++*4)});
  p=prog.p;gl.useProgram(p.p);gl.uniform2f(p.u('S'),W,H);gl.uniform1f(p.u('dz'),Math.max(1,Math.round(1.4*A.w/W)));gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,pts);gl.bufferData(gl.ARRAY_BUFFER,pbuf,gl.DYNAMIC_DRAW);const al=gl.getAttribLocation(p.p,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.POINTS,0,n);gl.disable(gl.BLEND);
- p=prog.g;full(p,G);tex(p,'X',A.x,0);tex(p,'P',Pv.x,2);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform3fv(p.u('A'),colA);gl.uniform3fv(p.u('C'),colB);gl.uniform1f(p.u('dk'),Math.exp(-dt*20));gl.drawArrays(gl.TRIANGLES,0,3);
+ p=prog.g;full(p,G);tex(p,'X',A.x,0);tex(p,'P',Pv.x,2);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform3fv(p.u('A'),colA);gl.uniform3fv(p.u('C'),colB);gl.uniform3fv(p.u('MA'),marA);gl.uniform3fv(p.u('MC'),marB);gl.uniform1f(p.u('dk'),Math.exp(-dt*20));gl.drawArrays(gl.TRIANGLES,0,3);
  p=prog.b;const bl=(o,s,dx,dy)=>{full(p,o);tex(p,'X',s.x,0);gl.uniform2f(p.u('d'),dx,dy);gl.drawArrays(gl.TRIANGLES,0,3)};bl(b1,G,.8/h2[0],0);bl(b2,b1,0,.8/h2[1]);bl(c1,b2,1.4/h6[0],0);bl(c2,c1,0,1.4/h6[1]);
  p=prog.t;full(p,null);tex(p,'X',G.x,0);tex(p,'Y',b2.x,1);tex(p,'K',c2.x,2);tex(p,'N',htex,3);gl.uniform3fv(p.u('A'),colA);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform1f(p.u('gz'),glitch);gl.uniform1f(p.u('ce'),cell);gl.uniform1f(p.u('sd'),seed);gl.uniform1f(p.u('t'),calm?0:t%60);gl.drawArrays(gl.TRIANGLES,0,3)}
 

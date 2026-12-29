@@ -1,6 +1,7 @@
 # Changelog
 
-## Studio, not released (2026-12-29)
+## 1.1.0 (2026-12-29)
+- Change the marble's colour: the bead in the corner opens a ring of ticks. The room stays blue; the marble, its glow and its wake take the colour. It is remembered.
 - Turn the box all the way round, in both directions: drag with two fingers, or drag outside the tank, right-drag, or Shift and the arrow keys. One finger stays the hand, from any angle. Double tap with two fingers, or double click, to face the front again. The hand lifts the marble out towards you through whichever side you look, and a box tipped far over drops it to the lowest side.
 - The jelly is a true 3D fluid with solid, rounded walls. It stretches and slowly comes back.
 - The wake closes behind the marble in two bright lines, in three dimensions.

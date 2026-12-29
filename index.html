@@ -17,8 +17,24 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #stage:has(canvas:focus-visible)::after{content:"";position:absolute;inset:3px;border:2px solid #fff;pointer-events:none}
 [hidden]{display:none!important}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center;font-size:16px}
+/* the marble's colour: a bead in the corner opens a ring of ticks, Paul's Light dial bent into a circle */
+#bead{position:absolute;right:max(4px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;z-index:3;-webkit-appearance:none;appearance:none}
+#bead::before{content:"";position:absolute;inset:15px;border-radius:50%;background:var(--m);opacity:.75;transition:opacity .2s,transform .2s;box-shadow:0 0 10px var(--m)}
+#bead:hover::before,#bead[aria-expanded=true]::before{opacity:1;transform:scale(1.25)}
+#dial{position:absolute;inset:0;z-index:2;touch-action:none;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s}
+#dial.on{opacity:1;visibility:visible;transition:opacity .22s}
+#ring{position:absolute;left:50%;top:42%;width:min(264px,78vw,70vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .22s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(#000a 50%,#0000 71%)}
+#dial.on #ring{transform:translate(-50%,-50%)}
+#ring svg{display:block;width:100%;height:100%;overflow:visible}
+#ring:focus-visible svg{outline:2px solid #fff;outline-offset:8px;border-radius:50%}
+#again{position:absolute;left:50%;top:50%;width:88px;height:88px;transform:translate(-50%,-50%);border:0;padding:0;border-radius:50%;background:none;cursor:pointer;touch-action:manipulation}
+#again::before{content:"";position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 7%,#fff0 12%),radial-gradient(circle at 40% 36%,var(--m),var(--n) 78%);box-shadow:0 0 26px var(--m)}
+button:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:50%}
+@media (prefers-reduced-motion:reduce){#bead::before,#dial,#ring{transition:none!important}}
 </style>
 <div id="stage"><canvas id="c" tabindex="0" role="application" aria-label="A glass marble floating in jelly. Drag it, push it with a finger, hold it to lift it out, or use the arrow keys."></canvas>
+<div id="dial"><div id="ring" role="slider" tabindex="-1" aria-label="Marble colour" aria-valuemin="0" aria-valuemax="359"></div></div>
+<button id="bead" type="button" aria-label="Marble colour" aria-expanded="false" aria-controls="dial"></button>
 <div id="fail" hidden>This browser can't draw 3D graphics, so the marble can't be shown here.</div></div>
 <script>{
 
@@ -31,6 +47,13 @@ let W=0,H=0,R=50,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:
 const wall=[0,1,2,3].map(()=>({d:new Float32Array(N),w:new Float32Array(N)}));
 const PAL=[[[.40,.52,1],[.17,.20,.80]]]; // ultramarine and lavender; one palette, no colour jumps
 let colA=[...PAL[0][0]],colB=[...PAL[0][1]];
+// the marble's own colour, as a place on the colour circle (OKLCH hue, degrees). BLUE is where it was born and gives exactly the colours of the room
+const BLUE=272;let tint=BLUE;try{const s=localStorage.getItem('marble-tint'),x=parseFloat(s);if(x>=0&&x<360)tint=x}catch(e){}
+function oklch(L,C,h){const a=Math.cos(h*Math.PI/180),b=Math.sin(h*Math.PI/180),rgb=c=>{const l=(L+.3963377774*a*c+.2158037573*b*c)**3,m=(L-.1055613458*a*c-.0638541728*b*c)**3,s=(L-.0894841775*a*c-1.291485548*b*c)**3;return[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s]};
+ let lo=0,hi=C;for(let i=0;i<14;i++){const c=(lo+hi)/2;if(rgb(c).every(x=>x>=0&&x<=1))lo=c;else hi=c}return rgb(lo).map(x=>{x=Math.min(1,Math.max(0,x));return x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055})}
+// light and dark of one hue; yellows are drawn lighter, or they would look like olives
+function shades(h){if(Math.abs(h-BLUE)<.5)return[[...PAL[0][0]],[...PAL[0][1]]];const y=Math.exp(-((((h-100+540)%360-180)/55)**2));return[oklch(.68+.18*y,.21,h),oklch(.44+.12*y,.20,h)]}
+let [marA,marB]=shades(tint);
 // motes drifting in the jelly, then sparks thrown off by hits
 const NM=300,NS=220,P=[];for(let i=0;i<NM+NS;i++)P.push({x:0,y:0,hx:Math.random(),hy:Math.random(),vx:0,vy:0,l:i<NM?1:0,k:Math.random(),g:Math.random()<.07});
 const pbuf=new Float32Array((NM+NS)*4);let ns=0;
@@ -280,15 +303,15 @@ void main(){vec2 p=vec2(v.x,1.-v.y)*S;float sd=sdb(p);
   vec2 bg=bk.z>.05?tank(vec3(wd+ex.xy*B.z/zs,min(bz+B.z*.6,ZB-6.)),bk,2.2):vec2(.04,.3);vec3 key=normalize(vec3(-.5,-.72,-.62));
   float lam=max(dot(n,key),0.),rm=pow(1.-cs,2.6);float E=bg.x*.55*(1.-rm)+.05+lam*lam*.42+exp(-r2*5.5)*.13+rm*(.18+.50*max(dot(normalize(q+.001),vec2(-.5,-.8)),0.))+smoothstep(.985,.996,dot(n,normalize(vec3(-.40,-.54,-.74))))*1.1;
   E=(E+fl*.10)*(1.-.45*bz/ZB);float A=smoothstep(1.,.95,sqrt(r2));I=mix(I,max(E,veil*bz/ZB*.9),A);U=mix(U,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);}
- gl_FragColor=vec4(clamp(I*.5,0.,1.),clamp(U,0.,1.),0.,1.);}`;
+ gl_FragColor=vec4(clamp(I*.5,0.,1.),clamp(U,0.,1.),mix(.85*exp(-max(length(p-B.xy)-B.z,0.)/(B.z*1.1)),1.,step(r2,.95)),1.);}`;
 const PV='attribute vec4 a;uniform vec2 S;uniform float dz;varying vec2 k;void main(){k=vec2(a.z,a.w);gl_Position=vec4(a.x/S.x*2.-1.,1.-a.y/S.y*2.,0.,1.);gl_PointSize=a.w>.5?dz*3.:dz;}';
 const PF='precision highp float;varying vec2 k;void main(){vec2 c=abs(gl_PointCoord-.5);if(k.y>.5&&min(c.x,c.y)>.17)discard;gl_FragColor=vec4(k.x*.5,0.,0.,1.);}';
 // ordered dither, colour ramp, overlay and phosphor afterglow
-const GRADE=HEAD+`uniform sampler2D X,P;uniform vec2 Z;uniform vec3 A,C;uniform float dk;
+const GRADE=HEAD+`uniform sampler2D X,P;uniform vec2 Z;uniform vec3 A,C,MA,MC;uniform float dk;
 float b2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}float b8(vec2 a){return (b2(.25*a)*.25+b2(.5*a))*.25+b2(a);}
 void main(){vec4 s=texture2D(X,v);float I=s.r*2.,L=5.;I=pow(I,1.12);float i=max(0.,floor(I*L+b8(v*Z)*.99)/L);i=mix(i,I,.16);
- vec3 h=mix(A,C,s.g*.8),o=i<.62?h*(i/.62):mix(h,vec3(1.),min((i-.62)/.5,1.));
-  vec3 old=texture2D(P,v).rgb;gl_FragColor=vec4(max(o,old*dk*mix(vec3(1.),A*1.1,.42)-.010),1.);}`;
+ vec3 h=mix(mix(A,C,s.g*.8),mix(MA,MC,s.g*.8),s.b),o=i<.62?h*(i/.62):mix(h,vec3(1.),min((i-.62)/.5,1.));
+  vec3 old=texture2D(P,v).rgb;gl_FragColor=vec4(max(o,old*dk*mix(vec3(1.),mix(A,MA,s.b)*1.1,.42)-.010),1.);}`;
 const BLUR=HEAD+'uniform sampler2D X;uniform vec2 d;void main(){vec4 o=vec4(0.);float s=0.;for(int i=-6;i<=6;i++){float f=float(i),w=exp(-f*f/14.);o+=texture2D(X,v+d*f)*w;s+=w;}gl_FragColor=o/s;}';
 const TUBE=HEAD+`uniform sampler2D X,Y,K,N;uniform vec3 A;uniform vec2 Z;uniform float gz,sd,t,ce;float hs(float n){return fract(sin(n*91.7+sd)*4371.3);}
 void main(){vec2 u=v;float bn=floor(u.y*30.),on=step(1.-gz*.5,hs(bn+floor(t*22.)));u.x+=on*(hs(bn+7.)-.5)*.30*gz;
@@ -318,7 +341,7 @@ function draw(dt){if(typeof cam==='object'){cam.yaw=cam.pitch=cam.vy=cam.vp=0;ca
  fg.fill(0);let i=0;for(const[id,f]of fing)if(id!==holder&&i<4)fg.set([f.tx,f.ty,F],i++*3);gl.uniform3fv(p.u('G[0]'),fg);im.fill(0);rip.forEach((o,j)=>{if(o.a<1.6)im.set([o.x,o.y,o.a,o.f],j*4)});gl.uniform4fv(p.u('J[0]'),im);gl.drawArrays(gl.TRIANGLES,0,3);
  let n=0;P.forEach((o,j)=>{if(o.l<=0||Math.hypot(o.x-lie().x,o.y-lie().y)<lie().r*1.02)return;const mote=j<NM,sp=Math.hypot(o.vx,o.vy),nr=Math.exp(-(Math.hypot(o.x-b.x,o.y-b.y)-R)*.012),br=mote?clamp(.05+(.16+nr*.5)*(.5+.5*Math.sin(t*(1+o.k*2)+o.k*60))**2+sp*.0045,0,1.2):Math.min(1.4,o.l*2.2);pbuf.set([o.x,o.y,br*clamp(-wallAt(o.x,o.y)/9,0,1),o.g&&br>.34?1:0],n++*4)});
  p=prog.p;gl.useProgram(p.p);gl.uniform2f(p.u('S'),W,H);gl.uniform1f(p.u('dz'),Math.max(1,Math.round(1.4*A.w/W)));gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,pts);gl.bufferData(gl.ARRAY_BUFFER,pbuf,gl.DYNAMIC_DRAW);const al=gl.getAttribLocation(p.p,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.POINTS,0,n);gl.disable(gl.BLEND);
- p=prog.g;full(p,G);tex(p,'X',A.x,0);tex(p,'P',Pv.x,2);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform3fv(p.u('A'),colA);gl.uniform3fv(p.u('C'),colB);gl.uniform1f(p.u('dk'),Math.exp(-dt*20));gl.drawArrays(gl.TRIANGLES,0,3);
+ p=prog.g;full(p,G);tex(p,'X',A.x,0);tex(p,'P',Pv.x,2);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform3fv(p.u('A'),colA);gl.uniform3fv(p.u('C'),colB);gl.uniform3fv(p.u('MA'),marA);gl.uniform3fv(p.u('MC'),marB);gl.uniform1f(p.u('dk'),Math.exp(-dt*20));gl.drawArrays(gl.TRIANGLES,0,3);
  p=prog.b;const bl=(o,s,dx,dy)=>{full(p,o);tex(p,'X',s.x,0);gl.uniform2f(p.u('d'),dx,dy);gl.drawArrays(gl.TRIANGLES,0,3)};bl(b1,G,.8/h2[0],0);bl(b2,b1,0,.8/h2[1]);bl(c1,b2,1.4/h6[0],0);bl(c2,c1,0,1.4/h6[1]);
  p=prog.t;full(p,null);tex(p,'X',G.x,0);tex(p,'Y',b2.x,1);tex(p,'K',c2.x,2);tex(p,'N',htex,3);gl.uniform3fv(p.u('A'),colA);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform1f(p.u('gz'),glitch);gl.uniform1f(p.u('ce'),cell);gl.uniform1f(p.u('sd'),seed);gl.uniform1f(p.u('t'),calm?0:t%60);gl.drawArrays(gl.TRIANGLES,0,3)}
 
@@ -445,7 +468,7 @@ fn cf(I:vec3i,a:i32)->f32{var s=0.;for(var n=0;n<4;n++){var o=vec3i(0);o[(a+1)%3
 // ---------- WebGPU: a real fluid, thousands of motes and the picture, all on the graphics chip
 // ink: specks that the moving marble gathers on its front and sheds at both sides, as two thin lines in the room. The rest of the 20000 are dust
 const INK=8000;
-const WG_HEAD=`struct U{S:vec2f,t:f32,dt:f32,B:vec3f,fl:f32,Q:vec2f,V:vec2f,O0:vec4f,O1:vec4f,O2:vec4f,A:vec3f,gz:f32,C:vec3f,sd:f32,Z:vec2f,ce:f32,dk:f32,held:f32,calm:f32,nh:f32,pad:f32,G:array<vec4f,4>,GV:array<vec4f,4>,J:array<vec4f,4>,H:array<vec4f,8>,D:array<vec4f,64>,eye:vec3f,focal:f32,right:vec3f,_a:f32,up:vec3f,_b:f32,fwd:vec3f,_c:f32,wb:vec4f,GS:array<vec4f,4>,JW:array<vec4f,4>};
+const WG_HEAD=`struct U{S:vec2f,t:f32,dt:f32,B:vec3f,fl:f32,Q:vec2f,V:vec2f,O0:vec4f,O1:vec4f,O2:vec4f,A:vec3f,gz:f32,C:vec3f,sd:f32,Z:vec2f,ce:f32,dk:f32,held:f32,calm:f32,nh:f32,pad:f32,G:array<vec4f,4>,GV:array<vec4f,4>,J:array<vec4f,4>,H:array<vec4f,8>,D:array<vec4f,64>,eye:vec3f,focal:f32,right:vec3f,_a:f32,up:vec3f,_b:f32,fwd:vec3f,_c:f32,wb:vec4f,GS:array<vec4f,4>,JW:array<vec4f,4>,MA:vec4f,MC:vec4f};
 @group(0) @binding(0) var<uniform> u:U;const M=${M}.;const ZB=${BACK}.;const CAM=${EYE}.;const INK=${INK}u;
 fn hs(p:vec2f)->f32{return fract(sin(dot(p,vec2f(41.3,289.1)))*43758.5);}
 fn ns(p:vec2f)->f32{let i=floor(p);var f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2f(1,0)),f.x),mix(hs(i+vec2f(0,1)),hs(i+vec2f(1,1)),f.x),f.y);}
@@ -551,22 +574,22 @@ fn jel(w:vec2f,z:f32)->vec3f{let S=u.S;let B=u.B;let gz=vec2f(8.4,6.);let row=fl
   let ve=fl.xy;let di=normalize(vec2f(1.,-.30)*150.+ve*select(-1.,1.,ve.x>=-150.));let qq=w-cc;let al=abs(dot(qq,di));let ac=abs(dot(qq,vec2f(-di.y,di.x)));let tk=mix(.45,2.45,m1);let lg=mix(1.,4.7,m1);
   let ms=smoothstep(lg+.4,lg-.4,al)*smoothstep(tk+.5,tk-.35,ac)*smoothstep(.05,.13,en);return vec3f(ms*(.15+.46*min(en,1.05)),ms,smoothstep(.70,.28,en));}
 // the strokes of the volume on a plane that faces the viewer. g = the point in that plane, in screen points at the marble's depth; X = the same point in the room; k = dist/focal; kn = which slice
-fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec3f{let gz=vec2f(8.4,6.);let gg=g+vec2f(3.1,2.3)*kn;let row=floor(gg.y/gz.y);let sh=abs(row%2.)*.5;let qq=gg-vec2f(floor(gg.x/gz.x+sh)+.5-sh,row+.5)*gz;
-  let c=X-(u.right*qq.x+u.up*qq.y)*k;let wall=-sdb(c.xy);let gl=min(c.z,ZB-c.z);if(wall<3.||gl<1.){return vec3f(0.);}
+fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec4f{let gz=vec2f(8.4,6.);let gg=g+vec2f(3.1,2.3)*kn;let row=floor(gg.y/gz.y);let sh=abs(row%2.)*.5;let qq=gg-vec2f(floor(gg.x/gz.x+sh)+.5-sh,row+.5)*gz;
+  let c=X-(u.right*qq.x+u.up*qq.y)*k;let wall=-sdb(c.xy);let gl=min(c.z,ZB-c.z);if(wall<3.||gl<1.){return vec4f(0.);}
   let fl=textureSampleLevel(J3,smp,cell(c),0.);let main=select(.30,1.,kn==0.);let rr=length(c-u.wb.xyz);let n0=c.xy+c.z*vec2f(.9,.6);
   let cur=smoothstep(.60,.88,nz(n0*vec2f(.0065,.0105)+vec2f(u.t*.13,sin(u.t*.11)*1.5))*.72+nz(n0*vec2f(.017,.029)-vec2f(u.t*.2,u.t*.06))*.36);
   var en=(fl.w*.92+cur*(.28+.30*exp(-rr*.005))*main+exp(-max(rr-u.wb.w,0.)*.042)*.32)*smoothstep(3.,40.,wall);
   for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){en+=j.w*exp(-j.z*2.2)*exp(-abs(length(c-u.JW[i].xyz)-j.z*620.)*.030)*.24*select(.35,1.,kn==0.)*mix(1.,.55,smoothstep(0.,.3,1.-u.fwd.z));}} // a hit starts at the wall itself, with its sound
-  en=.95*(1.-exp(-en*1.15))*smoothstep(3.,14.,wall)*smoothstep(1.,14.,gl);let m1=min(en,1.);if(en<.05){return vec3f(0.);}
+  en=.95*(1.-exp(-en*1.15))*smoothstep(3.,14.,wall)*smoothstep(1.,14.,gl);let m1=min(en,1.);if(en<.05){return vec4f(0.);}
   let ve=vec2f(dot(fl.xyz,u.right),dot(fl.xyz,u.up));let di=normalize(vec2f(1.,-.30)*150.+ve*select(-1.,1.,ve.x>=-150.));let al=abs(dot(qq,di));let ac=abs(dot(qq,vec2f(-di.y,di.x)));let tk=mix(.45,2.45,m1);let lg=mix(1.,4.7,m1);
-  let ms=smoothstep(lg+.4,lg-.4,al)*smoothstep(tk+.5,tk-.35,ac)*smoothstep(.05,.13,en);return vec3f(ms*(.15+.46*min(en,1.05)),ms,smoothstep(.70,.28,en));}
+  let ms=smoothstep(lg+.4,lg-.4,al)*smoothstep(tk+.5,tk-.35,ac)*smoothstep(.05,.13,en);return vec4f(ms*(.15+.46*min(en,1.05)),ms,smoothstep(.70,.28,en),clamp(fl.w*1.6,0.,1.));} // w: how much of its light the marble brought
 @fragment fn fs(o:V)->@location(0) vec4f{let p=o.v*u.S;let S=u.S;let B=u.B;let R=u.wb.w;let rd=dir(p);let tu=smoothstep(0.,.05,1.-u.fwd.z);
  // where the line meets the box: the front glass, or a side when the box is turned
  var sd=1e3;var te=1e9;var en=vec3f(0.);var sn=vec2f(0.);let fro=rd.z>1.;if(fro){te=-u.eye.z/rd.z;en=u.eye+rd*te;sd=sdb(en.xy);}let face=sd<0.;var inn=face;var bk0=-1.; // bk0: seen through the back, and how far from its edge
  if(!face&&tu>0.){var s=side(u.eye.xy,rd.xy,rest(),-1.);if(s.x<1e8){if(u.pad>.5){let a=side(u.eye.xy,rd.xy,wl(u.eye.xy+rd.xy*s.x),-1.);if(a.x<1e8){s=a;}}let x=u.eye+rd*s.x;if(x.z>0.&&x.z<ZB){inn=true;te=s.x;en=x;sn=s.yz;}}
   if(!inn&&rd.z<-1.){let t=(ZB-u.eye.z)/rd.z;let x=u.eye+rd*t;let k=-sdb(x.xy);if(k>0.){inn=true;te=t;en=x;bk0=k;}}}
  let mb=on(u.wb.xyz);let rs=R*mb.z;let pm=p-mb.xy;let d=length(pm); // distance from the marble's middle, in points on the screen
- var I=0.;var C=.3;var veil=0.;var G=0.;
+ var I=0.;var C=.3;var T=.85*exp(-max(d-rs,0.)/(rs*1.1));var veil=0.;var G=0.;
  // the marble: always a perfect circle on the screen (true perspective would stretch it into an egg away from the middle), squashed along the last hit
  let ax=scr(vec2f(cos(u.Q.x),sin(u.Q.x)));let al=length(ax);let an=ax/max(al,1e-3);let qs=u.Q.y*al;let ql=vec2f(dot(pm,an)/(1.+qs),dot(pm,vec2f(-an.y,an.x))/(1.-qs*.6))/rs;let q=an*ql.x+vec2f(-an.y,an.x)*ql.y;
  let r2=dot(q,q);var tm=1e9;if(r2<1.&&mb.z<u.focal/41.){tm=1./mb.z-R*sqrt(1.-r2)/u.focal;}
@@ -581,7 +604,7 @@ fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec3f{let gz=vec2f(8.4,6.);let gg=g+vec2f
   if(VOL){let r1=dir(p1);let ext=ZB*.5*abs(u.fwd.z)+(S.x*.5-M)*abs(u.fwd.x)+(S.y*.5-M)*abs(u.fwd.y);let lo=ZB*.5-ext;let gp=max(ZB*.25,ext*2./6.);let sm=clamp(vz(u.wb.xyz),lo+ext*.16,lo+ext*1.76);let j0=i32(ceil((lo-sm)/gp));let d0=dot(vec3f(S*.5,ZB*.5)-u.eye,u.fwd)-ZB*.5;let km=(d0+sm)/u.focal;
    for(var j=i32(floor((lo+2.*ext-sm)/gp));j>=j0;j--){let s=sm+f32(j)*gp;let k=(d0+s)/u.focal;let X=u.eye+r1*k;if(X.z<0.||X.z>ZB||(k>tm&&r2<.85)||sdw(X.xy,rest())>18.){continue;}
     let z=jel3((p1-S*.5)*k/km,X,km,f32(j));let q=smoothstep(0.,40.,s-lo)*smoothstep(0.,30.,lo+2.*ext-s)*min(exp(-max(s,-60.)*.0026)*1.3,1.1)*smoothstep(1.,14.,e+20.*tu);
-    let c=z.y*min(q,1.);let v=z.x*q;I=max(I*(1.-c*.8),v);C=mix(C,z.z,c);if(k<tm){veil=max(veil,v);}}
+    let c=z.y*min(q,1.);let v=z.x*q;I=max(I*(1.-c*.8),v);C=mix(C,z.z,c);T=max(T,z.w*c);if(k<tm){veil=max(veil,v);}}
   }else{
   // flat: strokes at three depths, the bright one at the marble's own. Unturned all three fall on each other, so one is enough
   let r1=dir(p1);let gl=smoothstep(.12,.45,r1.z/length(r1));
@@ -599,12 +622,12 @@ fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec3f{let gz=vec2f(8.4,6.);let gg=g+vec2f
  if(tm<1e8){let cs=sqrt(1.-r2);let n=u.right*q.x+u.up*q.y-u.fwd*cs;let rf=refract(u.fwd,n,.72);let ex=n-2.*dot(rf,n)*rf;let no=normalize(ex);var bk=refract(rf,-no,1.38);if(dot(bk,bk)<.01){bk=reflect(rf,-no);}
   let bg=tank(u.wb.xyz+ex*R,bk,1.7,tu);let nv=vec3f(q,-cs);let key=normalize(vec3f(-.5,-.72,-.62));let lam=max(dot(nv,key),0.);let rm=pow(1.-cs,2.6);let dz=clamp(vz(u.wb.xyz),-ZB*.6,ZB)/ZB; // the lamp stays with the viewer, the room turns
   var E=bg.x*.55*(1.-rm)+.05+lam*lam*.42+exp(-r2*5.5)*.13+rm*(.18+.50*max(dot(normalize(q+.001),vec2f(-.5,-.8)),0.))+smoothstep(.985,.996,dot(nv,normalize(vec3f(-.40,-.54,-.74))))*1.1;
-  E=(E+u.fl*.10)*(1.-.45*dz);let A=smoothstep(1.,.95,sqrt(r2));I=mix(I,max(E,veil*max(dz,0.)*.9),A);C=mix(C,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);}
- return vec4f(max(I+G,0.),clamp(C,0.,1.),0.,1.);}`,
+  E=(E+u.fl*.10)*(1.-.45*dz);let A=smoothstep(1.,.95,sqrt(r2));I=mix(I,max(E,veil*max(dz,0.)*.9),A);C=mix(C,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);T=mix(T,1.,A);}
+ return vec4f(max(I+G,0.),clamp(C,0.,1.),clamp(T,0.,1.),1.);}`,
 grade:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var X:texture_2d<f32>;@group(0) @binding(3) var Pv:texture_2d<f32>;
 fn b2(p:vec2f)->f32{let a=floor(p);return fract(a.x*.5+a.y*a.y*.75);}fn b8(a:vec2f)->f32{return (b2(.25*a)*.25+b2(.5*a))*.25+b2(a);}
-@fragment fn fs(o:V)->@location(0) vec4f{let s=textureSampleLevel(X,smp,o.v,0.);let I=pow(s.r,1.12);let L=6.;var i=max(0.,floor(I*L+b8(o.v*u.Z)*.99)/L);i=mix(i,I,.22);let h=mix(u.A,u.C,s.g*.8);
- var c=mix(h,vec3f(1.),clamp((i-.62)/.5,0.,1.));if(i<.62){c=h*(i/.62);}let old=textureSampleLevel(Pv,smp,o.v,0.).rgb;return vec4f(max(c,old*u.dk*mix(vec3f(1.),u.A*1.1,.42)-.008),1.);}`,
+@fragment fn fs(o:V)->@location(0) vec4f{let s=textureSampleLevel(X,smp,o.v,0.);let I=pow(s.r,1.12);let L=6.;var i=max(0.,floor(I*L+b8(o.v*u.Z)*.99)/L);i=mix(i,I,.22);let h=mix(mix(u.A,u.C,s.g*.8),mix(u.MA.rgb,u.MC.rgb,s.g*.8),s.b);
+ var c=mix(h,vec3f(1.),clamp((i-.62)/.5,0.,1.));if(i<.62){c=h*(i/.62);}let old=textureSampleLevel(Pv,smp,o.v,0.).rgb;return vec4f(max(c,old*u.dk*mix(vec3f(1.),mix(u.A,u.MA.rgb,s.b)*1.1,.42)-.008),1.);}`,
 blur:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var X:texture_2d<f32>;override dx:f32=1.;override dy:f32=0.;
 @fragment fn fs(o:V)->@location(0) vec4f{let d=vec2f(dx,dy)/vec2f(textureDimensions(X))*(1.+u.t*0.);var c=vec4f(0.);var s=0.;for(var i=-7;i<=7;i++){let f=f32(i);let w=exp(-f*f/18.);c+=textureSampleLevel(X,smp,o.v+d*f,0.)*w;s+=w;}return c/s;}`,
 tube:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var X:texture_2d<f32>;@group(0) @binding(3) var Y:texture_2d<f32>;@group(0) @binding(4) var K:texture_2d<f32>;@group(0) @binding(5) var N:texture_2d<f32>;@group(0) @binding(6) var near:sampler;
@@ -621,7 +644,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  const add={color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'one',dstFactor:'one'}};
  const [advect,diverge,press,project,motes,dots,scene,grade,blurX,blurY,tube]=await Promise.all([comp('advect'),comp('diverge'),comp('press'),comp('project'),comp('motes'),rend('dots',F16,{b:add,p:'triangle-strip'}),rend('scene',F16),rend('grade',F16),rend('blur',F16,{c:{dx:1.1,dy:0}}),rend('blur',F16,{c:{dx:0,dy:1.1}}),rend('tube',fmt)]);
  const ctx=c.getContext('webgpu');if(!ctx)throw Error('no canvas');ctx.configure({device:dev,format:fmt,alphaMode:'opaque'});
- const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),near=dev.createSampler(),rep=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'}),ua=new Float32Array(107*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
+ const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),near=dev.createSampler(),rep=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'}),ua=new Float32Array(109*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
  // 256 x 256 random heights, whole numbers of 1/1024 so that half floats hold them exactly
  const nt=dev.createTexture({size:[256,256],format:'r16float',usage:TU.TEXTURE_BINDING|TU.COPY_DST}),half=x=>{if(!x)return 0;const e=Math.floor(Math.log2(x));return(e+15<<10)|Math.round((x/2**e-1)*1024)};dev.queue.writeTexture({texture:nt},Uint16Array.from({length:65536},()=>half(Math.floor(Math.random()*1024)/1024)),{bytesPerRow:512},[256,256]);const NZ=nt.createView();
  // the jelly itself: the volume of 65-fluid3d.js. window.__flat=1 brings back the flat one of release 1.0, for looking at the two side by side; its two programs are only built when asked for
@@ -643,7 +666,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   ua.fill(0);ua.set([W,H,t%900,dt, m_.x,m_.y,m_.r,flash, b.a,b.s,b.vx,b.vy, 1-2*(y*y+z*z),2*(x*y-a*z),2*(x*z+a*y),0, 2*(x*y+a*z),1-2*(x*x+z*z),2*(y*z-a*x),0, 2*(x*z-a*y),2*(y*z+a*x),1-2*(x*x+y*y),0, ...colA,glitch, ...colB,seed, lw,lh,cell,window.__clean?0:Math.exp(-dt*20), holder===null?0:1,calm?1:0,hits.length,wall.some(w=>w.d.some(x=>Math.abs(x)>.12))?1:0]);
   let i=0;for(const[id,f]of fing)if(i<4){const g=into(f.tx,f.ty),o=into(f.tx-f.vx/60,f.ty-f.vy/60);ua.set([...g,id!==holder?F:0,0],40+i*4);ua.set([(g[0]-o[0])*60,(g[1]-o[1])*60,F,1],56+i*4);ua.set([f.tx,f.ty,id!==holder?F:0,0],396+i*4);i++}
   rip.forEach((o,j)=>{if(o.a<1.6){ua.set([o.x,o.y,o.a,o.f],72+j*4);ua.set([o.wx,o.wy,o.wz,0],412+j*4)}});hits.forEach((h,j)=>{ua.set([h.x,h.y,h.f,h.n,h.nx,h.ny,spark,h.w?1:.35],88+j*8);spark=(spark+h.n)%4096});for(let n=0;n<N;n++)for(let k=0;k<4;k++)ua[120+n*4+k]=wall[k].d[n];
-  ua.set([...vw.eye,vw.focal,...vw.right,0,...vw.up,0,...vw.fwd,0,b.x,b.y,b.z,R],376);
+  ua.set([...vw.eye,vw.focal,...vw.right,0,...vw.up,0,...vw.fwd,0,b.x,b.y,b.z,R],376);ua.set([...marA,0,...marB,0],428);
   const go=Math.hypot(b.vx,b.vy,b.vz);inkDue=go>140&&depth()>-R*.3?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
   dev.queue.writeBuffer(ub,0,ua);if(hintOn>.02||inked){dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);inked=hintOn>.02} // copying is slow on phones: only while there is lettering, and once more to clear it
   
@@ -685,15 +708,35 @@ function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // 
  const room=chip<0?mid<best*1.12:chip<(rung>5?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>6?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
 // how long the chip needs for a frame, from handing it over to done
 function timeChip(){if(!gpu||!gpu.dev||gpu.busy>2)return;const t0=performance.now(),g=gpu;g.dev.queue.onSubmittedWorkDone().then(()=>{if(g===gpu){chipS+=performance.now()-t0;chipN++}},()=>{})}
-let prev=0,hid=false;
+let prev=0,hid=false,seenT=-1,tones=null;
 // a finger's speed is measured over at least one sixtieth of a second, so a fast screen feels the same finger as a slow one
 function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]);let T=0,x=0,y=0,i=q.length;while(i>0&&T<.0125){i--;T+=q[i][0];x+=q[i][1];y+=q[i][2]}q.splice(0,i);f.vx=x/T;f.vy=y/T}
 function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const dt=clamp((now-prev)/1000,.001,.034);pace(now-prev);prev=now;t+=dt;settle();coast(dt,turning.size>0);carry();let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
  for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,dt);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
  const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);jelly(dt);
- flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}
+ flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}{const w=tint===seenT?tones:(seenT=tint,tones=shades(tint)),k=1-Math.exp(-dt*12);for(let i=0;i<3;i++){marA[i]+=(w[0][i]-marA[i])*k;marB[i]+=(w[1][i]-marB[i])*k}}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-dt*4));
  if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt);timeChip()}else{draw(dt);stats.drawn++}}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go)}}}
+
+
+/* ===== 85-colour.js ===== */
+// ---------- the marble's colour: a bead in the corner, and a ring of 72 ticks round the colour circle. Blue, where it began, sits at the top; the marble in the middle takes it back there
+{const bead=$('bead'),dial=$('dial'),ring=$('ring'),T=72,css=c=>`rgb(${c.map(x=>Math.round(x*255))})`,names=[[8,'pink'],[40,'red'],[65,'orange'],[88,'amber'],[112,'yellow'],[133,'lime'],[156,'green'],[180,'mint'],[212,'teal'],[250,'sky blue'],[278,'blue'],[300,'violet'],[320,'purple'],[350,'magenta'],[361,'pink']],
+  nameOf=h=>names.find(n=>h<n[0])[1];
+ const spot=(a,r)=>`${(Math.sin(a)*r).toFixed(2)} ${(-Math.cos(a)*r).toFixed(2)}`;let s='<svg viewBox="-100 -100 200 200" aria-hidden="true">';
+ for(let i=0;i<T;i++){const a=i/T*2*Math.PI;s+=`<path d="M${spot(a,78)}L${spot(a,i%6?90:94)}" stroke="${css(shades((BLUE+i*360/T)%360)[0])}" stroke-width="2.6" stroke-linecap="round"/>`}
+ ring.innerHTML=s+'<path id="needle" d="M0 -68V-98" stroke="#000" stroke-width="7" stroke-linecap="round"/><path id="needle2" d="M0 -68V-98" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><button id="again" type="button" aria-label="Back to blue"></button>';
+ const N1=$('needle'),N2=$('needle2'),again=$('again');
+ const show=()=>{const[a,n]=shades(tint);for(const e of[bead,again]){e.style.setProperty('--m',css(a));e.style.setProperty('--n',css(n))}const t=`rotate(${(tint-BLUE+360)%360})`;N1.setAttribute('transform',t);N2.setAttribute('transform',t);ring.setAttribute('aria-valuenow',Math.round(tint));ring.setAttribute('aria-valuetext',nameOf(tint))};
+ const pick=h=>{tint=((h%360)+360)%360;const d=Math.abs(tint-BLUE);if(d<3)tint=BLUE;show();try{localStorage.setItem('marble-tint',tint.toFixed(1))}catch(e){}};
+ const open=on=>{dial.classList.toggle('on',on);bead.setAttribute('aria-expanded',on);ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide();if(on)ring.focus({preventScroll:true});else if(dial.contains(document.activeElement))bead.focus({preventScroll:true})};
+ const isOpen=()=>dial.classList.contains('on');
+ bead.addEventListener('click',()=>{wake();open(!isOpen())});again.addEventListener('click',()=>pick(BLUE));
+ let turn=null;const at2=e=>{const r=ring.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return[Math.atan2(x,-y)*180/Math.PI,Math.hypot(x,y)/(r.width/2)]};
+ dial.addEventListener('pointerdown',e=>{if(e.target===again)return;const[a,d]=at2(e);if(d>1.22){e.preventDefault();open(false);return}if(d<.36)return;e.preventDefault();ring.focus({preventScroll:true});turn=e.pointerId;try{dial.setPointerCapture(turn)}catch(_){}pick(BLUE+a)});
+ dial.addEventListener('pointermove',e=>{if(e.pointerId===turn)pick(BLUE+at2(e)[0])});for(const k of['pointerup','pointercancel'])dial.addEventListener(k,e=>{if(e.pointerId===turn)turn=null});
+ ring.addEventListener('keydown',e=>{if(e.target!==ring)return;const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(d){e.preventDefault();pick(tint+d)}});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen())open(false)});show()}
 
 
 /* ===== 90-input.js ===== */
