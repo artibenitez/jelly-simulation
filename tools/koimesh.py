@@ -12,7 +12,7 @@ key,inv=np.unique(np.round(P,5),axis=0,return_inverse=True);inv=inv.reshape(-1);
 fn=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);N=np.zeros_like(P);[np.add.at(N,I[:,k],fn) for k in range(3)];N/=np.linalg.norm(N,axis=1)[:,None]+1e-12
 px=lambda a:np.array(a,float);X=(px([1430,1480,1540,1640,1700,1780,1830,1880,1905])-1750)/644;top=(350-px([345,318,290,272,270,278,298,322,320]))/644;bot=(350-px([368,402,414,436,447,440,418,392,390]))/644
 t=np.interp(P[:,0],X,top);b=np.interp(P[:,0],X,bot);part=np.zeros(len(P),int);part[P[:,1]>t+.014]=2;part[P[:,1]<b-.014]=3;part[(part==2)&(P[:,0]>.11)]=3;part[P[:,0]>.243]=1;part[(P[:,0]<-.27)]=0
-s=np.clip((P[:,0]+.5)/.74,0,1);u=np.where(s<.34,s*.20/.34,.20+(s-.34)*.80/.66);m=(t+b)/2;h=(t-b)/2+1e-6;W=np.interp(P[:,0],X,px([14,30,38,48,49,40,25,14,10])/644)
+s=np.clip((P[:,0]+.5)/.74,0,1);u=s;m=(t+b)/2;h=(t-b)/2+1e-6;W=np.interp(P[:,0],X,px([14,30,38,48,49,40,25,14,10])/644)
 v=np.abs(np.arctan2(np.abs(P[:,2])/W,(P[:,1]-m)/h))/np.pi
 out=bytearray()
 for i in range(len(P)):out+=struct.pack('<hhhBBBbbb',*[int(round(x*32767)) for x in P[i]],int(part[i]),int(round(u[i]*255)),int(round(v[i]*255)),*[int(round(x*127)) for x in N[i]])
