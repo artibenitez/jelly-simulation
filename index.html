@@ -764,7 +764,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  return vec4f(max(I+G,0.),clamp(C,0.,1.),clamp(T,0.,1.),1.);}`,
 grade:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var X:texture_2d<f32>;@group(0) @binding(3) var Pv:texture_2d<f32>;
 fn b2(p:vec2f)->f32{let a=floor(p);return fract(a.x*.5+a.y*a.y*.75);}fn b4(a:vec2f)->f32{return b2(.5*a)*.25+b2(a);}
-@fragment fn fs(o:V)->@location(0) vec4f{let s=textureSampleLevel(X,smp,o.v,0.);let I=pow(s.r,1.12);let L=7.;var i=max(0.,floor(I*L+b4(o.v*u.Z)*.99)/L);i=mix(i,I,.14);let h=mix(mix(u.A,u.C,s.g*.8),mix(u.MA.rgb,u.MC.rgb,s.g*.8),s.b);
+@fragment fn fs(o:V)->@location(0) vec4f{let s=textureSampleLevel(X,smp,o.v,0.);let I=pow(s.r,1.12);let L=7.;var i=max(0.,floor(I*L+b4(o.v*u.Z)*.99)/L);i=mix(i,I,.14);let mt=min(s.b,1.);let h=mix(mix(u.A,u.C,s.g*.8),mix(u.MA.rgb,u.MC.rgb,s.g*.8),mt);
  var c=mix(h,vec3f(1.),clamp((i-.62)/.5,0.,1.));if(i<.62){c=h*(i/.62);}let old=textureSampleLevel(Pv,smp,o.v,0.).rgb;return vec4f(max(c,old*u.dk*mix(vec3f(1.),mix(u.A,u.MA.rgb,s.b)*1.1,.42)-.008),1.);}`,
 // the bloom's reach is measured in points of the room, not in dots, so it is as wide and as round on every screen
 blur:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var X:texture_2d<f32>;override dx:f32=1.;override dy:f32=0.;
@@ -790,7 +790,8 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  const mod={};for(const k in WG)mod[k]=dev.createShaderModule({code:WG_HEAD+WG[k],label:k});
  const comp=k=>dev.createComputePipelineAsync({layout:'auto',label:k,compute:{module:mod[k],entryPoint:'main'}}),rend=(k,f,o={})=>dev.createRenderPipelineAsync({layout:'auto',label:k,vertex:{module:mod[k],entryPoint:'vs'},fragment:{module:mod[k],entryPoint:'fs',constants:o.c,targets:[{format:f,blend:o.b}]},primitive:{topology:o.p||'triangle-list'}});
  const add={color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'one',dstFactor:'one'}};
- const [advect,diverge,press,project,motes,dots,scene,grade,blurX,blurY,wideX,wideY,tube]=await Promise.all([comp('advect'),comp('diverge'),comp('press'),comp('project'),comp('motes'),rend('dots',F16,{b:add,p:'triangle-strip'}),rend('scene',F16),rend('grade',F16),rend('blur',F16,{c:{dx:1.9,dy:0}}),rend('blur',F16,{c:{dx:0,dy:1.9}}),rend('blur',F16,{c:{dx:6.5,dy:0}}),rend('blur',F16,{c:{dx:0,dy:6.5}}),rend('tube',fmt)]);
+ const over={color:{srcFactor:'one',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'zero',dstFactor:'one'}};
+ const [advect,diverge,press,project,motes,dots,scene,grade,blurX,blurY,wideX,wideY,tube,koi]=await Promise.all([comp('advect'),comp('diverge'),comp('press'),comp('project'),comp('motes'),rend('dots',F16,{b:add,p:'triangle-strip'}),rend('scene',F16),rend('grade',F16),rend('blur',F16,{c:{dx:1.9,dy:0}}),rend('blur',F16,{c:{dx:0,dy:1.9}}),rend('blur',F16,{c:{dx:6.5,dy:0}}),rend('blur',F16,{c:{dx:0,dy:6.5}}),rend('tube',fmt),rend('koi',F16,{b:over})]);
  const ctx=c.getContext('webgpu');if(!ctx)throw Error('no canvas');ctx.configure({device:dev,format:fmt,alphaMode:'opaque'});
  const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),rep=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'}),ua=new Float32Array(120*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
  // 256 x 256 random heights, whole numbers of 1/1024 so that half floats hold them exactly
@@ -799,6 +800,8 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  let f3=null;try{f3=makeFluid3D(dev)}catch(e){console.info('flat jelly:',e.message)}
  const none=dev.createTexture({size:[1,1,1],dimension:'3d',format:F16,usage:TU.TEXTURE_BINDING}).createView();let J3=f3?f3.vol.createView():none,old=null;
  const flatOnes=()=>old||(old={motes:dev.createComputePipeline({layout:'auto',label:'motes',compute:{module:mod.motes,entryPoint:'main',constants:{VOL:0}}}),scene:dev.createRenderPipeline({layout:'auto',label:'scene',vertex:{module:mod.scene,entryPoint:'vs'},fragment:{module:mod.scene,entryPoint:'fs',constants:{VOL:0},targets:[{format:F16}]},primitive:{topology:'triangle-list'}})});
+ // the koi: their list of this frame, and their coats
+ const kb=dev.createBuffer({size:koiBuf.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST}),ct=dev.createTexture({size:[256,256],format:'rgba8unorm',usage:TU.TEXTURE_BINDING|TU.COPY_DST});dev.queue.writeTexture({texture:ct},coats(),{bytesPerRow:1024},[256,256]);const CT=ct.createView();
  let tx={},groups=new Map(),key='',flip=0,fl=0,spark=0;
  const T=(w,h,f,use)=>{const t=dev.createTexture({size:[Math.max(1,w),Math.max(1,h)],format:f,usage:use});return{t,v:t.createView(),w,h}};
  function alloc(){const k=[lw,lh,hw,hh,sscale].join();if(k===key)return;const same=key.split(',').slice(0,4).join()===k.split(',').slice(0,4).join();key=k;groups.clear();const R0=TU.TEXTURE_BINDING|TU.RENDER_ATTACHMENT,C0=TU.TEXTURE_BINDING|TU.STORAGE_BINDING;
@@ -828,13 +831,81 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   for(let n=0;n<18;n++)run(press,'pr'+(n&1),[U0,[2,tx['p'+(n&1)].v],[3,tx['p'+(n&1^1)].v]],gx,gy);run(project,'pj'+fl,[U0,[2,tx[B0].v],[3,tx[A].v],[4,tx.p0.v]],gx,gy);}
   const P2=vol?{motes,scene}:flatOnes(),kind=vol?'v':'f';run(P2.motes,'mo'+kind,[U0,[1,smp],[2,tx[A].v],[3,{buffer:pb}],[4,J3]],Math.ceil(NP/64));cp.end();
   const pass=(view,load,fn)=>{const r=en.beginRenderPass({colorAttachments:[{view,loadOp:load,storeOp:'store',clearValue:[0,0,0,1]}]});fn(r);r.end()},tri=(r,p,id,e)=>{if((window.__skip||[]).includes(p.label))return;r.setPipeline(p);r.setBindGroup(0,bind(p,id,e));r.draw(3)};
-  pass(tx.a.v,'clear',r=>{tri(r,P2.scene,'sc'+kind,[U0,[1,smp],[2,tx.k.v],[3,tx[A].v],[4,J3],[5,NZ],[6,rep]]);if((window.__skip||[]).includes('dots'))return;r.setPipeline(dots);r.setBindGroup(0,bind(dots,'do',[U0,[1,{buffer:pb}]]));r.draw(4,NP)});
+  pass(tx.a.v,'clear',r=>{tri(r,P2.scene,'sc'+kind,[U0,[1,smp],[2,tx.k.v],[3,tx[A].v],[4,J3],[5,NZ],[6,rep]]);const nk=(window.__skip||[]).includes('koi')?0:koiList();if(nk){dev.queue.writeBuffer(kb,0,koiBuf,0,nk*48);r.setPipeline(koi);r.setBindGroup(0,bind(koi,'koi',[U0,[1,{buffer:kb}],[2,smp],[3,CT]]));r.draw(KOI_CELLS*6,nk)}if((window.__skip||[]).includes('dots'))return;r.setPipeline(dots);r.setBindGroup(0,bind(dots,'do',[U0,[1,{buffer:pb}]]));r.draw(4,NP)});
   flip^=1;const G='g'+flip,O='g'+(flip^1);pass(tx[G].v,'clear',r=>tri(r,grade,'gr'+flip,[U0,[1,smp],[2,tx.a.v],[3,tx[O].v]]));
   const bl=(o,s,p,id)=>pass(tx[o].v,'clear',r=>tri(r,p,id,[U0,[1,smp],[2,tx[s].v]]));bl('b1',G,blurX,'b1'+flip);bl('b2','b1',blurY,'b2');bl('c1','b2',wideX,'c1');bl('c2','c1',wideY,'c2');
   pass(ctx.getCurrentTexture().createView(),'clear',r=>tri(r,tube,'tu'+flip,[U0,[1,smp],[2,tx[G].v],[3,tx.b2.v],[4,tx.c2.v],[5,tx.d.v]]));
   // test hook: read a finished frame back from the graphics chip
   let shot=null;if(window.__cap){const w=c.width,h=c.height,row=Math.ceil(w*4/256)*256,o=dev.createTexture({size:[w,h],format:fmt,usage:TU.RENDER_ATTACHMENT|TU.COPY_SRC});pass(o.createView(),'clear',r=>tri(r,tube,'tu'+flip,[]));shot={f:window.__cap,w,h,row,b:dev.createBuffer({size:row*h,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})};en.copyTextureToBuffer({texture:o},{buffer:shot.b,bytesPerRow:row},[w,h]);window.__cap=null}
   dev.queue.submit([en.finish()]);busy++;dev.queue.onSubmittedWorkDone().then(()=>busy--,()=>busy--);if(shot)shot.b.mapAsync(GPUMapMode.READ).then(()=>shot.f({w:shot.w,h:shot.h,row:shot.row,bgra:fmt[0]==='b',d:new Uint8Array(shot.b.getMappedRange()).slice()}))}}}
+
+/* ===== 71-koi-picture.js ===== */
+// ---------- how the koi are drawn: light in the shape of a fish. 44-koi.js says where the eight joints of a spine are; here a small mesh is hung on them, all of it reckoned on the chip from nothing but the number of the corner: a body of rings, two barbels, five fins and the tail
+// It is laid over the finished room and lets some of it through. Where the marble goes through, the pieces near the hole fly apart, the rows slip, pale copies part from it, and all of it knits together as `blur` runs down
+const KOI_ROWS=22,KOI_ROUND=12,KOI_CELLS=KOI_ROWS*KOI_ROUND+8+50+18+9+30+96,KOI_MAX=40,koiBuf=new Float32Array(KOI_MAX*48);
+WG.koi=`struct F{p:array<vec4f,8>,a:vec4f,b:vec4f,h:vec4f,g:vec4f}; // a: length, girth, coat, seed. b: presence, torn, tail nearer, unused. h: where it was pierced. g: slip aside, light, how much of the marble's colour
+@group(0) @binding(1) var<storage,read> K:array<F>;@group(0) @binding(2) var smp:sampler;@group(0) @binding(3) var coat:texture_2d<f32>;
+struct V{@builtin(position) p:vec4f,@location(0) w:vec3f,@location(1) n:vec3f,@location(2) q:vec2f,@location(3) s:vec2f,@location(4) @interpolate(flat) i:vec2u,@location(5) wound:f32};
+const NC=${KOI_CELLS}u;const BR=${KOI_ROWS}u;const BC=${KOI_ROUND}u;
+fn h3(c:f32,s:f32)->vec3f{return fract(sin(vec3f(c*12.99+s,c*78.23+s*3.1,c*37.72+s*7.7))*43758.5);}
+fn spine(i:u32,s:f32)->vec3f{let x=clamp(s,0.,1.)*7.;let k=min(u32(x),6u);let f=x-f32(k);let b=K[i].p[k].xyz;let c=K[i].p[k+1u].xyz;var a=2.*b-c;if(k>0u){a=K[i].p[k-1u].xyz;}var d=2.*c-b;if(k<6u){d=K[i].p[k+2u].xyz;}
+ return b+.5*f*(c-a+f*(2.*a-5.*b+4.*c-d+f*(3.*(b-c)+d-a)));}
+struct A{o:vec3f,t:vec3f,u:vec3f,r:vec3f};
+fn axes(i:u32,s:f32)->A{let o=spine(i,s);let t=normalize(spine(i,min(s+.04,1.))-spine(i,max(s-.04,0.))+vec3f(1e-4,0.,0.));var up=vec3f(0.,-1.,0.);up-=t*dot(up,t);if(dot(up,up)<.02){up=vec3f(0.,0.,-1.)-t*dot(vec3f(0.,0.,-1.),t);}up=normalize(up);return A(o,t,up,cross(t,up));}
+// half its height along the body, as a share of the girth: a round snout, the shoulder at a third, a strong root of the tail
+fn prof(s:f32)->f32{let r=1.-pow(1.-min(s/.36,1.),1.75);return pow(max(r,0.),.80)*mix(1.,.29,pow(smoothstep(.32,.97,s),.95));}
+@vertex fn vs(@builtin(vertex_index) n:u32,@builtin(instance_index) i:u32)->V{var o:V;let f=K[i];let L=f.a.x;let G=f.a.y;let sd=f.a.w*40.;let t=u.t;var c=n/6u;if(f.b.z>.5){c=NC-1u-c;} // what is farther is drawn first
+ let k=n%6u;let e=vec2f(f32(k==1u||k==3u||k==4u),f32(k==2u||k==4u||k==5u));var P=vec3f(0.);var N=vec3f(0.);var q=vec2f(0.);var kind=1u;var row=0.;var m=c;
+ if(m<BR*BC){let g=vec2f(f32(m/BC),f32(m%BC));let x=(g.x+e.x)/f32(BR);let s=x*(.55+.45*x);row=g.x/f32(BR);let an=(g.y+e.y)/f32(BC)*6.28318;let a=axes(i,s);let ca=cos(an);let sa=sin(an);let h=prof(s)*G*select(1.,1.10,ca<0.);let w=prof(s)*G*(.70+.16*exp(-pow((s-.15)*7.,2.)));
+  P=a.o+a.u*ca*h+a.r*sa*w;let sl=(prof(min(s+.02,1.))-prof(max(s-.02,0.)))*G/(.04*L);N=normalize(normalize(a.u*ca*w+a.r*sa*h+a.u*1e-4)-a.t*sl);q=vec2f(s,abs(1.-abs(1.-(g.y+e.y)/f32(BC)*2.)));kind=0u;}
+ else{m-=BR*BC;var side=0.;
+  if(m<8u){side=select(-1.,1.,m<4u);let r=(f32(m%4u)+e.x)/4.;let a=axes(i,.035);let l=L*.115;row=.03;P=a.o-a.u*G*.16+a.r*side*G*.20-a.t*l*r*.45-a.u*l*r*(.55+.25*r)+a.r*side*l*r*(.5+.12*sin(t*2.+sd+side))+a.u*(e.y-.5)*L*.017*(1.-r*.6);q=vec2f(r,.5);kind=2u;}
+  else{m-=8u;var cols=1u;var part=0u; // each fin: q.x root to tip, q.y across its rays
+   if(m<50u){part=1u;cols=5u;side=select(-1.,1.,m<25u);m=m%25u;}else if(m<68u){m-=50u;part=2u;cols=3u;side=select(-1.,1.,m<9u);m=m%9u;}else if(m<77u){m-=68u;part=3u;cols=3u;}else if(m<107u){m-=77u;part=4u;cols=10u;}else{m-=107u;part=5u;cols=12u;}
+   let y=(f32(m%cols)+e.y)/f32(cols);let nr=select(select(3.,5.,part==1u),8.,part==5u);let r=(f32(m/cols)+e.x)/nr;q=vec2f(r,y);
+   if(part==1u){let a=axes(i,.245);row=.245;let beat=sin(t*1.7+sd)*.22+.1;let an=mix(.05,1.25,y);let out=normalize(a.r*side*(.85-beat*.3)-a.u*(.42+beat));P=a.o-a.u*G*.42+a.r*side*G*.55+(out*cos(an)+a.t*sin(an))*r*L*.235*(.80+.35*sin(y*3.14))-a.u*r*r*G*.18*sin(t*1.7+sd-1.);N=a.u;}
+   else if(part==2u){let a=axes(i,.53);row=.53;let an=mix(.25,1.25,y);P=a.o-a.u*G*.78+a.r*side*G*.28+(normalize(a.r*side*.6-a.u*.8)*cos(an)+a.t*sin(an))*r*L*.10;N=a.r;}
+   else if(part==3u){let a=axes(i,.76+y*.09);row=.8;P=a.o-a.u*(prof(.76+y*.09)*G*.92+r*L*.085*(1.-.45*y))+a.t*r*L*.055;N=a.r;}
+   else if(part==4u){let s=.31+y*.38;let a=axes(i,s);row=s;let hi=G*(.62*smoothstep(0.,.14,y)*(1.-.62*y)+.10);P=a.o+a.u*(prof(s)*G*.94+r*hi)+a.t*r*hi*.75+a.r*r*r*G*.10*sin(t*2.1+sd-y*5.);N=a.r;}
+   else{let a=axes(i,1.);row=1.;let b=y*2.-1.;let turn=normalize(K[i].p[7].xyz-K[i].p[6].xyz)-normalize(K[i].p[6].xyz-K[i].p[5].xyz);let d=normalize(a.t+turn*r*1.3);let an=b*(.52+.20*r);let l=L*.47*(.50+.48*pow(abs(b),1.25))*r; // the wide soft tail: it goes on bending where the spine stops
+    P=a.o-a.t*L*.02+d*cos(an)*l+a.u*(sin(an)*l+b*G*.24)+a.r*r*L*(.040*sin(t*2.6+sd-r*3.2+b*1.7)+.022*sin(t*1.9+sd*2.-r*5.-b*3.));N=a.r;}
+  }}
+ // torn: pieces near the hole fly outward and hang there, nearer to home the more it has healed
+ let bl=f.b.y;let cc=spine(i,row);let near=exp(-dot(cc-f.h.xyz,cc-f.h.xyz)/(L*L*.032));let z3=h3(f32(c),floor(f.a.w*97.));
+ if(bl>.003){let away=normalize(P-f.h.xyz+vec3f(.01));P+=(normalize(cc-f.h.xyz+(z3-.5)*G*4.)*(.15+2.1*z3.x*z3.x*z3.y)+away*.35)*near*bl*bl*G*(.8+f.g.w*1.2);}
+ let sc=on(P);var w=sc.xy;o.wound=bl*near;
+ if(bl>.003){let y=floor(w.y/(9.*sc.z+2.));w.x+=(hs(vec2f(y,floor(t*17.)))-.5)*bl*bl*(.25+near)*34.*sc.z;w+=f.g.xy*bl*sc.z*26.;}
+ let ck=CAM+P.z;o.p=vec4f(w.x/u.S.x*2.-1.,1.-w.y/u.S.y*2.,0.,1.);if(ck<60.){o.p=vec4f(3.,3.,0.,1.);}o.w=P;o.n=N;o.q=q;o.s=w;o.i=vec2u(i,kind);return o;}
+@fragment fn fs(o:V)->@location(0) vec4f{let f=K[o.i.x];let bl=f.b.y;let e=ey();let vd=normalize(e-o.w);let N=normalize(o.n);let fc=dot(N,vd);if(o.i.y==0u&&fc<0.){discard;}let t=u.t;
+ let row=(floor(f.a.z+.5)+clamp(o.q.y,.012,.988))/4.;var tx:vec4f;
+ // torn, the coat runs: three looks at it, drawn apart along the body
+ if(o.i.y==0u){let x=.5/256.+o.q.x*247./256.;tx=textureSampleLevel(coat,smp,vec2f(x,row),0.);if(o.wound>.01){let d=o.wound*.085;tx=(tx+textureSampleLevel(coat,smp,vec2f(clamp(x+d,.002,.966),row),0.)+textureSampleLevel(coat,smp,vec2f(clamp(x-d,.002,.966),row),0.))/3.;}}
+ else{tx=textureSampleLevel(coat,smp,vec2f((248.5+o.q.x*7.)/256.,row),0.);if(o.i.y==2u){tx=vec4f(.75,0.,.2,.7*(1.-o.q.x*.6));}}
+ let lm=u.wb.xyz-o.w;let ll=length(lm);let glow=exp(-max(ll-u.wb.w,0.)*.011);
+ var I=0.;var a=0.;
+ if(o.i.y==0u){let rim=pow(1.-min(fc,1.),2.6);let top=max(dot(N,normalize(vec3f(-.35,-.85,-.40))),0.);
+  let web=pow(.5+.5*sin(o.w.x*.055+2.1*sin(o.w.z*.031+t*.7)+1.7*sin(o.w.y*.043-t*.5)),7.); // light through moving water, on their backs
+  let li=tx.r*sqrt(tx.r)*(1.-.45*tx.b);
+  I=li*(.05+.13*fc+.78*top*top+.14*top+web*max(-N.y,0.)*.42+glow*(.06+.40*max(dot(N,lm/max(ll,1.)),0.)))+tx.b*(.10+.40*rim+.30*top)+rim*.46+pow(max(dot(reflect(-vd,N),normalize(vec3f(-.35,-.85,-.40))),0.),18.)*.55;
+  let end=1.-.7*smoothstep(.90,1.,o.q.x);I*=end;a=tx.a*.72*end;
+  let ye=length(vec2f((o.q.x-.080)*f.a.x,(o.q.y-.40)*f.a.y*1.9))/(f.a.y*.15);I=mix(I,.03,1.-smoothstep(.62,.85,ye))+.55*exp(-pow((ye-1.)*4.5,2.));} // the eye: a dark bead in a bright ring
+ else{let hold=1.-.35*o.q.x;I=tx.r*tx.a*(.98+.25*glow)*hold+.06*tx.a;a=tx.a*.50;}
+ // it is a hologram: fine lines that climb, a brighter one that passes from head to tail, a breath of unrest
+ I*=.80+.28*smoothstep(.25,.75,abs(fract(o.s.y/5.2-t*.9)*2.-1.));if(o.i.y==0u){let sw=o.q.x-fract(t*.11+f.a.w)*2.2+.4;I+=exp(-sw*sw*900.)*.16*tx.a;}I*=.95+.05*sin(t*43.+f.a.w*50.);
+ // torn: rows drop out, grains go, edges of the hole burn
+ if(bl>.003){let r=hs(vec2f(floor(o.s.y/2.6),floor(t*21.)));let g=hs(floor(o.s/1.7)+floor(t*13.)*.37);let lost=o.wound*o.wound*.58;if(g<lost||r<o.wound*.34){discard;}I*=1.+o.wound*(.35+1.1*step(.86,r));a*=1.-.55*o.wound;}
+ // far ones sink into the dark; very near ones, coming past your head, go thin
+ let z=o.w.z;let deep=exp(-max(z,0.)*.00062);var vis=f.b.x*f.g.z*smoothstep(-400.,-250.,z);
+ // never over the hoop or the ring: behind them it is hidden, before them it steps back
+ let mb=on(u.wb.xyz);let rs=u.wb.w*mb.z;let d=length(o.s-mb.xy);let ins=1.-smoothstep(rs-1.,rs+.8,d);let hid=step(u.wb.z-u.wb.w*sqrt(max(1.-d*d/(rs*rs),0.)),z);vis*=1.-ins*mix(.80,1.,hid);if(u.X.z>0.){vis*=1.-.85*exp(-max(abs(d-u.X.w)-3.,0.)*.30);}
+ if(u.HF.w>.02){let hc=on(u.HC.xyz);let l=abs(length(o.s-hc.xy)-u.HC.w*hc.z)-u.HA.w*hc.z;let fr=step(z,u.HC.z);vis*=1.-(1.-smoothstep(.3,1.8,l))*mix(1.,.85,fr);vis*=1.-.45*fr*exp(-max(l,0.)*.09);}
+ if(z>0.){vis*=smoothstep(0.,4.,-sdb(o.s));}
+ let T=clamp(tx.g*(.35+.65*tx.a)*1.0+f.g.w*.8+glow*.35,0.,1.);I=I*mix(1.,.86,tx.g)*deep*mix(.45,1.,u.fl)+shell(o.w)*.25*tx.a;a=clamp(a*vis,0.,1.);
+ return vec4f(I*vis,mix(.10,.75,1.-deep)*a,T*a,a);}`;
+// the list for this frame: far ones first; a torn one brings pale copies, two of them in the marble's colour, that part from it and come home
+function koiList(){let n=0;const L=typeof KOI==='undefined'?[]:KOI,put=(f,x,y,l,m)=>{if(n>=KOI_MAX)return;const o=n++*48,p=f.p,e=(i)=>Math.hypot(p[i*3]-W/2,p[i*3+1]-H/2,p[i*3+2]+EYE);for(let i=0;i<8;i++)koiBuf.set([p[i*3],p[i*3+1],p[i*3+2],0],o+i*4);const h=f.hit||[0,0,0];koiBuf.set([f.len,f.girth,f.kind,f.seed, f.fade,f.blur,e(7)>e(0)?1:0,0, h[0],h[1],h[2],0, x,y,l,m],o+32)};
+ for(const f of[...L].filter(f=>f.fade>.01).sort((a,b)=>b.p[11]-a.p[11])){const u=clamp(f.blur,0,1);if(u>.02){const k=u*(calm?.5:1);if(thrift<1){put(f,-1,.25,.30*k,1);put(f,1,-.25,.30*k,0)}put(f,.45,.5,.24*k,1);put(f,-.4,-.5,.24*k,0)}put(f,0,0,1-.35*u,0)}
+ return n}
 
 /* ===== 80-loop.js ===== */
 // ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the scene's sharpness, then the jelly's effort, last its volume
