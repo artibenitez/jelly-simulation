@@ -1,7 +1,5 @@
-// the tube bulges (BULGE, the same sum as in the shaders): the picture is drawn a little curved, so what is seen at a point of the screen is not quite what lies there on a flat one. The middle of each side stays put, corners come in
 // seenAt: the point of the world's picture that is seen at a point of the screen; shown: the other way round
-function seenAt(x,y){const u=(x-offX)/zoom/W-.5,v=(y-offY)/zoom/H-.5,k=(1+BULGE*(u*u+v*v))/(1+BULGE*.25);return[W*(.5+u*k),H*(.5+v*k)]}
-function shown(x,y){const u=x/W-.5,v=y/H-.5,p=Math.hypot(u,v),a=p*(1+BULGE*.25);let r=a;for(let i=0;i<6;i++)r-=(r*(1+BULGE*r*r)-a)/(1+3*BULGE*r*r);const k=p?r/p:1;return[(.5+u*k)*W*zoom+offX,(.5+v*k)*H*zoom+offY]}
+const seenAt=(x,y)=>[(x-offX)/zoom,(y-offY)/zoom],shown=(x,y)=>[x*zoom+offX,y*zoom+offY];
 // the screen changed under a finger (a phone turned, a window pulled): the finger is still on the same spot of the glass, so everything it remembers is looked up again there. No jump, no throw
 function refit(){for(const f of fing.values()){for(const p of f.log)[p[1],p[2]]=seenAt(p[3],p[4]);const z=f.log[f.log.length-1];f.px=f.gx=f.tx=z[1];f.py=f.gy=f.ty=z[2];f.past=[]}}
 // ---------- sizes: the box fills the screen, whatever its shape; a fine CRT grid (about one dot per point), a slightly larger grid for lettering, and a scene scale that adapts

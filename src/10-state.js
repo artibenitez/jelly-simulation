@@ -1,7 +1,6 @@
 const $=i=>document.getElementById(i),c=$('c'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),M=12,N=64,F=24;
 let gl=null,gpu=null; // one of these draws: WebGPU where the phone has it, WebGL otherwise
-const BULGE=.10; // how far the front of the tube bulges: the picture is bent by it (70-webgpu.js, 60-webgl.js) and the finger bent back
 const EYE=487; // depth of the viewer, in front of the glass
 // game mode: hoops to score through, and a marble with more weight. Without it, the jelly and the marble alone. The box is the same
 let game=true;try{const g=localStorage.getItem('marble-game');if(g)game=g==='on'}catch(e){}if(window.__game!==undefined)game=window.__game;

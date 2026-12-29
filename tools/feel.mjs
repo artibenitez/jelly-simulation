@@ -54,7 +54,7 @@ for(const[A,B]of[[[393,712],[844,369]],[[844,369],[393,712]],[[1440,850],[900,50
   for(let i=1;i<=40;i++){s.resize(1440-i*26,802);look()}for(const[x,y]of[[844,321],[320,432],[2560,1032],[1440,802]]){s.resize(x,y);look()}}
  ok('a changing window keeps marble and hoop, inside, on the wall',!lost&&!outside&&!loose,{lost,outside,loose})}
 // the bulging glass: a raw finger, and where the shader's own sum (written out again here) draws the marble on the screen. In the middle, at the edges, in the corners
-for(const[w,h]of[[393,712],[844,342],[320,432],[820,1132],[1440,802],[2560,1032]]){const E={},F={},s=await load(root,{w,h});s.ev('wait=99;HEFT.pull=0;hid=true');s.run(200);const z=s.ev('zoom'),ox=s.ev('offX'),oy=s.ev('offY'),W=s.J().W,H=s.J().H,B=s.ev('BULGE'),L=12+s.J().R*1.1;
+for(const[w,h]of[[393,712],[844,342],[320,432],[820,1132],[1440,802],[2560,1032]]){const E={},F={},s=await load(root,{w,h});s.ev('wait=99;HEFT.pull=0;hid=true');s.run(200);const z=s.ev('zoom'),ox=s.ev('offX'),oy=s.ev('offY'),W=s.J().W,H=s.J().H,B=0,L=12+s.J().R*1.1;
  const tube=(X,Y)=>{const u=(X-ox)/(W*z)-.5,v=(Y-oy)/(H*z)-.5,k=(1+B*(u*u+v*v))/(1+B*.25);return[W*(.5+u*k),H*(.5+v*k)]},drawn=m=>{let X=m.x*z+ox,Y=m.y*z+oy;for(let i=0;i<60;i++){const q=tube(X,Y);X+=(m.x-q[0])*z*.8;Y+=(m.y-q[1])*z*.8}return[X,Y]};
  let miss=0,off=0;for(const[n,i,j]of[['middle',0,0],['edge',1,0],['edge',0,1],['edge',-1,0],['edge',0,-1],['corner',1,1],['corner',-1,1],['corner',1,-1],['corner',-1,-1]]){
   s.ev(`Object.assign(b,{x:${W/2+i*(W/2-L)},y:${H/2+j*(H/2-L)},z:${s.J().R},vx:0,vy:0,vz:0})`);const m=s.J().seen,p=drawn(m);s.touch('down',...p,1,T);s.run(30);const f=s.ev('fing.get(1).spot');off=Math.max(off,Math.hypot(...f)*m.r*z);if(s.J().holder!==1)miss++;s.run(900);
