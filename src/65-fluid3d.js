@@ -1,9 +1,10 @@
 // ---------- the jelly as a true volume: a small 3D fluid on the graphics chip. Physics and symbols: research/PRIMER.md
-// const f=makeFluid3D(dev);  each frame: f.step(encoder,{dt,box:[x0,y0,x1,y1,depth],marble:{x,y,z,vx,vy,vz,r},fingers:[same],hits:[{x,y,z,nx,ny,nz,f}]})
+// const f=makeFluid3D(dev);  each frame: f.step(encoder,{dt,box:[x0,y0,x1,y1,depth],corner:radius (left out: .76 of the marble's, at most 60),marble:{x,y,z,vx,vy,vz,r},fingers:[same],hits:[{x,y,z,nx,ny,nz,f}]})
 // f.vol: xyz = velocity in points/s, w = light. Sample at ((p.xy-box.xy)/(box.zw-box.xy), p.z/depth). Everything in world points; n points from the marble to what it hit.
+// Below about 42 steps a second the springiness is softened: a stiffer one flips back and forth for ever (tested).
 // At most two steps per submitted encoder (the settings live in two small buffers).
 function makeFluid3D(dev,{dims=[32,64,20],...tune}={}){
- const T0={nu:14,G:300,lam:.7,yield:.5,slip:.35,fade:1.05,warm:.95,cap:3000,mac:1,visc:4,cycles:1,pre:1,post:1,bottom:6},K={...T0,...tune};
+ const T0={nu:14,G:300,lam:.7,yield:.5,slip:.35,fade:1.05,warm:.95,cap:3000,mac:1,visc:4,cycles:1,pre:2,post:2,bottom:6},K={...T0,...tune};
  const [NX,NY,NZ]=dims,L=[0,1,2].map(l=>dims.map(n=>n>>l)),off=[0];if(dims.some(n=>n%4))throw Error('fluid3d: sizes must be multiples of 4');
  for(const d of L)off.push(off.at(-1)+d[0]*d[1]*d[2]);
  const head=`struct U{lo:vec3f,dt:f32,size:vec3f,k:f32,B:vec4f,V:vec3f,hole:f32,nu:f32,G:f32,lam:f32,yi:f32,slip:f32,fade:f32,warm:f32,cap:f32,mac:f32,p0:f32,p1:f32,p2:f32,fp:array<vec4f,4>,fv:array<vec4f,4>,hp:array<vec4f,4>,hn:array<vec4f,4>};
@@ -84,9 +85,9 @@ fn cf(I:vec3i,a:i32)->f32{var s=0.;for(var n=0;n<4;n++){var o=vec3i(0);o[(a+1)%3
  // the old stretch texture is spent after step 1 and serves as scratch until the next frame
  const sets=[0,1].map(i=>{const u=ub[i],o=E[i],n=E[i^1];return{carry:set('carry',u,sm,vol,o,A,n),push:set('push',u,sm,vol,A,n,B),t0:set('thick',u,B,B,A),t1:set('thick',u,A,B,o),t2:set('thick',u,o,B,A),gather:set('gather',u,o,Pb,Rb,Wb),free:set('free',u,o,Pb,vol)}});
  let flip=0;const num=(x,m)=>Number.isFinite(x)?Math.min(m,Math.max(-m,x)):0,g4=n=>Math.ceil(n/4);
- function step(en,{dt,box,marble:b={},fingers=[],hits=[]}){
+ function step(en,{dt,box,corner,marble:b={},fingers=[],hits=[]}){
   const h=(box[2]-box[0])/NX,s=dt>0?Math.min(dt,1/30):1/120,vel=o=>{const v=[num(o.vx,1e5),num(o.vy,1e5),num(o.vz,1e5)],k=Math.min(1,K.cap/Math.max(1,Math.hypot(...v)));return v.map(x=>x*k)},pos=o=>[num(o.x,1e4),num(o.y,1e4),num(o.z,1e4)],r=num(b.r,h*8),z=num(b.z,1e4);
-  ua.fill(0);ua.set([box[0],box[1],0,s,box[2]-box[0],box[3]-box[1],box[4],Math.min(r*.95||44,60),...pos(b),r,...vel(b),r>0&&Math.abs(z)<r?Math.sqrt(r*r-z*z)+1.5*h:0,K.nu,Math.min(K.G,.34/s/s),K.lam,K.yield,K.slip,K.fade,K.warm,K.cap,K.mac]);
+  ua.fill(0);ua.set([box[0],box[1],0,s,box[2]-box[0],box[3]-box[1],box[4],num(corner,h*8)||Math.min(r*.76||35,60),...pos(b),r,...vel(b),r>0&&Math.abs(z)<r?Math.sqrt(r*r-z*z)+1.5*h:0,K.nu,Math.min(K.G,1/(6*s*s)),K.lam,K.yield,K.slip,K.fade,K.warm,K.cap,K.mac]);
   fingers.slice(0,4).forEach((f,i)=>{ua.set([...pos(f),num(f.r??24,200)],28+i*4);ua.set(vel(f),44+i*4)});hits.slice(0,4).forEach((o,i)=>{ua.set([...pos(o),Math.min(1,Math.max(0,num(o.f,1)))],60+i*4);ua.set([num(o.nx,1),num(o.ny,1),num(o.nz,1)],76+i*4)});
   dev.queue.writeBuffer(ub[flip],0,ua);const c=en.beginComputePass({label:'fluid3d'}),S=sets[flip],run=(p,g,d,half)=>{c.setPipeline(p);c.setBindGroup(0,g);c.dispatchWorkgroups(g4(half?d[0]/2:d[0]),g4(d[1]),g4(d[2]))};
   run(pipe.carry,S.carry,dims);run(pipe.push,S.push,dims);run(pipe.thick,S.t0,dims);run(pipe.thick,S.t1,dims);for(let i=2;i<K.visc;i+=2){run(pipe.thick,S.t2,dims);run(pipe.thick,S.t1,dims)}run(pipe.gather,S.gather,dims);

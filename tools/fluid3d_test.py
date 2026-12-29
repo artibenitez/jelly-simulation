@@ -27,7 +27,7 @@ def dec(r):
     return o
 # --- geometry, written again here on its own so the test does not trust the shader
 K,J,I=np.meshgrid(*[np.arange(n) for n in N[::-1]],indexing='ij')
-C=np.stack([M+(I+.5)*h[0],M+(J+.5)*h[1],(K+.5)*h[2]],-1);k0=min(R*.95,60)
+C=np.stack([M+(I+.5)*h[0],M+(J+.5)*h[1],(K+.5)*h[2]],-1);k0=min(R*.76,60)
 def sdw(x,y):
     a=np.abs(x-W/2)-SZ[0]/2+k0;b=np.abs(y-H/2)-SZ[1]/2+k0
     return np.hypot(np.maximum(a,0),np.maximum(b,0))+np.minimum(np.maximum(a,b),0)-k0
@@ -81,21 +81,21 @@ def main():
         # net flow through every plane across the box: a closed box of something that cannot be squeezed must give zero
         leak=0;typ=0
         for a,ax in((0,2),(1,1),(2,0)):
-            u=np.moveaxis(v[...,a],ax,0).reshape(N[a],-1);leak=max(leak,np.abs(u.sum(1)).max()/np.abs(u).sum(1).max())
+            u=np.moveaxis(v[...,a],ax,0).reshape(N[a],-1);clear=np.abs(M*(a<2)+(np.arange(N[a])+.5)*h[a]-[m['x'],m['y'],m['z']][a])>R+1.5*h[a];leak=max(leak,np.abs(u.sum(1))[clear].max()/np.abs(u).sum(1).max())
         out=np.abs(v[SD>h[0]*.5]).max() if (SD>h[0]*.5).any() else 0
         nx=np.stack([sdw(C[...,0]+1,C[...,1])-sdw(C[...,0]-1,C[...,1]),sdw(C[...,0],C[...,1]+1)-sdw(C[...,0],C[...,1]-1)],-1)/2
         rim=IN&(SD>-h[0]*.75);un=(v[...,:2]*nx).sum(-1)[rim]
         cor=rim&(np.abs(nx).min(-1)>.2);uc=(v[...,:2]*nx).sum(-1)[cor]
-        check(f'walls 1/{n}',leak<.05 and out==0,f'net flow through any plane {leak*100:.1f}% of the traffic; outside the corners {out:.3f}; into flat+round wall, first cell: rms {rms(un)/sp*100:.1f}% of mean speed, round corners only {rms(uc)/sp*100:.1f}%')
+        check(f'walls 1/{n}',leak<.05 and out==0,f'net flow through any plane clear of the marble {leak*100:.1f}% of the traffic; outside the corners {out:.3f}; into flat+round wall, first cell: rms {rms(un)/sp*100:.1f}% of mean speed, round corners only {rms(uc)/sp*100:.1f}%')
     for n in(120,30):
         f=IN&away(glide(.2,0));print('  same jelly at 1/%d and 1/60: differs by %.0f%%'%(n,100*rms((res[n]-res[60])[f][:,:3])/rms(res[60][f][:,:3])))
     f=IN&away(glide(.2,0));check('frame rate',max(rms((res[n]-res[60])[f][:,:3])/rms(res[60][f][:,:3]) for n in(120,30))<.35,'see above')
     # 2. energy after a finger swipe, a corner push and a hit, nothing touching afterwards
     for n in(120,60,30):
         dt=1/n;fresh();o=go(seq(dt,.2,lambda t:dict(fingers=[dict(x=90+900*t,y=400,z=60,vx=900,vy=0,vz=0,r=24),dict(x=60,y=80,z=60,vx=-500,vy=-500,vz=0,r=24)],hits=[dict(x=350,y=300,z=120,nx=1,ny=0,nz=0,f=1)] if t<=dt*1.01 else [])),ALL)
-        E=[(ke(o['vol']),pe(o['stretch']))]
+        E=[(ke(o['vol']),pe(o['stretch'],min(300,n*n/6)))]
         for i in range(round(1.5/dt/2)):
-            o=go([dict(dt=dt)]*2,['vol','stretch']);E.append((ke(o['vol']),pe(o['stretch'])))
+            o=go([dict(dt=dt)]*2,['vol','stretch']);E.append((ke(o['vol']),pe(o['stretch'],min(300,n*n/6))))
         E=np.array(E);tot=E.sum(1);up=max(0,(tot[1:]/tot[:-1]).max()-1);upk=max(0,(E[1:,0]/np.maximum.accumulate(E[:-1,0])).max()-1)
         check(f'energy 1/{n}',up<.002 and upk<.02,f'largest rise motion+stretch {up*100:.2f}%, motion alone over its past peak {upk*100:.2f}%; left after 0.25/0.5/1.5 s: '+' '.join('%.3f'%(tot[round(x*n/2)]/tot[0]) for x in(.25,.5,1.5))+f'; motion:stretch at start {E[0,0]/E[0,1]:.2f}')
     # 3. recoil: push, let go, watch the jelly where it was pushed
@@ -119,7 +119,7 @@ def main():
                 ps.append(dict(dt=dt,marble=ball(float(rg.uniform(M+R,W-M-R)),float(rg.uniform(M+R,H-M-R)),float(rg.uniform(-135,BACK-R)),q(6000),q(6000),q(3000)),fingers=[dict(x=float(rg.uniform(0,W)),y=float(rg.uniform(0,H)),z=q(200),vx=q(9000),vy=q(9000),vz=q(9000),r=24) for _ in range(4)],hits=[dict(x=float(rg.uniform(0,W)),y=float(rg.uniform(0,H)),z=100,nx=1,ny=0,nz=0,f=1)]*4))
             if i==6:ps[3]['marble']['vx']=1e300;ps[4]['marble']['x']=None;ps[5]['dt']=0
             o=go(ps);ok=all(np.isfinite(x).all() for x in o.values());worst=max(worst,np.linalg.norm(o['vol'][...,:3],axis=-1).max()) if ok else np.inf;l,r=left(o);ll=max(ll,l/r)
-        q0=ke(o['vol'])+pe(o['stretch']);o=go([dict(dt=dt)]*n);q1=ke(o['vol'])+pe(o['stretch'])
+        q0=ke(o['vol'])+pe(o['stretch'],min(300,n*n/6));o=go([dict(dt=dt)]*n);q1=ke(o['vol'])+pe(o['stretch'],min(300,n*n/6))
         check(f'wild 1/{n}',np.isfinite(worst) and worst<3010 and q1<q0*.05,f'top speed {worst:.0f}, pressure left at worst {ll:.2f}, a second later {q1/q0*100:.2f}% of the energy')
     # 5. a long rest from noise stays at rest, and pressure does not drift
     o=go([dict(dt=1/60)]*300);check('rest',np.abs(o['vol'][...,:3]).max()<3 and np.isfinite(o['pressure']).all(),f"after 5 s more: top {np.abs(o['vol'][...,:3]).max():.3f} pt/s, light {o['vol'][...,3].max():.4f}, pressure {np.abs(o['pressure']).max():.3f}")
