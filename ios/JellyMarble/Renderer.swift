@@ -41,7 +41,7 @@ final class Renderer {
         fluid = try Fluid(device: device, linear: linear, make: compute)
         specks = device.makeBuffer(length: Renderer.speckCount * 48, options: .storageModeShared)!; memset(specks.contents(), 0, specks.length)
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r16Float, width: 256, height: 256, mipmapped: false); noise = device.makeTexture(descriptor: d)!
-        func halfFloat(_ n: Int) -> UInt16 { if n == 0 { return 0 }; let e = Int(log2(Double(n))) - 10; return UInt16((e + 15) << 10 | Int(((Double(n) / 1024 / pow(2, Double(e)) - 1) * 1024).rounded())) }
+        func halfFloat(_ n: Int) -> UInt16 { if n == 0 { return 0 }; let e = Int(log2(Double(n))) - 10; let part = Double(n) / 1024 / pow(2, Double(e)) - 1; return UInt16((e + 15) << 10 | Int((part * 1024).rounded())) }
         let v = (0..<65536).map { _ in halfFloat(Int.random(in: 0..<1024)) }
         noise.replace(region: MTLRegionMake2D(0, 0, 256, 256), mipmapLevel: 0, withBytes: v, bytesPerRow: 512)
     }
@@ -95,7 +95,12 @@ final class Renderer {
         let hits = Array(w.hits.prefix(4)), d = min(dt, 0.034); fill(w, g, d, hits, light, dark); w.hits = []
 
         let V = w.view, un = simd_dot(w.p - V.eye, V.fwd) / V.focal
-        let hands = w.fingers.values.map { f in Fluid.Body(p: V.eye + (V.fwd * V.focal + V.right * (f.target.x - w.W / 2) + V.up * (f.target.y - w.H / 2)) * un, v: (V.right * f.velocity.x + V.up * f.velocity.y) * un * 0.7, r: World.fingerR) }
+        var hands: [Fluid.Body] = []
+        for f in w.fingers.values {
+            let across: V3 = V.right * (f.target.x - w.W / 2), along: V3 = V.up * (f.target.y - w.H / 2), ray: V3 = V.fwd * V.focal + across + along
+            let speed: V3 = V.right * f.velocity.x + V.up * f.velocity.y
+            hands.append(Fluid.Body(p: V.eye + ray * un, v: speed * (un * 0.7), r: World.fingerR))
+        }
         fluid.encode(cmd, dt: dt, box: (V3(20, 20, 0), V3(w.W - 40, w.H - 40, World.back)), marble: .init(p: w.p, v: w.v, r: w.R), fingers: hands, hits: hits)
 
         let ub = device.makeBuffer(bytes: u, length: u.count * 4, options: .storageModeShared)!
@@ -138,15 +143,18 @@ final class Renderer {
         func put(_ i: Int, _ x: Double...) { for (j, y) in x.enumerated() { u[i + j] = Float(y) } }
         let q = w.spin, a = q.real, x = q.imag.x, y = q.imag.y, z = q.imag.z, m = w.lie, V = w.view
         put(0, w.W, w.H, w.t.truncatingRemainder(dividingBy: 900), dt); put(4, m.p.x, m.p.y, m.r, 0); put(8, w.hitAngle, w.squash, w.v.x, w.v.y)
-        put(12, 1 - 2 * (y * y + z * z), 2 * (x * y - a * z), 2 * (x * z + a * y), 0); put(16, 2 * (x * y + a * z), 1 - 2 * (x * x + z * z), 2 * (y * z - a * x), 0); put(20, 2 * (x * z - a * y), 2 * (y * z + a * x), 1 - 2 * (x * x + y * y), 0)
+        let xx = 2 * x * x, yy = 2 * y * y, zz = 2 * z * z, xy = 2 * x * y, xz = 2 * x * z, yz = 2 * y * z, ax = 2 * a * x, ay = 2 * a * y, az = 2 * a * z
+        put(12, 1 - yy - zz, xy - az, xz + ay, 0); put(16, xy + az, 1 - xx - zz, yz - ax, 0); put(20, xz - ay, yz + ax, 1 - xx - yy, 0)
         put(24, 0.40, 0.52, 1, 0); put(28, 0.17, 0.20, 0.80, 1); put(32, Double(g.lw), Double(g.lh), Double(g.cell), exp(-dt * 20))
-        put(36, w.holder == nil ? 0 : 1, w.calm ? 1 : 0, Double(hits.count), w.bulge.contains { $0.contains { abs($0) > 0.12 } } ? 1 : 0)
+        let bulging = w.bulge.contains { side in side.contains { abs($0) > 0.12 } }
+        put(36, w.holder == nil ? 0 : 1, w.calm ? 1 : 0, Double(hits.count), bulging ? 1 : 0)
         for (i, f) in w.fingers.prefix(4).enumerated() { put(396 + i * 4, f.value.target.x, f.value.target.y, f.key == w.holder ? 0 : World.fingerR, 0) }
         for (j, o) in w.ripples.enumerated() where o.age < 1.6 { put(72 + j * 4, o.field.x, o.field.y, o.age, o.f); put(412 + j * 4, o.at.x, o.at.y, o.at.z, 0) }
         for (j, h) in hits.enumerated() { put(88 + j * 8, h.field.x, h.field.y, h.f, h.count); put(92 + j * 8, h.fieldN.x, h.fieldN.y, spark, h.wall ? 1 : 0.35); spark = (spark + h.count).truncatingRemainder(dividingBy: 4096) }
         for n in 0..<World.samples { for k in 0..<4 { u[120 + n * 4 + k] = Float(w.bulge[k][n]) } }
         put(376, V.eye.x, V.eye.y, V.eye.z, V.focal); put(380, V.right.x, V.right.y, V.right.z); put(384, V.up.x, V.up.y, V.up.z); put(388, V.fwd.x, V.fwd.y, V.fwd.z, w.v.z); put(392, w.p.x, w.p.y, w.p.z, w.R)
-        let go = simd_length(w.v); inkDue = go > 140 && w.isInJelly ? inkDue + min(go * 4, 7000) * min(1, (go - 140) / 300) * (w.calm ? 0.4 : 1) * dt : 0
+        let go = simd_length(w.v)
+        if go > 140 && w.isInJelly { let shed = min(go * 4, 7000) * min(1, (go - 140) / 300); inkDue += shed * (w.calm ? 0.4 : 1) * dt } else { inkDue = 0 }
         let drops = Int(inkDue); inkDue -= Double(drops); u[383] = Float(inkAt); u[387] = Float(drops); inkAt = (inkAt + drops) % Renderer.ink
         for i in 0..<3 { u[428 + i] = light[i]; u[432 + i] = dark[i] }
     }

@@ -88,7 +88,7 @@ final class Sound {
             var lo = 0.0, band = 0.0; let m = min(n, Int(z.length * rate)), rise = max(1, Int(z.attack * rate))
             for i in 0..<m {
                 let x = Double(i) / Double(max(m, 1)), c = 2 * sin(.pi * min(z.f0 * pow(z.f1 / z.f0, x), 7500) / rate), hi = Double.random(in: -1...1) - lo - band / z.q
-                band += c * hi; lo += c * band; let g = i < rise ? Double(i) / Double(rise) : pow(0.002, (x - Double(rise) / Double(m)) / max(0.001, 1 - Double(rise) / Double(m)))
+                band += c * hi; lo += c * band; var g = Double(i) / Double(rise); if i >= rise { let a = Double(rise) / Double(m); g = pow(0.002, (x - a) / max(0.001, 1 - a)) }
                 mono[i] += Float(band / z.q * z.volume * g)
             }
         }

@@ -77,7 +77,8 @@ final class World {
         } } }
         let slack = -log(max(hx / X, hy / Y)), T = slack / 5, E = slack * 0.4, top = need.max() ?? 0
         let n = top + T * log(need.reduce(0) { $0 + exp(($1 - top) / T) })
-        let focal = want * exp(n <= -E ? 0 : n >= E ? -n : -((n + E) * (n + E)) / (4 * E))
+        var ease = 0.0; if n >= E { ease = -n } else if n > -E { let c = n + E; ease = -(c * c) / (4 * E) }
+        let focal = want * exp(ease)
         let r = View(eye: V3(W / 2, H / 2, CZ) - fwd * D, right: right, up: up, fwd: fwd, focal: focal, w: W, h: H)
         cached = (yaw, pitch, r); return r
     }
@@ -229,7 +230,7 @@ final class World {
         }
         h.count = (f * (h.wall ? 46 : 18)).rounded(); hits.append(h)
         if h.wall { ripples[nextRipple % 4] = Ripple(field: at, at: h.at, age: 0, f: calm ? f * 0.3 : f); nextRipple += 1 }
-        let sx = project(p).p.x, pan = clamp((W / 2 + (sx - W / 2) * (World.eye + p.z) / World.eye) / W * 2 - 1, -1, 1) * 0.7
+        let sx = project(p).p.x - W / 2, across = sx * (World.eye + p.z) / World.eye, pan = clamp(across / W * 2, -1, 1) * 0.7
         onHit(kind, f, pan, clamp((p.z - REST) / max(1, BACK - R - REST), 0, 1))
     }
 
@@ -309,12 +310,12 @@ final class World {
         if held {
             fz = 0; if lift == 0 { from = ga == 2 && gs > 0 ? REST : max(0, was) }
             lift = min(1, lift + h / 1.5); let c = lift * lift * (3 - 2 * lift), to = from + (OUT - from) * c * (0.4 + 0.6 * wi)
-            v += w * (((to - was) * 90 / wi - simd_dot(w, v) * 17) * h)
+            let pull = (to - was) * 90 / wi - simd_dot(w, v) * 17; v += w * (pull * h)
         } else {
             lift = 0; if was < 0 { v[ga] += 2600 * h * gs }
             if was >= 0 || ga != 2 {
                 let calmly = 1 / (1 + (v.x * v.x + v.y * v.y + fz * fz).squareRoot() / 260)
-                v.z += ((REST - p.z) * (1 + 1.6 * calmly) * G.y * G.y - v.z * (0.35 + 2 * calmly) + 150 * G.z) * h
+                let spring = (REST - p.z) * (1 + 1.6 * calmly) * G.y * G.y, damp = v.z * (0.35 + 2 * calmly); v.z += (spring - damp + 150 * G.z) * h
             }
         }
         // one side of the box. Where gravity presses it down it comes to rest instead of ticking, and rolling there is slower
@@ -332,20 +333,23 @@ final class World {
             if held || d >= R { isIn = d >= R - 1e-6 }
         }
         v.z = clamp(v.z, -5200, 5200); p.z += v.z * h; if ga == 2 { through() }; wall(2, 1); wall(2, -1)
-        if let f = hand { push(((f.uv.x + f.offset.x - bu()) * 1500 - simd_dot(r, v) * 56) * h, ((f.uv.y + f.offset.y - bv()) * 1500 - simd_dot(u, v) * 56) * h) }
+        if let f = hand {
+            let gx = f.uv.x + f.offset.x - bu(), gy = f.uv.y + f.offset.y - bv(), sx = simd_dot(r, v), sy = simd_dot(u, v)
+            push((gx * 1500 - sx * 56) * h, (gy * 1500 - sy * 56) * h)
+        }
         else if was >= 0 { v.x += 150 * G.x * h; v.y += 150 * G.y * h } // heavier than the jelly: it sinks slowly and lies on the bottom
         // the hand also pulls: jelly between finger and marble drags it along
         if !held { for f in fingers.values {
             let d = length2(SIMD2(bu(), bv()) - f.uv), g = (R + F) * 2.3
             if d < g && d > R * 0.5 { let c = (1 - d / g) * (1 - d / g), sp = length2(f.velocity); if sp > 20 { let m = min(1, c * 26 * h); fz += push((f.velocity.x - simd_dot(r, v)) * m, (f.velocity.y - simd_dot(u, v)) * m) } }
         } }
-        let sp = (v.x * v.x + v.y * v.y + fz * fz).squareRoot(), dr = exp(-(depth < 0 ? 0.12 : 0.16 + 34 / (sp + 70) + sp * 0.00005) * h)
+        let sp = (v.x * v.x + v.y * v.y + fz * fz).squareRoot(), thickness = depth < 0 ? 0.12 : 0.16 + 34 / (sp + 70) + sp * 0.00005, dr = exp(-thickness * h)
         v.x *= dr; v.y *= dr; fz = min(5200, fz * dr); if sp > 5200 { v.x *= 5200 / sp; v.y *= 5200 / sp }
         p.x += v.x * h; p.y += v.y * h; if ga != 2 { through() }
         for (id, f) in fingers where id != holder && !f.fresh {
             var d = SIMD2(bu(), bv()) - f.uv, l = length2(d); let old = f.touching; f.touching = l < R + F; if !f.touching { continue }
             var m = R + F - l; if l < 0.01 { d = SIMD2(0, -1); l = 1; m = R + F }
-            let n = d / l, rv = (simd_dot(r, v) - f.velocity.x) * n.x + (simd_dot(u, v) - f.velocity.y) * n.y, dir = r * n.x + u * n.y
+            let n = d / l, vx = simd_dot(r, v) - f.velocity.x, vy = simd_dot(u, v) - f.velocity.y, rv = vx * n.x + vy * n.y, dir = r * n.x + u * n.y
             p += dir * m; if rv < 0 { fz += push(-1.72 * rv * n.x, -1.72 * rv * n.y); if !old { hit(.stick, -rv, -n.x, -n.y) } }
         }
         p.z = clamp(p.z, limit(2, 1, held, w), limit(2, -1, held, w)); for a in 0..<2 { wall(a, 1); wall(a, -1) }
@@ -372,7 +376,7 @@ final class World {
         let n = Int(clamp((far / 10).rounded(.up), max(3, (dt * 360).rounded()), 120)); for i in 1...n { step(dt / Double(n), Double(i) / Double(n)) }
         let ws = max(1, Int((dt * 180).rounded())), z = dt / Double(ws), N = World.samples
         for w in 0..<4 { for _ in 0..<ws {
-            for i in 1..<(N - 1) { bulgeV[w][i] += ((bulge[w][i - 1] + bulge[w][i + 1] - 2 * bulge[w][i]) * 4200 - bulge[w][i] * 380 - bulgeV[w][i] * 7) * z }
+            for i in 1..<(N - 1) { let d = bulge[w][i], bend = bulge[w][i - 1] + bulge[w][i + 1] - 2 * d, vel = bulgeV[w][i]; bulgeV[w][i] = vel + (bend * 4200 - d * 380 - vel * 7) * z }
             for i in 1..<(N - 1) { bulge[w][i] = clamp(bulge[w][i] + bulgeV[w][i] * z, -22, 17) }
         } }
         for i in 0..<4 { ripples[i].age += dt }

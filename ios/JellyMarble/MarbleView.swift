@@ -42,12 +42,12 @@ final class TankView: UIView {
         link?.invalidate(); link = nil; world.letAllGo(); ids = [:]
         guard awake, let screen = window?.screen, renderer != nil else { haptics.stop(); sound.stop(); return }
         sound.start(); haptics.start(); last = 0
-        let l = CADisplayLink(target: self, selector: #selector(frame(_:))), top = Float(screen.maximumFramesPerSecond)
+        let l = CADisplayLink(target: self, selector: #selector(tick(_:))), top = Float(screen.maximumFramesPerSecond)
         l.preferredFrameRateRange = CAFrameRateRange(minimum: min(60, top), maximum: top, preferred: top); l.add(to: .main, forMode: .common); link = l
     }
     override func layoutSubviews() { super.layoutSubviews(); world.resize(bounds.width, bounds.height) }
 
-    @objc private func frame(_ l: CADisplayLink) {
+    @objc private func tick(_ l: CADisplayLink) {
         // the time this picture will be seen, so motion is even also when the screen changes its pace
         let now = l.targetTimestamp, dt = last == 0 ? 1.0 / 60 : min(0.034, max(0.001, now - last)); last = now
         world.advance(dt); haptics.pull(world.drag, now: now)
