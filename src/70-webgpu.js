@@ -51,7 +51,7 @@ fn wind(x:vec3f)->vec3f{if(VOL){return textureSampleLevel(J3,smp,cell(x),0.).xyz
  if(i<NM&&i>=NM-INK){let V=vec3f(u.V,u._c);let sp=max(length(V),1.);let d=V/sp;let at=u.wb.xyz;let rr=u.wb.w*1.08;
   if(f32((i-(NM-INK)+INK-u32(u._a))%INK)<u._b){var s=cross(d,normalize(at-u.eye));if(dot(s,s)<.03){s=u.right;}let x=hs(vec2f(f*.017,u.t+1.))*2.-1.;p.v=d*sqrt(1.-x*x)+normalize(s)*x;p.o=1.;p.r=vec2f(.35+1.5*pow(hs(vec2f(u.t,f*.023)),1.6),hs(vec2f(f*.0113,9.)));p.l=p.r.x;p.k=1.;}
   if(p.l<=0.){return;}
-  if(p.o>.5){let o=normalize(p.v-d*min(sp*.34/u.wb.w*u.dt,.6));if(dot(o,d)>-.08&&sp>90.&&at.z>-u.wb.w*.3){p.v=o;p.p=at+o*rr;p.e=smoothstep(0.,9.,-sdb(p.p.xy));P0[i]=p;return;}
+  if(p.o>.5){let o=normalize(p.v-d*min(sp*.34/u.wb.w*u.dt,.6));if(dot(o,d)>-.08&&sp>90.&&min(min(at.z,ZB-at.z),-sdw(at.xy,rest()))>-u.wb.w*.3){p.v=o;p.p=at+o*rr;p.e=smoothstep(0.,9.,-sdb(p.p.xy));P0[i]=p;return;}
    // let go somewhere along this frame's path, and carried from that very moment on: so one frame's piece of line joins the next without a step
    p.o=0.;let k=o-d*dot(o,d);let h=hs(vec2f(f*.029,u.t));p.p=at+k/max(length(k),.2)*rr-V*u.dt*h;let w=wind(p.p);p.p-=w*u.dt*(1.-h);p.v=w;if(dot(o,d)<-.6){p.l=min(p.l,.3);} // turned back at a wall: what it carried goes quickly
   }else{p.v=wind(p.p);}
@@ -85,13 +85,14 @@ fn side(o:vec2f,d0:vec2f,w:vec4f,s:f32)->vec3f{let d=select(d0,vec2f(1e-4),abs(d
  if(z.x>0.&&z.y>0.){let r=o-c-sign(e)*(h-k);let A=dot(d,d);let B=dot(r,d);let q=B*B-A*(dot(r,r)-k*k);if(q<0.){return vec3f(select(t,1e9,s<0.),n);}t=(-B+s*sqrt(q))/A;n=(r+d*t)/k;}return vec3f(t,n);}
 // what a line sees of the five inner walls; tu = how far the box is turned, 0..1
 fn tank(o:vec3f,d:vec3f,w:f32,tu:f32)->vec2f{let zb=select(-o.z/min(d.z,-1e-4),(ZB-o.z)/max(d.z,1e-4),d.z>0.);var e=side(o.xy,d.xy,rest(),1.);e=side(o.xy,d.xy,wl(o.xy+d.xy*min(e.x,zb)),1.);
- let back=zb<=e.x;if(back&&d.z<=0.){return vec2f(.04,.3);}let h=o+d*min(e.x,zb);var I=0.;var c=.3;var g=h.xy-u.S*.5;var n=vec3f(0.,0.,-1.);if(!back){n=vec3f(-e.yz,0.);g=select(vec2f(g.x,h.z),vec2f(h.z,g.y),abs(n.x)>abs(n.y));}
+ let back=zb<=e.x;let nf=back&&d.z<=0.;let fb=1.-smoothstep(-.35,.35,u.fwd.z);if(nf&&fb<=0.){return vec2f(.04,.3);}let h=o+d*min(e.x,zb);var I=0.;var c=.3;var g=h.xy-u.S*.5;var n=vec3f(0.,0.,select(-1.,1.,nf));if(!back){n=vec3f(-e.yz,0.);g=select(vec2f(g.x,h.z),vec2f(h.z,g.y),abs(n.x)>abs(n.y));}
  let L=u.wb.xyz-h;let dl=length(L);let lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
- let mo=smoothstep(4.,70.,h.z);let gr=max(ln(g.x,44.,w),ln(g.y,44.,w));let mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022)*mo+mi*lit*.10*mo+lit*.072;
- I+=tu*(gr*.045*mo+.022+.032*max(dot(n,vec3f(-.35,-.80,-.48)),0.)+.13*exp(-select(ZB-h.z,-sdb(h.xy),back)*.10));
+ let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let gr=max(ln(g.x,44.,w),ln(g.y,44.,w));let mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022)*mo+mi*lit*.10*mo+lit*.072;
+ I+=tu*(gr*.045*mo+.022+.032*max(dot(n,vec3f(-.35,-.80,-.48)),0.)+.13*exp(-max(select(min(ZB-h.z,h.z+(1.-fb)*400.),-sdb(h.xy),back),0.)*.10));
  if(back){let r=h.xy-u.wb.xy;let bd=length(r);let an=atan2(r.y,r.x);
   let pr=ns(h.xy*.0085+vec2f(u.t*.05,-u.t*.03))*3.4+ns(h.xy*.021-vec2f(u.t*.04))*1.1+4.6*exp(-bd*bd/(u.B.z*u.B.z*7.))+.16*sin(an*3.+bd*.045-u.t*2.)*exp(-bd*.008);
-  let iso=smoothstep(.08,.025,abs(fract(pr*2.2)-.5));I+=iso*(.042+lit*.62);c+=iso*.5;I+=textureSampleLevel(K,smp,h.xy/u.S,0.).b*(.34+lit*.8);let z=(r-vec2f(.5,.75)*u.B.z)/u.B.z;I+=exp(-dot(z,z)*2.6)*.16;}
+  let iso=smoothstep(.08,.025,abs(fract(pr*2.2)-.5));I+=iso*(.042+lit*.62);c+=iso*.5;if(!nf){I+=textureSampleLevel(K,smp,h.xy/u.S,0.).b*(.34+lit*.8);}let z=(r-vec2f(.5,.75)*u.B.z)/u.B.z;I+=exp(-dot(z,z)*2.6)*.16;}
+ if(nf){I=mix(.04,I,fb);c=mix(.3,c,fb);}
  for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){I+=j.w*exp(-j.z*4.6)*exp(-abs(length(h-vec3f(j.xy,0.))-j.z*820.)*.09)*.15;}}
  return vec2f(I,c);}
 // the strokes of the jelly where a line crosses depth z, looked up in the field at w. x = light, y = cover, z = colour
@@ -115,8 +116,9 @@ fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec3f{let gz=vec2f(8.4,6.);let gg=g+vec2f
   let ms=smoothstep(lg+.4,lg-.4,al)*smoothstep(tk+.5,tk-.35,ac)*smoothstep(.05,.13,en);return vec3f(ms*(.15+.46*min(en,1.05)),ms,smoothstep(.70,.28,en));}
 @fragment fn fs(o:V)->@location(0) vec4f{let p=o.v*u.S;let S=u.S;let B=u.B;let R=u.wb.w;let rd=dir(p);let tu=smoothstep(0.,.05,1.-u.fwd.z);
  // where the line meets the box: the front glass, or a side when the box is turned
- var sd=1e3;var te=1e9;var en=vec3f(0.);var sn=vec2f(0.);let fro=rd.z>1.;if(fro){te=-u.eye.z/rd.z;en=u.eye+rd*te;sd=sdb(en.xy);}let face=sd<0.;var inn=face;
- if(fro&&!face&&tu>0.){var s=side(u.eye.xy,rd.xy,rest(),-1.);if(s.x<1e8){let a=side(u.eye.xy,rd.xy,wl(u.eye.xy+rd.xy*s.x),-1.);if(a.x<1e8){s=a;}let x=u.eye+rd*s.x;if(x.z>0.&&x.z<ZB){inn=true;te=s.x;en=x;sn=s.yz;}}}
+ var sd=1e3;var te=1e9;var en=vec3f(0.);var sn=vec2f(0.);let fro=rd.z>1.;if(fro){te=-u.eye.z/rd.z;en=u.eye+rd*te;sd=sdb(en.xy);}let face=sd<0.;var inn=face;var bk0=-1.; // bk0: seen through the back, and how far from its edge
+ if(!face&&tu>0.){var s=side(u.eye.xy,rd.xy,rest(),-1.);if(s.x<1e8){let a=side(u.eye.xy,rd.xy,wl(u.eye.xy+rd.xy*s.x),-1.);if(a.x<1e8){s=a;}let x=u.eye+rd*s.x;if(x.z>0.&&x.z<ZB){inn=true;te=s.x;en=x;sn=s.yz;}}
+  if(!inn&&rd.z<-1.){let t=(ZB-u.eye.z)/rd.z;let x=u.eye+rd*t;let k=-sdb(x.xy);if(k>0.){inn=true;te=t;en=x;bk0=k;}}}
  let mb=on(u.wb.xyz);let rs=R*mb.z;let pm=p-mb.xy;let d=length(pm); // distance from the marble's middle, in points on the screen
  var I=0.;var C=.3;var veil=0.;var G=0.;
  // the marble: always a perfect circle on the screen (true perspective would stretch it into an egg away from the middle), squashed along the last hit
@@ -124,13 +126,13 @@ fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec3f{let gz=vec2f(8.4,6.);let gg=g+vec2f
  let r2=dot(q,q);var tm=1e9;if(r2<1.&&mb.z<u.focal/41.){tm=1./mb.z-R*sqrt(1.-r2)/u.focal;}
  let dn=normalize(rd);if(inn){let e=select(en.z,-sd,face);let calmly=smoothstep(0.,26.,e);let zm=clamp(u.wb.z,20.,ZB-30.);
   // the gel bends what is behind it: ripples from hits, drag behind the marble
-  let q0=lies(u.eye+rd*((zm-u.eye.z)/rd.z));var w=vec2f(0.);
+  let q0=lies(u.eye+rd*(dot(vec3f(u.wb.xy,zm)-u.eye,u.fwd)/u.focal));var w=vec2f(0.);
   for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){let q=q0-j.xy;let l=length(q)+.01;let f=l-j.z*820.;w+=q/l*sin(f*.075)*exp(-abs(f)*.016)*j.w*exp(-j.z*2.6)*12.*calmly;}} // above 13 the picture would fold
   let qb=q0-B.xy;w-=u.V*min(1.,1900./max(length(u.V),1.))*.030*exp(-dot(qb,qb)/(B.z*B.z*4.5))*calmly;
   var nn=vec2f(0.);if(face&&e<60.){nn=nrm(en.xy);}let p1=p+scr(w)*mix(1.,.45,tu);
   let z=tank(u.eye,normalize(dir(p1-scr(nn)*exp(-e*.075)*9.)),1.25,tu);I=z.x;C=z.y; // the thick rim bends the room behind, gently; the gel itself is not bent
   // the jelly: planes facing the viewer, a quarter of the box apart. One rides at the marble's depth and takes the others with it; they fade in and out at both ends. More planes when turned, but a line meets about four at most
-  if(VOL){let r1=dir(p1);let ext=ZB*.5*u.fwd.z+(S.x*.5-M)*abs(u.fwd.x)+(S.y*.5-M)*abs(u.fwd.y);let lo=ZB*.5-ext;let gp=ZB*.25;let sm=clamp(vz(u.wb.xyz),lo+ext*.16,lo+ext*1.76);let j0=i32(ceil((lo-sm)/gp));let d0=dot(vec3f(S*.5,ZB*.5)-u.eye,u.fwd)-ZB*.5;let km=(d0+sm)/u.focal;
+  if(VOL){let r1=dir(p1);let ext=ZB*.5*abs(u.fwd.z)+(S.x*.5-M)*abs(u.fwd.x)+(S.y*.5-M)*abs(u.fwd.y);let lo=ZB*.5-ext;let gp=max(ZB*.25,ext*2./7.);let sm=clamp(vz(u.wb.xyz),lo+ext*.16,lo+ext*1.76);let j0=i32(ceil((lo-sm)/gp));let d0=dot(vec3f(S*.5,ZB*.5)-u.eye,u.fwd)-ZB*.5;let km=(d0+sm)/u.focal;
    for(var j=i32(floor((lo+2.*ext-sm)/gp));j>=j0;j--){let s=sm+f32(j)*gp;let k=(d0+s)/u.focal;let X=u.eye+r1*k;if(X.z<0.||X.z>ZB||(k>tm&&r2<.85)||sdw(X.xy,rest())>18.){continue;}
     let z=jel3((p1-S*.5)*k/km,X,km,f32(j));let q=smoothstep(0.,40.,s-lo)*smoothstep(0.,30.,lo+2.*ext-s)*min(exp(-max(s,-60.)*.0026)*1.3,1.1)*smoothstep(1.,14.,e+20.*tu);
     let c=z.y*min(q,1.);let v=z.x*q;I=max(I*(1.-c*.8),v);C=mix(C,z.z,c);if(k<tm){veil=max(veil,v);}}
@@ -142,7 +144,8 @@ fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec3f{let gz=vec2f(8.4,6.);let gg=g+vec2f
   I+=exp(-max(d-rs,0.)*.055)*.17;
   if(face){let lit=.45+.55*dot(scr(nn),normalize(vec2f(-.45,-.85)));
    G=exp(-e*.9)*smoothstep(-.3,.5,e)*(.44+.58*lit)+exp(-pow((e-7.)*.5,2.))*(.04+.22*pow(max(lit,0.),2.))+exp(-e*.09)*(.035+.07*max(lit,0.))+exp(-e*.12)*exp(-max(d-rs*1.1,0.)*.03)*.45;G*=1.-.90*tu;
-  }else{G=exp(-en.z*.12)*.015+exp(-(ZB-en.z)*.35)*.09+pow(1.-abs(dot(dn.xy,sn)),4.)*.02;} // a side seen from outside: clear glass, only its edges
+  }else if(bk0>0.){G=exp(-bk0*.35)*.09;
+  }else{let fb=1.-smoothstep(-.35,.35,u.fwd.z);G=exp(-en.z*mix(.12,.35,fb))*mix(.015,.09,fb)+exp(-(ZB-en.z)*.35)*.09+pow(1.-abs(dot(dn.xy,sn)),4.)*.02;} // a side seen from outside: clear glass, only its edges
   for(var i=0;i<4;i++){let g=u.GS[i];if(g.z>0.){let f=length(p-g.xy);I+=exp(-abs(f-g.z)*.9)*.95+exp(-abs(f-g.z-9.)*.9)*.25+exp(-f*.06)*.16;}}
  }
  if(!face){G+=exp(-max(sd,0.)*.4)*.12*(1.-.9*tu);}
@@ -193,7 +196,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   let i=0;for(const[id,f]of fing)if(i<4){const g=into(f.tx,f.ty),o=into(f.tx-f.vx/60,f.ty-f.vy/60);ua.set([...g,id!==holder?F:0,0],40+i*4);ua.set([(g[0]-o[0])*60,(g[1]-o[1])*60,F,1],56+i*4);ua.set([f.tx,f.ty,id!==holder?F:0,0],396+i*4);i++}
   rip.forEach((o,j)=>{if(o.a<1.6){ua.set([o.x,o.y,o.a,o.f],72+j*4);ua.set([o.wx,o.wy,o.wz,0],412+j*4)}});hits.forEach((h,j)=>{ua.set([h.x,h.y,h.f,h.n,h.nx,h.ny,spark,h.w?1:.35],88+j*8);spark=(spark+h.n)%4096});for(let n=0;n<N;n++)for(let k=0;k<4;k++)ua[120+n*4+k]=wall[k].d[n];
   ua.set([...vw.eye,vw.focal,...vw.right,0,...vw.up,0,...vw.fwd,0,b.x,b.y,b.z,R],376);
-  const go=Math.hypot(b.vx,b.vy,b.vz);inkDue=go>140&&b.z>-R*.3?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
+  const go=Math.hypot(b.vx,b.vy,b.vz);inkDue=go>140&&depth()>-R*.3?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
   dev.queue.writeBuffer(ub,0,ua);dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);
   const vol=f3&&!window.__flat,en=dev.createCommandEncoder();
   const both=window.__both;if(f3&&(vol||both)){const w=(sx,sy)=>[0,1,2].map(i=>vw.eye[i]+(vw.fwd[i]*vw.focal+vw.right[i]*(sx-W/2)+vw.up[i]*(sy-H/2))*mz),fingers=[];

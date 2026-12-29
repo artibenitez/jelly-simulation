@@ -7,7 +7,7 @@ const onMarble=(x,y)=>{const m=seen();return Math.hypot(m.x-x,m.y-y)<Math.max(30
 function hand(id,o){const L=o.log,z=L[L.length-1],a=[...L].reverse().find(p=>z[0]-p[0]>=16)||z,V=view(),d=[b.x-V.eye[0],b.y-V.eye[1],b.z-V.eye[2]],un=dot3(d,V.fwd)/V.focal;
  const f={x:0,y:0,z:0,u:0,v:0,px:a[1],py:a[2],tx:z[1],ty:z[2],vx:0,vy:0,ou:dot3(d,V.right)-(L[0][1]-W/2)*un,ov:dot3(d,V.up)-(L[0][2]-H/2)*un,up:false,born:o.born,fresh:o.touch,was:[b.vx,b.vy,b.vz],log:L};
  const l=Math.hypot(f.ou,f.ov),m=Math.max(30/seen().r,1.2)*R;if(l>m){f.ou*=m/l;f.ov*=m/l}fing.set(id,f);if(holder===null&&(o.near||onMarble(z[1],z[2])))holder=id;return f}
-function turner(id,p){fing.delete(id);if(holder===id)holder=null;if(!turning.size){sweep=[];cam.vy=cam.vp=0;cam.to=null}turning.set(id,p)}
+function turner(id,p){fing.delete(id);if(holder===id)holder=null;if(!turning.size){upright();sweep=[];cam.vy=cam.vp=0;cam.to=null}turning.set(id,p)}
 function settle(){const n=performance.now();for(const f of fing.values())if(f.fresh&&n-f.born>=GRACE)f.fresh=false}
 const drop=id=>{if(fing.has(id)){fing.delete(id);if(holder===id)holder=null}if(turning.delete(id)&&!turning.size){sweep=[];cam.vy=cam.vp=0}};
 const clear=()=>{fing.clear();turning.clear();sweep=[];holder=null;cam.vy=cam.vp=0};
@@ -25,7 +25,7 @@ c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerTyp
  if(pair.length||turning.size){solo=false;if(young)[b.vx,b.vy,b.vz]=h.was;for(const[i,L]of pair)turner(i,L[L.length-1].slice(1));turner(id,[x,y])}else hand(id,o)});
 const free=()=>[...fing].filter(([i,f])=>i!==holder&&!f.up);
 c.addEventListener('pointermove',e=>{const id=e.pointerId,[x,y]=at(e),p=turning.get(id),f=fing.get(id);
- if(p){const n=turning.size,dx=(x-p[0])/n*PERPT,dy=(y-p[1])/n*PERPT;p[0]=x;p[1]=y;turnBy(dx,dy);sweep.push([e.timeStamp,dx,dy]);if(sweep.length>40)sweep.shift();return}
+ if(p){const n=turning.size,dx=(x-p[0])/n*PERPT*mirror,dy=(y-p[1])/n*PERPT;p[0]=x;p[1]=y;turnBy(dx,dy);sweep.push([e.timeStamp,dx,dy]);if(sweep.length>40)sweep.shift();return}
  if(!f||f.up)return;f.tx=x;f.ty=y;if(Math.hypot(x-f.log[0][1],y-f.log[0][2])>MOVED)f.fresh=false;f.log.push([e.timeStamp,x,y]);if(f.log.length>12)f.log.shift();if(e.pointerType==='mouse'&&!(e.buttons&1))end(e)});
 const end=e=>{const id=e.pointerId;const f=fing.get(id);
  if(turning.delete(id)&&!turning.size){const n=e.timeStamp,S=sweep.filter(s=>n-s[0]<=90),T=S.length>1?(S[S.length-1][0]-S[0][0])/1000:0;if(T>.012&&n-S[S.length-1][0]<60){let y=0,p=0;for(const s of S.slice(1)){y+=s[1];p+=s[2]}cam.vy=clamp(y/T,-6,6);cam.vp=clamp(p/T,-6,6)}sweep=[]}
@@ -33,7 +33,7 @@ const end=e=>{const id=e.pointerId;const f=fing.get(id);
 // a touch taken away by the phone is not a throw: whatever it held is simply let go
 c.addEventListener('pointercancel',e=>drop(e.pointerId));c.addEventListener('lostpointercapture',e=>{const f=fing.get(e.pointerId);if(!f||!f.up)drop(e.pointerId)});
 addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('gesturestart',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-const nudge=(x,y)=>{b.fz+=push3(x*620,y*620)},spin=(x,y)=>{if(!gpu)return;const k=calm?14:3.4;cam.to=null;cam.vy=clamp(cam.vy+x*.17*k,-3,3);cam.vp=clamp(cam.vp+y*.17*k,-3,3)};
+const nudge=(x,y)=>{b.fz+=push3(x*620,y*620)},spin=(x,y)=>{if(!gpu)return;const k=calm?14:3.4;cam.to=null;cam.vy=clamp(cam.vy+x*.17*k*upright(),-3,3);cam.vp=clamp(cam.vp+y*.17*k,-3,3)};
 c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();wake();hide();(e.shiftKey?spin:nudge)(...k)}});
 // two quick taps with two fingers, or a double click with a mouse or trackpad: the box swings back to face you
 {const downs=new Map();let tap=null,last=-1e9;
@@ -42,12 +42,12 @@ c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],Arro
  c.addEventListener('pointercancel',e=>{downs.delete(e.pointerId);tap=null;last=-1e9});
  c.addEventListener('pointerup',e=>{downs.delete(e.pointerId);if(downs.size||!tap)return;const o=tap,n=e.timeStamp;tap=null;
   if(!o.ok||o.n!==2||n-o.t>300){last=-1e9;return}
-  if(o.t-last<380){last=-1e9;if(gpu){cam.vy=cam.vp=0;cam.to=[0,0]}}else last=n})}
+  if(o.t-last<380){last=-1e9;if(gpu)home()}else last=n})}
 document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)clear()});
 // for VoiceOver: buttons that are read out but never seen, and never in the way of a finger or the Tab key
 c.setAttribute('aria-label','A glass marble floating in a box of jelly. Drag it, push it with a finger, hold it to lift it out, or use the arrow keys. Turn the box with two fingers, or with Shift and the arrow keys. Double tap with two fingers, or double click, to face the front.');
 {const g=document.createElement('div');g.setAttribute('role','group');g.setAttribute('aria-label','Marble and box');g.style.cssText='position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none';
- for(const[n,f]of[['Toss the marble',()=>nudge(Math.random()<.5?-1.2:1.2,-2.2)],['Push the marble left',()=>nudge(-1.5,0)],['Push the marble right',()=>nudge(1.5,0)],['Turn the box left',()=>spin(-2,0)],['Turn the box right',()=>spin(2,0)],['Tip the box up',()=>spin(0,-2)],['Tip the box down',()=>spin(0,2)],['Face the front',()=>{cam.to=[0,0]}]]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();hide();f()});g.append(a)}$('stage').append(g)}
+ for(const[n,f]of[['Toss the marble',()=>nudge(Math.random()<.5?-1.2:1.2,-2.2)],['Push the marble left',()=>nudge(-1.5,0)],['Push the marble right',()=>nudge(1.5,0)],['Turn the box left',()=>spin(-2,0)],['Turn the box right',()=>spin(2,0)],['Tip the box up',()=>spin(0,-2)],['Tip the box down',()=>spin(0,2)],['Face the front',home]]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();hide();f()});g.append(a)}$('stage').append(g)}
 c.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});c.addEventListener('webglcontextrestored',()=>{init();ok=true});
 (async()=>{let g=null;if(!/webgl/.test(location.hash))try{g=await startGPU()}catch(e){console.info('WebGPU not used:',e.message)}
  if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl'}
