@@ -77,29 +77,81 @@ function sound(kind,f,pan,deep=0){if(!on||!ac)return;if(ac.state!=='running'){mi
  [[1,1,.22],[2.32,.6,.13],[4.25,.35,.07],[6.6,.2,.04]].forEach(([r,k,l],i)=>tone(g*r,g*r*.995,l*(.5+f*.8),v*k*(w?.2:.34)*Math.pow(f+.08,i*.55),to));
  const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noise;z.type='bandpass';z.frequency.value=700+f*5200;z.Q.value=.8;a.gain.setValueAtTime(f*f*.6+.008,T);a.gain.exponentialRampToValueAtTime(.0001,T+.014+f*.03);s.connect(z).connect(a).connect(to);s.start(T);s.stop(T+.06)}
 
+/* ===== 35-camera.js ===== */
+
+// ---------- camera: orbits the middle of the box. Unturned it is the plain old projection: the eye EYE in front of the glass
+const cam={yaw:0,pitch:0,vy:0,vp:0,to:null,fit:1},YAW=.95,PITCH=.6,CZ=BACK/2;
+let vw=null,vkey=[];
+function view(){const{yaw,pitch}=cam;if(vw&&vkey[0]===yaw&&vkey[1]===pitch&&vkey[2]===W&&vkey[3]===H&&vkey[4]===cam.fit)return vw;vkey=[yaw,pitch,W,H,cam.fit];
+ const a=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),p=Math.sin(pitch),fwd=[s*e,p,a*e],right=[a,0,-s],up=[-p*s,e,-p*a];
+ // back away only as far as the corners ask for, and ease into it, so small turns do not make the box shrink
+ const hx=W/2-M,hy=H/2-M,X=Math.min(W/2-2,hx*1.05),Y=Math.min(H/2-2,hy*1.05),D0=EYE+CZ,slack=EYE*(1-Math.max(hx/X,hy/Y)),T=slack/5,E=slack*.4,need=[];
+ for(const i of[-hx,hx])for(const j of[-hy,hy])for(const k of[-CZ,CZ]){const z=i*fwd[0]+j*fwd[1]+k*fwd[2];need.push(Math.abs(i*right[0]+k*right[2])*EYE/X-z-D0,Math.abs(i*up[0]+j*up[1]+k*up[2])*EYE/Y-z-D0)}
+ const top=Math.max(...need),n=top+T*Math.log(need.reduce((q,v)=>q+Math.exp((v-top)/T),0)),D=D0+cam.fit*(n<=-E?0:n>=E?n:(n+E)**2/(4*E)); // fit 0: never back away
+ 
+ return vw={eye:[W/2-fwd[0]*D,H/2-fwd[1]*D,CZ-fwd[2]*D],right,up,fwd,focal:EYE,w:W,h:H}}
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// box to screen, and screen to a ray into the box
+function project(p){const v=view(),d=[p[0]-v.eye[0],p[1]-v.eye[1],p[2]-v.eye[2]],s=v.focal/Math.max(1,dot3(d,v.fwd));return{x:W/2+dot3(d,v.right)*s,y:H/2+dot3(d,v.up)*s,s}}
+function rayAt(sx,sy){const v=view(),x=sx-W/2,y=sy-H/2;return{o:v.eye,d:[0,1,2].map(i=>v.fwd[i]*v.focal+v.right[i]*x+v.up[i]*y)}}
+const seen=()=>{const p=project([b.x,b.y,b.z]);return{x:p.x,y:p.y,r:R*p.s}};
+// is this screen point on the drawn box? the ray is followed through it; distance to a rounded outline has one lowest point
+function onBox(sx,sy){const{o,d}=rayAt(sx,sy);if(d[2]===0)return false;let a=-o[2]/d[2],c=(BACK-o[2])/d[2];if(a>c)[a,c]=[c,a];a=Math.max(a,0);if(c<a)return false;const rim=Math.min(R*.76,60); // the drawn corner radius
+ const far=t=>{const x=Math.abs(o[0]+d[0]*t-W/2)-(W/2-M-rim),y=Math.abs(o[1]+d[1]*t-H/2)-(H/2-M-rim);return Math.hypot(Math.max(x,0),Math.max(y,0))+Math.min(Math.max(x,y),0)-rim};
+ for(let i=0;i<40;i++){const l=a+(c-a)/3,r=c-(c-a)/3;if(far(l)<far(r))c=r;else a=l}return far((a+c)/2)<=0}
+// turning. Free in the middle, softer and softer near the end stops: `loose` is the angle the fingers ask for, `soft` the one they get
+const soft=(a,L)=>{const g=L*.18,k=L-g,m=Math.abs(a);return m<=k?a:Math.sign(a)*(k+g*Math.tanh(Math.min((m-k)/g,1.5)))};
+const loose=(a,L)=>{const g=L*.18,k=L-g,m=Math.abs(a);return m<=k?a:Math.sign(a)*(k+g*Math.min(1.5,Math.atanh(Math.min(.999,(m-k)/g))))};
+function turnBy(dx,dy){cam.to=null;cam.yaw=soft(loose(cam.yaw,YAW)+dx,YAW);cam.pitch=soft(loose(cam.pitch,PITCH)+dy,PITCH)}
+const PERPT=1/CZ; // radians per point of finger travel: keeps the middle of the front glass under the fingers
+function coast(h,held){if(held)return;
+ if(cam.to){const n=Math.ceil(h*480),z=h/n;for(let i=0;i<n;i++){cam.vy+=((cam.to[0]-cam.yaw)*64-cam.vy*16)*z;cam.vp+=((cam.to[1]-cam.pitch)*64-cam.vp*16)*z;cam.yaw+=cam.vy*z;cam.pitch+=cam.vp*z}
+  if(Math.abs(cam.vy)+Math.abs(cam.vp)+Math.abs(cam.to[0]-cam.yaw)+Math.abs(cam.to[1]-cam.pitch)<.002){[cam.yaw,cam.pitch]=cam.to;cam.to=null;cam.vy=cam.vp=0}return}
+ if(!cam.vy&&!cam.vp)return;const k=calm?14:3.4,q=Math.exp(-k*h),g=(1-q)/k,y=cam.yaw,p=cam.pitch;turnBy(cam.vy*g,cam.vp*g);cam.vy*=q;cam.vp*=q;
+ if(Math.abs(cam.vy)<.004||cam.yaw===y)cam.vy=0;if(Math.abs(cam.vp)<.004||cam.pitch===p)cam.vp=0}
+
 /* ===== 40-physics.js ===== */
 // ---------- physics
-// what is at depth z looks smaller and nearer the middle: sc() is that scale, seen() where a point appears
-const sc=z=>EYE/(EYE+z),seen=()=>{const s=sc(b.z);return{x:W/2+(b.x-W/2)*s,y:H/2+(b.y-H/2)*s,r:R*s}};
-// letting go is a throw: finger speed and then some; let go standing still and it slams straight down into the jelly
-function letGo([x,y]){const s=Math.hypot(x,y),g=s>60?Math.min(5000,s*1.7+350)/s:0;b.vx=x*g;b.vy=y*g;b.vz=Math.max(b.vz,0)+420+Math.min(900,s*.4);if(!g){const a=Math.random()*6.28;b.vx=Math.cos(a)*260;b.vy=-380}}
-function step(h,k){// fingers touch the glass; they act at the marble's own depth
- const un=1/sc(b.z);for(const f of fing.values()){const X=f.px+(f.tx-f.px)*k,Y=f.py+(f.ty-f.py)*k;f.x=W/2+(X-W/2)*un;f.y=H/2+(Y-H/2)*un}
- // depth. Held: the longer the hold, the further it comes out of the jelly, up to OUT. Let go above the surface and it falls back in.
- const held=holder!==null&&fing.has(holder),was=b.z;
- if(held){b.lift=Math.min(1,b.lift+h/1.5);const e=b.lift*b.lift*(3-2*b.lift),to=REST+(OUT-REST)*e;b.vz+=((to-b.z)*90-b.vz*17)*h}
- else{b.lift=0;if(b.z<0)b.vz+=2600*h;else{const calmly=1/(1+Math.hypot(b.vx,b.vy)/260);b.vz+=((REST-b.z)*(1+1.6*calmly)-b.vz*(.35+2*calmly))*h}}
- b.z+=b.vz*h;if(was<0&&b.z>=0&&!held)hit('zf',b.vz,0,0);else if(!held&&b.z<0&&was>=0){b.z=0;b.vz=Math.abs(b.vz)*.7}if(was>=0&&b.z<0&&held)hit('zo',190,0,0);
- if(b.z>BACK-R){const v=b.vz;b.z=BACK-R;b.vz=-Math.abs(v)*.8;hit('zb',v,0,0)}
- if(holder!==null&&fing.has(holder)){const f=fing.get(holder);b.vx+=((f.x+f.ox-b.x)*1500-b.vx*56)*h;b.vy+=((f.y+f.oy-b.y)*1500-b.vy*56)*h}else{b.vy+=(b.z<0?0:150)*h} // heavier than the jelly: it sinks slowly and lies on the bottom
+// letting go is a throw: finger speed and then some, in the plane that faces you; let go standing still and it slams straight down into the jelly
+function push3(u,v){const{right:r,up:p}=view();b.vx+=r[0]*u+p[0]*v;b.vy+=r[1]*u+p[1]*v;b.vz+=r[2]*u+p[2]*v;return Math.abs(r[2]*u+p[2]*v)}
+function letGo([x,y]){const s=Math.hypot(x,y),g=s>60?Math.min(5000,s*1.7+350)/s:0,z=Math.max(b.vz,0)+420+Math.min(900,s*.4);b.vx=b.vy=b.vz=0;push3(x*g,y*g);
+ b.fz=Math.abs(b.vz);b.vz+=z;if(b.z<R&&b.vz<0){if(b.z>0){hit('zg',softly(-b.vz),0,0);b.vz*=-.8}else{b.vz=z;b.fz=0}} // it meets the front glass; from outside, a throw cannot carry it off towards you
+ if(!g){const a=Math.random()*6.28;b.vx=Math.cos(a)*260;b.vy=-380}}
+Object.assign(b,{fz:0,in:true,out:false}); // fz: speed towards or away from the front that a throw gave it; in: wholly behind the front glass
+// while the box turns, a held marble rides along so that it stays under its finger
+let rode=null;
+function carry(){const V=view(),O=rode;rode=V;if(!O||O===V||holder===null||O.w!==W||O.h!==H)return;const mid=[W/2,H/2,CZ],d=[b.x,b.y,b.z].map((x,i)=>x-O.eye[i]),a=dot3(d,O.fwd),k=a+dot3(mid.map((x,i)=>x-V.eye[i]),V.fwd)-dot3(mid.map((x,i)=>x-O.eye[i]),O.fwd),u=dot3(d,O.right)/a*k,v=dot3(d,O.up)/a*k;[b.x,b.y,b.z]=V.eye.map((x,i)=>x+V.fwd[i]*k+V.right[i]*u+V.up[i]*v)}
+// one face of the box. A fresh hit rings and bounces; a held marble pressed against it is silent and still, so nothing buzzes when pinned
+let touch=0,touching=0;
+function face(i,kind,v,e,nx,ny){const bit=1<<i,was=holder!==null&&touch&bit;touching|=bit;if(was)return 0;hit(kind,kind==='zg'?softly(v):v,nx,ny);return v*e}
+function softly(v){return 45+(v-45)*.327} // the front glass answers with half the force of a wall
+function step(h,k){// fingers touch the glass; they act on the plane through the marble that faces the viewer. fu,fv: finger on that plane; bu(),bv(): marble
+ const V=view(),{eye:E,right:r,up:p,fwd:w}=V,on=(a,x,y,z)=>a[0]*x+a[1]*y+a[2]*z,bu=()=>on(r,b.x-E[0],b.y-E[1],b.z-E[2]),bv=()=>on(p,b.x-E[0],b.y-E[1],b.z-E[2]);
+ const far=on(w,b.x-E[0],b.y-E[1],b.z-E[2]),un=far/V.focal;for(const f of fing.values()){const u=f.u=(f.px+(f.tx-f.px)*k-W/2)*un,v=f.v=(f.py+(f.ty-f.py)*k-H/2)*un;f.x=E[0]+w[0]*far+r[0]*u+p[0]*v;f.y=E[1]+w[1]*far+r[1]*u+p[1]*v;f.z=E[2]+w[2]*far+r[2]*u+p[2]*v}
+ // depth. Held: the longer the hold, the further it comes out of the jelly, up to OUT, moving along the line of sight so it stays under the finger. Let go above the surface and it falls back in.
+ const held=holder!==null&&fing.has(holder),was=b.z;touching=0;
+ if(held){b.fz=0;b.lift=Math.min(1,b.lift+h/1.5);const e=b.lift*b.lift*(3-2*b.lift),to=REST+(OUT-REST)*e*(.4+.6*w[2]),a=((to-b.z)*90/w[2]-on(w,b.vx,b.vy,b.vz)*17)*h;b.vx+=w[0]*a;b.vy+=w[1]*a;b.vz+=w[2]*a}
+ else{b.lift=0;if(b.z<0)b.vz+=2600*h;else{const calmly=1/(1+Math.hypot(b.vx,b.vy,b.fz)/260);b.vz+=((REST-b.z)*(1+1.6*calmly)-b.vz*(.35+2*calmly))*h}}
+ b.vz=clamp(b.vz,-5200,5200);b.z+=b.vz*h;const ez=held?.35:.8+.13*Math.min(1,b.fz/800);
+ if(was<0&&b.z>=0&&!held)hit('zf',b.vz,0,0);else if(!held&&b.z<0&&was>=0){b.z=0;b.vz=Math.abs(b.vz)*.7}
+ if(held&&b.z<0&&!b.out){b.out=true;hit('zo',190,0,0)}else if(b.z>12)b.out=false;
+ // the front glass is solid from inside once the marble is wholly in, unless a hand is lifting it out
+ if(held||b.z>=R)b.in=b.z>=R;else if(b.in){b.z=R;if(b.vz<0)b.vz=face(4,'zg',-b.vz,ez,0,0)}
+ if(b.z>BACK-R){b.z=BACK-R;if(b.vz>0)b.vz=-face(5,'zb',b.vz,ez,0,0)}
+ if(held){const f=fing.get(holder);push3(((f.u+f.ou-bu())*1500-on(r,b.vx,b.vy,b.vz)*56)*h,((f.v+f.ov-bv())*1500-on(p,b.vx,b.vy,b.vz)*56)*h)}else b.vy+=(b.z<0?0:150)*h; // heavier than the jelly: it sinks slowly and lies on the bottom
  // the hand also pulls: jelly between finger and marble drags it along
- if(!held)for(const f of fing.values()){const dx=b.x-f.x,dy=b.y-f.y,d=Math.hypot(dx,dy),g=(R+F)*2.3;if(d<g&&d>R*.5){const k=(1-d/g)*(1-d/g),sp=Math.hypot(f.vx,f.vy);if(sp>20){const m=Math.min(1,k*26*h);b.vx+=(f.vx-b.vx)*m;b.vy+=(f.vy-b.vy)*m}}}
+ if(!held)for(const f of fing.values()){const d=Math.hypot(bu()-f.u,bv()-f.v),g=(R+F)*2.3;if(d<g&&d>R*.5){const k=(1-d/g)*(1-d/g),sp=Math.hypot(f.vx,f.vy);if(sp>20){const m=Math.min(1,k*26*h);b.fz+=push3((f.vx-on(r,b.vx,b.vy,b.vz))*m,(f.vy-on(p,b.vx,b.vy,b.vz))*m)}}}
 
- const sp=Math.hypot(b.vx,b.vy),dr=Math.exp(-(b.z<0?.12:.16+34/(sp+70)+sp*.00005)*h);b.vx*=dr;b.vy*=dr;if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp}b.x+=b.vx*h;b.y+=b.vy*h;
- for(const[id,f]of fing){if(id===holder)continue;let dx=b.x-f.x,dy=b.y-f.y,d=Math.hypot(dx,dy);if(d<R+F){if(d<.01){dx=0;dy=-1;d=1}const nx=dx/d,ny=dy/d,rv=(b.vx-f.vx)*nx+(b.vy-f.vy)*ny;b.x=f.x+nx*(R+F);b.y=f.y+ny*(R+F);if(rv<0){b.vx-=1.72*rv*nx;b.vy-=1.72*rv*ny;hit('stick',-rv,-nx,-ny)}}}
- const e=.93,x0=M+R,x1=W-M-R,y0=M+R,y1=H-M-R;
- if(b.x<x0){b.x=x0;if(b.vx<0){hit('wl',-b.vx,-1,0);b.vx*=-e}}else if(b.x>x1){b.x=x1;if(b.vx>0){hit('wr',b.vx,1,0);b.vx*=-e}}
- if(b.y<y0){b.y=y0;if(b.vy<0){hit('wt',-b.vy,0,-1);b.vy*=-e}}else if(b.y>y1){b.y=y1;if(b.vy>55){hit('wb',b.vy,0,1);b.vy*=-e}else b.vy=0;b.vx*=Math.exp(-(b.vy===0?1.4:.1)*h)}
+ const sp=Math.hypot(b.vx,b.vy,b.fz),dr=Math.exp(-(b.z<0?.12:.16+34/(sp+70)+sp*.00005)*h);b.vx*=dr;b.vy*=dr;b.fz=Math.min(5200,b.fz*dr);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp}b.x+=b.vx*h;b.y+=b.vy*h;
+ for(const[id,f]of fing){if(id===holder||f.fresh)continue;let du=bu()-f.u,dv=bv()-f.v,d=Math.hypot(du,dv);const old=f.on;f.on=d<R+F;if(f.on){if(d<.01){du=0;dv=-1;d=1}const nu=du/d,nv=dv/d,rv=(on(r,b.vx,b.vy,b.vz)-f.vx)*nu+(on(p,b.vx,b.vy,b.vz)-f.vy)*nv,m=R+F-(d===1&&dv===-1?0:d);
+  b.x+=(r[0]*nu+p[0]*nv)*m;b.y+=(r[1]*nu+p[1]*nv)*m;b.z+=(r[2]*nu+p[2]*nv)*m;if(rv<0){b.fz+=push3(-1.72*rv*nu,-1.72*rv*nv);if(!old)hit('stick',-rv,-r[0]*nu-p[0]*nv,-r[1]*nu-p[1]*nv)}}}
+ b.z=clamp(b.z,held?OUT*1.6:b.in?R:-1e3,BACK-R);
+ // in front of the glass there are no walls on the side you look from, so it can hang under the finger; falling back, this narrows to the opening
+ const o=2*Math.max(0,-b.z)/w[2],ox=o*w[0],oy=o*w[1];
+ const e=held?.35:.93,x0=M+R-Math.max(0,ox),x1=W-M-R-Math.min(0,ox),y0=M+R-Math.max(0,oy),y1=H-M-R-Math.min(0,oy);
+ if(b.x<x0){b.x=x0;if(b.vx<0)b.vx=face(0,'wl',-b.vx,e,-1,0)}else if(b.x>x1){b.x=x1;if(b.vx>0)b.vx=-face(1,'wr',b.vx,e,1,0)}
+ if(b.y<y0){b.y=y0;if(b.vy<0)b.vy=face(2,'wt',-b.vy,e,0,-1)}else if(b.y>y1){b.y=y1;if(b.vy>55)b.vy=-face(3,'wb',b.vy,e,0,1);else{b.vy=0;touching|=8}b.vx*=Math.exp(-(b.vy===0?1.4:.1)*h)}
+ touch=touching;
  b.sv+=(-b.s*1100-b.sv*19)*h;b.s=clamp(b.s+b.sv*h,-.2,.13);
  // the marble turns as it travels
  const wx=-b.vy/R*.42+.10,wy=b.vx/R*.42+.16,[a,x,y,z]=q,hh=h/2;q=[a-(x*wx+y*wy)*hh,x+(a*wx-z*wy)*hh,y+(a*wy+z*wx)*hh,z+(x*wy-y*wx)*hh];const l=Math.hypot(...q);q=q.map(v=>v/l)}
@@ -108,7 +160,8 @@ function jelly(h){if(!gpu)for(let i=0;i<P.length;i++){const p=P[i],mote=i<NM;if(
   push(lie().x,lie().y,b.vx,b.vy,R*3,8);for(const f of fing.values())push(f.x,f.y,f.vx,f.vy,F*4,5);
   if(mote){const hx=M+p.hx*(W-2*M)+Math.sin(t*.3+p.k*40)*14,hy=M+p.hy*(H-2*M)+Math.cos(t*.23+p.k*70)*18;p.vx+=(hx-p.x)*5*h;p.vy+=(hy-p.y)*5*h}else p.l-=h;
   const d=Math.exp(-(mote?2:3)*h);p.vx*=d;p.vy*=d;p.x=clamp(p.x+p.vx*h,M+3,W-M-3);p.y=clamp(p.y+p.vy*h,M+3,H-M-3)}
- for(const w of wall)for(let s=0;s<3;s++){const z=h/3;for(let i=1;i<N-1;i++)w.w[i]+=((w.d[i-1]+w.d[i+1]-2*w.d[i])*4200-w.d[i]*380-w.w[i]*7)*z;for(let i=1;i<N-1;i++)w.d[i]=clamp(w.d[i]+w.w[i]*z,-22,17)}}
+ const ws=Math.max(1,Math.round(h*180)); // the same small step at any refresh rate
+ for(const w of wall)for(let s=0;s<ws;s++){const z=h/ws;for(let i=1;i<N-1;i++)w.w[i]+=((w.d[i-1]+w.d[i+1]-2*w.d[i])*4200-w.d[i]*380-w.w[i]*7)*z;for(let i=1;i<N-1;i++)w.d[i]=clamp(w.d[i]+w.w[i]*z,-22,17)}}
 
 
 /* ===== 45-size.js ===== */
@@ -538,27 +591,66 @@ let times=[],since=0;const stats={ms:0,engine:'',scale:1};
 function pace(ms){if(ms>100)return;times.push(ms);if(times.length<90)return;const s=[...times].sort((a,b)=>a-b),mid=s[45],best=s[8];times=[];stats.ms=mid;since++;
  if(window.__still)return;if((mid>best*1.35||mid>18)&&sscale>.5){sscale=Math.max(.5,sscale*.84);since=0}else if(mid<best*1.12&&mid<17.5&&since>12&&sscale<1){sscale=Math.min(1,sscale*1.1);since=0}stats.scale=sscale}
 let prev=0,hid=false;
-function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const dt=clamp((now-prev)/1000,.001,.034);pace(now-prev);prev=now;t+=dt;let far=Math.hypot(b.vx,b.vy)*dt;
- for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;f.vx=(f.tx-f.px)/dt;f.vy=(f.ty-f.py)/dt;far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
- const n=clamp(Math.ceil(far/10),6,60);for(let i=1;i<=n;i++)step(dt/n,i/n);jelly(dt);
+// a finger's speed is measured over at least one sixtieth of a second, so a fast screen feels the same finger as a slow one
+function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]);let T=0,x=0,y=0,i=q.length;while(i>0&&T<.0125){i--;T+=q[i][0];x+=q[i][1];y+=q[i][2]}q.splice(0,i);f.vx=x/T;f.vy=y/T}
+function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const dt=clamp((now-prev)/1000,.001,.034);pace(now-prev);prev=now;t+=dt;settle();coast(dt,turning.size>0);carry();let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
+ for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,dt);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
+ const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);jelly(dt);
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-dt*4));
- if(!gpu)flow(dt);if(gpu||ok){overlay();gpu?gpu.draw(dt):draw(dt)}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;letGo(f.go||[0,0])}}}
+ if(!gpu)flow(dt);if(gpu||ok){overlay();gpu?gpu.draw(dt):draw(dt)}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go)}}}
 
 
 /* ===== 90-input.js ===== */
-// ---------- fingers, keys, sound button
+
+// ---------- fingers, keys. One finger is the hand; two fingers, or one that starts outside the drawn box, turn it
 const at=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},hide=()=>hid=true;
-c.addEventListener('pointerdown',e=>{e.preventDefault();wake();hide();const[x,y]=at(e);try{c.setPointerCapture(e.pointerId)}catch(_){}fing.set(e.pointerId,{x,y,px:x,py:y,tx:x,ty:y,vx:0,vy:0,ox:0,oy:0,up:false,log:[[e.timeStamp,x,y]]});const m=seen(),f=fing.get(e.pointerId);f.x=W/2+(x-W/2)/sc(b.z);f.y=H/2+(y-H/2)/sc(b.z);f.ox=b.x-f.x;f.oy=b.y-f.y;if(holder===null&&Math.hypot(m.x-x,m.y-y)<Math.max(30,m.r*1.2))holder=e.pointerId});
-c.addEventListener('pointermove',e=>{const f=fing.get(e.pointerId);if(!f||f.up)return;[f.tx,f.ty]=at(e);f.log.push([e.timeStamp,f.tx,f.ty]);if(f.log.length>12)f.log.shift()});
-const end=e=>{const f=fing.get(e.pointerId);if(f&&!f.up){f.up=true;const L=f.log,z=L[L.length-1],a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000;f.go=e.timeStamp-z[0]<80&&d>.004?[(z[1]-a[1])/d,(z[2]-a[2])/d]:[0,0]}wake()};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',e=>{const f=fing.get(e.pointerId);if(f){f.up=true;f.go=[0,0]}});addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();wake();hide();b.vx+=k[0]*620;b.vy+=k[1]*620}});
-document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden){fing.clear();holder=null}});
+const GRACE=45,MOVED=12,YOUNG=160; // the hand starts at once, but for GRACE ms a touch that has not moved MOVED points does not bat the marble, and for YOUNG ms a grab can still become a turn
+const turning=new Map();let sweep=[],solo=false; // sweep: how the box was dragged lately, for the coast
+const onMarble=(x,y)=>{const m=seen();return Math.hypot(m.x-x,m.y-y)<Math.max(30,m.r*1.2)};
+function hand(id,o){const L=o.log,z=L[L.length-1],a=[...L].reverse().find(p=>z[0]-p[0]>=16)||z,V=view(),d=[b.x-V.eye[0],b.y-V.eye[1],b.z-V.eye[2]],un=dot3(d,V.fwd)/V.focal;
+ const f={x:0,y:0,z:0,u:0,v:0,px:a[1],py:a[2],tx:z[1],ty:z[2],vx:0,vy:0,ou:dot3(d,V.right)-(L[0][1]-W/2)*un,ov:dot3(d,V.up)-(L[0][2]-H/2)*un,up:false,born:o.born,fresh:o.touch,was:[b.vx,b.vy,b.vz],log:L};
+ const l=Math.hypot(f.ou,f.ov),m=Math.max(30/seen().r,1.2)*R;if(l>m){f.ou*=m/l;f.ov*=m/l}fing.set(id,f);if(holder===null&&(o.near||onMarble(z[1],z[2])))holder=id;return f}
+function turner(id,p){fing.delete(id);if(holder===id)holder=null;if(!turning.size){sweep=[];cam.vy=cam.vp=0;cam.to=null}turning.set(id,p)}
+function settle(){const n=performance.now();for(const f of fing.values())if(f.fresh&&n-f.born>=GRACE)f.fresh=false}
+const drop=id=>{if(fing.has(id)){fing.delete(id);if(holder===id)holder=null}if(turning.delete(id)&&!turning.size){sweep=[];cam.vy=cam.vp=0}};
+const clear=()=>{fing.clear();turning.clear();sweep=[];holder=null;cam.vy=cam.vp=0};
+c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch',can=!!gpu;if(!touch&&e.button!==0&&e.button!==2)return;wake();hide();const id=e.pointerId,[x,y]=at(e),now=performance.now();drop(id);try{c.setPointerCapture(id)}catch(_){}
+ const near=onMarble(x,y),o={born:now,touch,near,log:[[e.timeStamp,x,y]]};cam.vy=cam.vp=0; // a touch stops a coasting box, like a hand on a globe
+ if(!can){hand(id,o);return} // the fallback picture shows the front only, so there every finger is a hand
+ if(!touch&&(e.button===2||e.ctrlKey)){solo=true;return turner(id,[x,y])}
+ // the marble first: a turning finger outside the box and a hand on the marble live together
+ if(near&&holder===null&&!free().length&&(!turning.size||solo)){hand(id,o);return}
+ if(!onBox(x,y)&&!free().length){if(!turning.size)solo=true;return turner(id,[x,y])}
+ if(!touch){hand(id,o);return}
+ // a second finger: both turn. A grab only just begun and not moved was the first of the two
+ const h=fing.get(holder),young=h&&now-h.born<YOUNG&&Math.hypot(h.tx-h.log[0][1],h.ty-h.log[0][2])<MOVED;
+ const pair=free().map(([i,f])=>[i,f.log]).concat(young?[[holder,h.log]]:[]);
+ if(pair.length||turning.size){solo=false;if(young)[b.vx,b.vy,b.vz]=h.was;for(const[i,L]of pair)turner(i,L[L.length-1].slice(1));turner(id,[x,y])}else hand(id,o)});
+const free=()=>[...fing].filter(([i,f])=>i!==holder&&!f.up);
+c.addEventListener('pointermove',e=>{const id=e.pointerId,[x,y]=at(e),p=turning.get(id),f=fing.get(id);
+ if(p){const n=turning.size,dx=(x-p[0])/n*PERPT,dy=(y-p[1])/n*PERPT;p[0]=x;p[1]=y;turnBy(dx,dy);sweep.push([e.timeStamp,dx,dy]);if(sweep.length>40)sweep.shift();return}
+ if(!f||f.up)return;f.tx=x;f.ty=y;if(Math.hypot(x-f.log[0][1],y-f.log[0][2])>MOVED)f.fresh=false;f.log.push([e.timeStamp,x,y]);if(f.log.length>12)f.log.shift();if(e.pointerType==='mouse'&&!(e.buttons&1))end(e)});
+const end=e=>{const id=e.pointerId;const f=fing.get(id);
+ if(turning.delete(id)&&!turning.size){const n=e.timeStamp,S=sweep.filter(s=>n-s[0]<=90),T=S.length>1?(S[S.length-1][0]-S[0][0])/1000:0;if(T>.012&&n-S[S.length-1][0]<60){let y=0,p=0;for(const s of S.slice(1)){y+=s[1];p+=s[2]}cam.vy=clamp(y/T,-6,6);cam.vp=clamp(p/T,-6,6)}sweep=[]}
+ if(f&&!f.up){f.up=true;const L=f.log,z=L[L.length-1],a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000;f.go=e.timeStamp-z[0]<80&&d>.004?[(z[1]-a[1])/d,(z[2]-a[2])/d]:[0,0]}wake()};c.addEventListener('pointerup',end);
+// a touch taken away by the phone is not a throw: whatever it held is simply let go
+c.addEventListener('pointercancel',e=>drop(e.pointerId));c.addEventListener('lostpointercapture',e=>{const f=fing.get(e.pointerId);if(!f||!f.up)drop(e.pointerId)});
+addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('gesturestart',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+const nudge=(x,y)=>{b.fz+=push3(x*620,y*620)},spin=(x,y)=>{if(!gpu)return;const k=calm?14:3.4;cam.to=null;cam.vy=clamp(cam.vy+x*.17*k,-3,3);cam.vp=clamp(cam.vp+y*.17*k,-3,3)};
+c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();wake();hide();(e.shiftKey?spin:nudge)(...k)}});
+document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)clear()});
+// for VoiceOver: buttons that are read out but never seen, and never in the way of a finger or the Tab key
+c.setAttribute('aria-label','A glass marble floating in a box of jelly. Drag it, push it with a finger, hold it to lift it out, or use the arrow keys. Turn the box with two fingers, or with Shift and the arrow keys.');
+{const g=document.createElement('div');g.setAttribute('role','group');g.setAttribute('aria-label','Marble and box');g.style.cssText='position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none';
+ for(const[n,f]of[['Toss the marble',()=>nudge(Math.random()<.5?-1.2:1.2,-2.2)],['Push the marble left',()=>nudge(-1.5,0)],['Push the marble right',()=>nudge(1.5,0)],['Turn the box left',()=>spin(-2,0)],['Turn the box right',()=>spin(2,0)],['Tip the box up',()=>spin(0,-2)],['Tip the box down',()=>spin(0,2)],['Face the front',()=>{cam.to=[0,0]}]]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();hide();f()});g.append(a)}$('stage').append(g)}
 c.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});c.addEventListener('webglcontextrestored',()=>{init();ok=true});
 (async()=>{let g=null;if(!/webgl/.test(location.hash))try{g=await startGPU()}catch(e){console.info('WebGPU not used:',e.message)}
  if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl'}
  new ResizeObserver(size).observe($('stage'));size();requestAnimationFrame(n=>{prev=n;requestAnimationFrame(frame)})})();
-window.__jelly=()=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,W,H,R,M,holder,pal,z:b.z,lift:b.lift,lw,lh,cell,...stats,ac:ac&&ac.state});
+window.__jelly=()=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,W,H,R,M,holder,pal,z:b.z,lift:b.lift,lw,lh,cell,...stats,ac:ac&&ac.state,vz:b.vz,cam,view:view(),seen:seen(),fingers:fing.size,turning:turning.size});
+// for the tools: window.__cam={yaw,pitch} sets the view
+Object.defineProperty(window,'__cam',{configurable:true,get:()=>cam,set:v=>{Object.assign(cam,{vy:0,vp:0,to:null},v)}});
 
 }</script>
 
