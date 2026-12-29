@@ -36,4 +36,4 @@ function click(on){const v=voice();if(!v)return;v.tone(on?310:240,on?210:150,.03
 function detent(){const v=voice();if(!v)return;v.air(3400,2600,.010,.05);v.tone(1700,1500,.012,.018)}
 // the power ring climbs the same five-note scale as the scores; full, it rings the fifth of the chord your next score will answer with. The throw is a breath as strong as it is, over before a quick one arrives
 function charge(k){const v=voice();if(!v)return;if(k<8){const f=260*2**(SCALE[k%5]/12+(k>4?1:0));v.tone(f,f*1.01,.06,.035+.006*k,0,.004)}else{const f=1.5*root(score/2);v.tone(f,f*.995,.35,.09);v.tone(f*2,f*1.99,.22,.04)}}
-function whoosh(q){const v=voice();if(!v)return;v.air(420+q*500,160,.15+q*.07,.05+q*.16);v.tone(150+q*70,70,.12+q*.06,.08+q*.2)}
+function whoosh(q){const v=voice();if(!v)return;v.air(420+q*500,160,.115+q*.055,.05+q*.16);v.tone(150+q*70,70,.09+q*.05,.08+q*.2)}

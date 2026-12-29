@@ -23,7 +23,7 @@ function spawn(w,tries=0){if(w===undefined)do{w=Math.floor(Math.random()*(lastWa
 function carry(ow,oh){if(!hoop)return;const{c,from,to,a,s,Q,T}=hoop;[[ow,W,Q+T+2.15*R],[oh,H,Q+T+R*.5]].forEach(([o,n,m],i)=>{const lo=M+m,hi=n-M-m,x=i===a?(s>0?c[i]:n-o+c[i]):lo>hi?(c[i]<o/2?M+Q+T+RIM.gap*R:n-M-Q-T-RIM.gap*R):clamp(n/2+(c[i]-o/2)*(n-2*M)/(o-2*M),lo,hi),d=x-c[i];c[i]+=d;from[i]+=d;to[i]+=d});over=side();going=0}
 // a pop in the jelly where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
 // the score as a hologram: where the glass broke, moved in just far enough to be read whole, facing you and swinging a little. Gives its middle, its right and up, and how far it is unfolded
-const HOLO={at:[0,0,0],from:.16,len:1.6,flip:.55,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+2':String(score); // first what it was worth, then what you have
+const HOLO={at:[0,0,0],from:.16,len:1.23,flip:.42,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+2':String(score); // first what it was worth, then what you have; folded up again as the next hoop lights
 function hologram(){const a=SCORE.age-HOLO.from;if(!scoreOn||a<0||a>HOLO.len||!SCORE.broke)return null;const V=view(),n=board().length*4-1,p=project(HOLO.at),k=1/p.s,cell=Math.min(W*.62/n,H*.05,20),hw2=n*cell/2+14,hh2=cell*2.5+14;
  const sx=clamp(p.x,M+hw2,W-M-hw2),sy=clamp(p.y-24*Math.min(1,a*3),M+hh2+8,H-M-hh2-50),q=[0,1,2].map(i=>V.eye[i]+(V.fwd[i]*V.focal+V.right[i]*(sx-W/2)+V.up[i]*(sy-H/2))*k),g=calm?0:-1.05*Math.exp(-a*4.2)+.34*Math.sin(a*2.3),c=Math.cos(g),s=Math.sin(g);
  const open=Math.min(1,a/.13),shut=clamp((HOLO.len-a)/.22,0,1)*clamp(Math.abs(a-HOLO.flip)/.09,0,1);return{at:q,right:V.right.map((x,i)=>x*c+V.fwd[i]*s),up:V.up,cell:cell*k,open:open*open*(3-2*open)*shut,a}}

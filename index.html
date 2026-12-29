@@ -141,7 +141,7 @@ function click(on){const v=voice();if(!v)return;v.tone(on?310:240,on?210:150,.03
 function detent(){const v=voice();if(!v)return;v.air(3400,2600,.010,.05);v.tone(1700,1500,.012,.018)}
 // the power ring climbs the same five-note scale as the scores; full, it rings the fifth of the chord your next score will answer with. The throw is a breath as strong as it is, over before a quick one arrives
 function charge(k){const v=voice();if(!v)return;if(k<8){const f=260*2**(SCALE[k%5]/12+(k>4?1:0));v.tone(f,f*1.01,.06,.035+.006*k,0,.004)}else{const f=1.5*root(score/2);v.tone(f,f*.995,.35,.09);v.tone(f*2,f*1.99,.22,.04)}}
-function whoosh(q){const v=voice();if(!v)return;v.air(420+q*500,160,.15+q*.07,.05+q*.16);v.tone(150+q*70,70,.12+q*.06,.08+q*.2)}
+function whoosh(q){const v=voice();if(!v)return;v.air(420+q*500,160,.115+q*.055,.05+q*.16);v.tone(150+q*70,70,.09+q*.05,.08+q*.2)}
 
 /* ===== 35-camera.js ===== */
 // ---------- camera: a window. The eye stands EYE in front of the middle of the glass and never moves; a point on the glass is a point on the screen
@@ -240,7 +240,7 @@ function spawn(w,tries=0){if(w===undefined)do{w=Math.floor(Math.random()*(lastWa
 function carry(ow,oh){if(!hoop)return;const{c,from,to,a,s,Q,T}=hoop;[[ow,W,Q+T+2.15*R],[oh,H,Q+T+R*.5]].forEach(([o,n,m],i)=>{const lo=M+m,hi=n-M-m,x=i===a?(s>0?c[i]:n-o+c[i]):lo>hi?(c[i]<o/2?M+Q+T+RIM.gap*R:n-M-Q-T-RIM.gap*R):clamp(n/2+(c[i]-o/2)*(n-2*M)/(o-2*M),lo,hi),d=x-c[i];c[i]+=d;from[i]+=d;to[i]+=d});over=side();going=0}
 // a pop in the jelly where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
 // the score as a hologram: where the glass broke, moved in just far enough to be read whole, facing you and swinging a little. Gives its middle, its right and up, and how far it is unfolded
-const HOLO={at:[0,0,0],from:.16,len:1.6,flip:.55,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+2':String(score); // first what it was worth, then what you have
+const HOLO={at:[0,0,0],from:.16,len:1.23,flip:.42,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+2':String(score); // first what it was worth, then what you have; folded up again as the next hoop lights
 function hologram(){const a=SCORE.age-HOLO.from;if(!scoreOn||a<0||a>HOLO.len||!SCORE.broke)return null;const V=view(),n=board().length*4-1,p=project(HOLO.at),k=1/p.s,cell=Math.min(W*.62/n,H*.05,20),hw2=n*cell/2+14,hh2=cell*2.5+14;
  const sx=clamp(p.x,M+hw2,W-M-hw2),sy=clamp(p.y-24*Math.min(1,a*3),M+hh2+8,H-M-hh2-50),q=[0,1,2].map(i=>V.eye[i]+(V.fwd[i]*V.focal+V.right[i]*(sx-W/2)+V.up[i]*(sy-H/2))*k),g=calm?0:-1.05*Math.exp(-a*4.2)+.34*Math.sin(a*2.3),c=Math.cos(g),s=Math.sin(g);
  const open=Math.min(1,a/.13),shut=clamp((HOLO.len-a)/.22,0,1)*clamp(Math.abs(a-HOLO.flip)/.09,0,1);return{at:q,right:V.right.map((x,i)=>x*c+V.fwd[i]*s),up:V.up,cell:cell*k,open:open*open*(3-2*open)*shut,a}}
