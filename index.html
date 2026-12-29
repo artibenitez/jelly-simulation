@@ -314,17 +314,27 @@ function startGL(){gl=c.getContext('webgl',{antialias:false,alpha:false,powerPre
 // ---------- the jelly as a true volume: a small 3D fluid on the graphics chip. Physics and symbols: research/PRIMER.md
 // const f=makeFluid3D(dev);  each frame: f.step(encoder,{dt,box:[x0,y0,x1,y1,depth],corner:radius (left out: .76 of the marble's, at most 60),marble:{x,y,z,vx,vy,vz,r},fingers:[same],hits:[{x,y,z,nx,ny,nz,f}]})
 // f.vol: xyz = velocity in points/s, w = light. Sample at ((p.xy-box.xy)/(box.zw-box.xy), p.z/depth). Everything in world points; n points from the marble to what it hit.
-// Below about 42 steps a second the springiness is softened: a stiffer one flips back and forth for ever (tested).
-// At most two steps per submitted encoder (the settings live in two small buffers).
+// Steps longer than 1/42 s get twice the thickening passes, or the springiness would flip back and forth for ever (tested); past 1/30 s it is softened too.
+// Call step() once per drawn frame and submit it. f.real, if set, is the time that has truly passed since it was last set, also on frames without a step: a long frame is made up for with two steps (one longer one when saving).
+// f.fit(width,height,depth) after a change of size: true means the box changed shape, the grid was rebuilt and f.vol is a new texture.
+// Saving, for slow phones (params.thrift, else the global `thrift` of 80-loop.js): 1 = half the pressure sweeps, 2 = also a step only every second frame, the frame between shows the middle of the two.
 // Cost, counted by hand: 42 dispatches; per cell 10 reads to carry, 18 to push, 4x8 to thicken, 7 to gather, 4x11 to smooth, 34 between grids and to size them, 14 to free = 159;
 // with the two small grids about 170 x 40,960 cells = 7.0 million reads a step (the flat jelly: about 1.2 million). Not timed on any phone.
-function makeFluid3D(dev,{dims=[32,64,20],...tune}={}){
+function makeFluid3D(dev,opt={}){
+ const near=[32,64,20],grid=(...b)=>{const c=Math.cbrt(b[0]*b[1]*b[2]/40960);return b.map(x=>Math.max(8,Math.round(x/c/4)*4))};let f=fluidGrid(dev,{dims:near,...opt}),wait=0,late=[],half=false,told=false;
+ return{get vol(){return f.vol},get dims(){return f.dims},get tune(){return f.tune},get stretch(){return f.stretch},get pressure(){return f.pressure},get excess(){return f.excess},get openings(){return f.openings},set real(x){told=true;if(x>0&&x<9)wait+=x},
+  fit(...b){if(!b.every(x=>x>0))return false;const h=b.map((x,i)=>x/f.dims[i]),d=grid(...b);if(Math.max(...h)<1.4*Math.min(...h)||d.every((n,i)=>n===f.dims[i]))return false;f.destroy();f=fluidGrid(dev,{...opt,dims:d});half=false;return true},
+  step(en,p){const lv=p.thrift??(typeof thrift==='undefined'?0:thrift),dt=p.dt;if(!told)wait+=dt>0&&dt<9?dt:1/120;told=false;late.push(...(p.hits||[]));late.length=Math.min(4,late.length);
+   if(half){f.show(en);half=false;if(lv>1)return}
+   const still=wait>.5,n=lv<2&&!still&&wait>.034?2:1,s=Math.min(wait/n,lv<2?1/30:1/20);for(let i=0;i<n;i++)f.step(en,{...p,dt:s,hits:i?[]:late},{few:lv>0,half:lv>1,still});half=lv>1;late=[];wait=0},
+  destroy(){f.destroy()}}}
+function fluidGrid(dev,{dims,...tune}){
  const T0={nu:14,G:300,lam:.7,yield:.5,slip:.35,fade:1.05,warm:.95,cap:3000,mac:1,visc:4,cycles:1,pre:2,post:2,bottom:6},K={...T0,...tune};
  const [NX,NY,NZ]=dims,L=[0,1,2].map(l=>dims.map(n=>n>>l)),off=[0];if(dims.some(n=>n%4))throw Error('fluid3d: sizes must be multiples of 4');
  for(const d of L)off.push(off.at(-1)+d[0]*d[1]*d[2]);
  const head=`struct U{lo:vec3f,dt:f32,size:vec3f,k:f32,B:vec4f,V:vec3f,hole:f32,nu:f32,G:f32,lam:f32,yi:f32,slip:f32,fade:f32,warm:f32,cap:f32,mac:f32,p0:f32,p1:f32,p2:f32,fp:array<vec4f,4>,fv:array<vec4f,4>,hp:array<vec4f,4>,hn:array<vec4f,4>};
 @group(0) @binding(0) var<uniform> u:U;const N=vec3i(${dims});const D=array<vec3i,3>(vec3i(1,0,0),vec3i(0,1,0),vec3i(0,0,1));
-fn hh()->vec3f{return u.size/vec3f(N);}
+const C=11.;fn hh()->vec3f{return u.size/vec3f(N);} // C: the length ν and G are counted in, whatever the grid
 fn at(i:vec3i)->vec3f{return u.lo+(vec3f(i)+.5)*hh();}
 fn sdw(p:vec2f)->f32{let c=u.size.xy*.5;let a=abs(p-u.lo.xy-c)-c+u.k;return length(max(a,vec2f(0.)))+min(max(a.x,a.y),0.)-u.k;} // to the rounded wall, negative inside
 fn sdb(p:vec3f)->f32{return length(p-u.B.xyz)-u.B.w;}
@@ -339,7 +349,7 @@ fn face(i:vec3i,a:i32)->vec2f{if(i[a]==0||i[a]==N[a]){if(a<2||i.z>0||u.hole<=0.)
  const code={
  // 1. everything moves with the jelly; the stretch d grows by the motion, and is forgotten, faster past the yield strain
  carry:`@group(0) @binding(1) var sm:sampler;@group(0) @binding(2) var S:texture_3d<f32>;@group(0) @binding(3) var E:texture_3d<f32>;@group(0) @binding(4) var o:texture_storage_3d<rgba16float,write>;@group(0) @binding(5) var oe:texture_storage_3d<rgba16float,write>;
-${wg}let v=textureLoad(S,i,0).xyz;let q=(keep(p-v*u.dt)-u.lo)/u.size;textureStore(o,i,textureSampleLevel(S,sm,q,0.));
+${wg}if(u.p0>0.){textureStore(o,i,vec4f(0.));textureStore(oe,i,vec4f(0.));return;}let v=textureLoad(S,i,0).xyz;let q=(keep(p-v*u.dt)-u.lo)/u.size;textureStore(o,i,textureSampleLevel(S,sm,q,0.));
  let e0=textureLoad(E,i,0).xyz;var s=0.;for(var a=0;a<3;a++){let g=textureLoad(E,min(i+D[a],N-1),0).xyz-textureLoad(E,max(i-D[a],vec3i(0)),0).xyz;s+=dot(g,g)/(4.*h[a]*h[a]);}
  let r=(1.+6.*max(0.,sqrt(s)/u.yi-1.))/u.lam;var e=textureSampleLevel(E,sm,q,0.).xyz*exp(-u.dt*r)+v*u.dt;e*=min(1.,4.*h.x/max(length(e),.01));if(sdw(p.xy)>h.x*.5){e=vec3f(0.);}
  textureStore(oe,i,tame(vec4f(e,0.)));}`,
@@ -348,7 +358,7 @@ ${wg}let v=textureLoad(S,i,0).xyz;let q=(keep(p-v*u.dt)-u.lo)/u.size;textureStor
 ${wg}let v0=textureLoad(S,i,0);var w=textureLoad(F,i,0);
  if(u.mac>0.){let q=keep(p-v0.xyz*u.dt);let back=textureSampleLevel(F,sm,(keep(p+v0.xyz*u.dt)-u.lo)/u.size,0.);let c=vec3i(floor((q-u.lo)/h-.5));var a=vec4f(1e9);var b=-a;
   for(var n=0;n<8;n++){let z=textureLoad(S,clamp(c+vec3i(n&1,(n>>1)&1,n>>2),vec3i(0),N-1),0);a=min(a,z);b=max(b,z);}w=clamp(w+.5*(v0-back),a,b);}
- let e0=textureLoad(E,i,0).xyz;var f=vec3f(0.);for(var a=0;a<3;a++){for(var s=-1;s<2;s+=2){let j=i+D[a]*s;var e=e0*u.slip;if(inn(j)){e=textureLoad(E,j,0).xyz;}f+=(e-e0)*(h.x*h.x)/(h[a]*h[a]);}}
+ let e0=textureLoad(E,i,0).xyz;var f=vec3f(0.);for(var a=0;a<3;a++){for(var s=-1;s<2;s+=2){let j=i+D[a]*s;var e=e0*u.slip;if(inn(j)){e=textureLoad(E,j,0).xyz;}f+=(e-e0)*(C*C)/(h[a]*h[a]);}}
  var v=w.xyz+u.dt*u.G*f;var l=w.w*exp(-u.dt*(u.fade+7.*(1.-smoothstep(0.,1.6*h.x,min(-sdw(p.xy),min(p.z,u.size.z-p.z))))));
  let sp=length(u.V);l+=min(1.,sp/900.)*exp(-max(sdb(p),0.)/(u.B.w*.45))*u.dt*5.;
  for(var n=0;n<4;n++){let g=u.fp[n];if(g.w>0.){let z=p-g.xyz;let e=exp(-dot(z,z)/(g.w*g.w*3.));v=mix(v,u.fv[n].xyz,(1.-exp(-u.dt*16.*e))*.7);l+=min(1.,length(u.fv[n].xyz)/700.)*e*u.dt*6.;}
@@ -356,7 +366,7 @@ ${wg}let v0=textureLoad(S,i,0);var w=textureLoad(F,i,0);
  if(sdw(p.xy)>h.x*.5){v=vec3f(0.);l=0.;}textureStore(o,i,tame(vec4f(v,l)));}`,
  // 3. thickness: neighbours share their motion (implicit, so any thickness is safe); the springy part leans on it too
  thick:`@group(0) @binding(1) var X:texture_3d<f32>;@group(0) @binding(2) var B0:texture_3d<f32>;@group(0) @binding(3) var o:texture_storage_3d<rgba16float,write>;
-${wg}let b=textureLoad(B0,i,0);let x=textureLoad(X,i,0).xyz;let k=u.dt*(u.nu+u.G*u.dt)*(h.x*h.x)/(h*h);var s=b.xyz;
+${wg}let b=textureLoad(B0,i,0);let x=textureLoad(X,i,0).xyz;let k=u.dt*(u.nu+u.G*u.dt)*(C*C)/(h*h);var s=b.xyz;
  for(var a=0;a<3;a++){for(var n=-1;n<2;n+=2){let j=i+D[a]*n;var y=x*u.slip;if(inn(j)){y=textureLoad(X,j,0).xyz;}s+=k[a]*y;}}textureStore(o,i,vec4f(s/(1.+2.*(k.x+k.y+k.z)),b.w));}`,
  // 4. what flows in and must flow out, with the walls and the moving marble as solids that cover part of a face
  gather:`@group(0) @binding(1) var X:texture_3d<f32>;@group(0) @binding(2) var<storage,read_write> P:array<f32>;@group(0) @binding(3) var<storage,read_write> R:array<f32>;@group(0) @binding(4) var<storage,read_write> W:array<vec4f>;
@@ -370,7 +380,10 @@ fn pr(i:vec3i)->f32{return P[i.x+N.x*(i.y+N.y*i.z)];}
 ${wg}if(!inn(i)){return;}let x=textureLoad(X,i,0);var v=x.xyz;let c=pr(i);
  for(var a=0;a<3;a++){for(var n=0;n<2;n++){let f=face(i+D[a]*n,a);let j=i+D[a]*(2*n-1);var y=x[a];var q=0.;if(inn(j)){y=(y+textureLoad(X,j,0)[a])*.5;q=pr(j);}
    let g=(q-c)*f32(2*n-1)/h[a];let A=f.x*(1.-f.y);v[a]+=.5*mix(u.V[a]*step(.001,f.x*f.y)-y,-g,smoothstep(0.,.4,A));}}
- var r=vec4f(v,x.w);if(sdw(p.xy)>h.x*.5){r=vec4f(0.);}textureStore(o,i,tame(r));}`};
+ var r=vec4f(v,x.w);if(sdw(p.xy)>h.x*.5){r=vec4f(0.);}textureStore(o,i,tame(r));}`,
+ // 7. only when saving: show the middle of the last state and the new one
+ middle:`@group(0) @binding(1) var X:texture_3d<f32>;@group(0) @binding(2) var Y:texture_3d<f32>;@group(0) @binding(3) var o:texture_storage_3d<rgba16float,write>;
+${wg}textureStore(o,i,mix(textureLoad(X,i,0),textureLoad(Y,i,0),.5));}`};
  // 5. pressure, solved on three grids at once so that a push in one end is felt at the other in the same instant
  const mh=`override nx:i32;override ny:i32;override nz:i32;override of0:i32;override of1:i32;override col:i32=0;
 @group(0) @binding(0) var<storage,read_write> P:array<f32>;@group(0) @binding(1) var<storage,read_write> R:array<f32>;@group(0) @binding(2) var<storage,read_write> W:array<vec4f>;
@@ -388,7 +401,7 @@ fn cf(I:vec3i,a:i32)->f32{var s=0.;for(var n=0;n<4;n++){var o=vec3i(0);o[(a+1)%3
  up:`@compute @workgroup_size(4,4,4) fn main(@builtin(global_invocation_id) id:vec3u){let i=vec3i(id);if(i.x>=nx||i.y>=ny||i.z>=nz){return;}let c=ix(i);if(W[c].w<=0.){return;}let m=vec3i(nx,ny,nz)/2;let a=i/2;let b=clamp(a+(i&vec3i(1))*2-1,vec3i(0),m-1);var s=0.;var t=0.;
  for(var n=0;n<8;n++){let o=vec3i(n&1,(n>>1)&1,n>>2);let q=select(a,b,o==vec3i(1));let C=of1+q.x+m.x*(q.y+m.y*q.z);let g=select(.75,.25,o.x>0)*select(.75,.25,o.y>0)*select(.75,.25,o.z>0);if(W[C].w>0.){s+=g*P[C];t+=g;}}if(t>0.){P[c]+=s/t;}}`};
  const TU=GPUTextureUsage,BU=GPUBufferUsage,F16='rgba16float',total=off[3];
- const tex=l=>{const t=dev.createTexture({label:l,size:dims,dimension:'3d',format:F16,usage:TU.TEXTURE_BINDING|TU.STORAGE_BINDING|TU.COPY_SRC});return{t,v:t.createView()}};
+ const tex=l=>{const t=dev.createTexture({label:l,size:dims,dimension:'3d',format:F16,usage:TU.TEXTURE_BINDING|TU.STORAGE_BINDING|TU.COPY_SRC|TU.COPY_DST});return{t,v:t.createView()}};
  const vol=tex('jelly'),E=[tex('stretch0'),tex('stretch1')],A=tex('tmpA'),B=tex('tmpB'),buf=(n,s,u=BU.STORAGE|BU.COPY_SRC)=>dev.createBuffer({label:n,size:s,usage:u});
  const Pb=buf('pressure',total*4),Rb=buf('excess',total*4),Wb=buf('openings',total*16),ua=new Float32Array(28+64),ub=[0,1].map(i=>buf('fluid'+i,ua.byteLength,BU.UNIFORM|BU.COPY_DST)),sm=dev.createSampler({magFilter:'linear',minFilter:'linear'});
  const pipe={};for(const k in code)pipe[k]=dev.createComputePipeline({label:k,layout:'auto',compute:{module:dev.createShaderModule({label:k,code:head+code[k]}),entryPoint:'main'}});
@@ -398,18 +411,20 @@ fn cf(I:vec3i,a:i32)->f32{var s=0.;for(var n=0;n<4;n++){var o=vec3i(0);o[(a+1)%3
  const set=(k,...r)=>dev.createBindGroup({layout:pipe[k].getBindGroupLayout(0),entries:r.map((x,binding)=>({binding,resource:x.v||(x instanceof GPUBuffer?{buffer:x}:x)}))});
  const mb=dev.createBindGroup({layout:ml,entries:[Pb,Rb,Wb].map((b,binding)=>({binding,resource:{buffer:b}}))});
  // the old stretch texture is spent after step 1 and serves as scratch until the next frame
- const sets=[0,1].map(i=>{const u=ub[i],o=E[i],n=E[i^1];return{carry:set('carry',u,sm,vol,o,A,n),push:set('push',u,sm,vol,A,n,B),t0:set('thick',u,B,B,A),t1:set('thick',u,A,B,o),t2:set('thick',u,o,B,A),gather:set('gather',u,o,Pb,Rb,Wb),free:set('free',u,o,Pb,vol)}});
+ const sets=[0,1].map(i=>{const u=ub[i],o=E[i],n=E[i^1];return{carry:set('carry',u,sm,vol,o,A,n),push:set('push',u,sm,vol,A,n,B),t0:set('thick',u,B,B,A),t1:set('thick',u,A,B,o),t2:set('thick',u,o,B,A),gather:set('gather',u,o,Pb,Rb,Wb),free:set('free',u,o,Pb,vol),keep:set('free',u,o,Pb,B)}}),mids=set('middle',ub[0],A,B,vol);
  let flip=0;const num=(x,m)=>Number.isFinite(x)?Math.min(m,Math.max(-m,x)):0,g4=n=>Math.ceil(n/4);
- function step(en,{dt,box,corner,marble:b={},fingers=[],hits=[]}){
-  const h=(box[2]-box[0])/NX,s=dt>0?Math.min(dt,1/30):1/120,vel=o=>{const v=[num(o.vx,1e5),num(o.vy,1e5),num(o.vz,1e5)],k=Math.min(1,K.cap/Math.max(1,Math.hypot(...v)));return v.map(x=>x*k)},pos=o=>[num(o.x,1e4),num(o.y,1e4),num(o.z,1e4)],r=num(b.r,h*8),z=num(b.z,1e4);
-  ua.fill(0);ua.set([box[0],box[1],0,s,box[2]-box[0],box[3]-box[1],box[4],num(corner,h*8)||Math.min(r*.76||35,60),...pos(b),r,...vel(b),r>0&&Math.abs(z)<r?Math.sqrt(r*r-z*z)+1.5*h:0,K.nu,Math.min(K.G,1/(6*s*s)),K.lam,K.yield,K.slip,K.fade,K.warm,K.cap,K.mac]);
+ function step(en,{dt,box,corner,marble:b={},fingers=[],hits=[]},{few=false,half=false,still=false}={}){
+  const h=(box[2]-box[0])/NX,s=dt>0?Math.min(dt,1/20):1/120,stiff=[box[2]-box[0],box[3]-box[1],box[4]].reduce((a,x,i)=>a+(11*dims[i]/x)**2,0),big=s>1/42,vel=o=>{const v=[num(o.vx,1e5),num(o.vy,1e5),num(o.vz,1e5)],k=Math.min(1,K.cap/Math.max(1,Math.hypot(...v)));return v.map(x=>x*k)},pos=o=>[num(o.x,1e4),num(o.y,1e4),num(o.z,1e4)],r=num(b.r,h*8),z=num(b.z,1e4);
+  ua.fill(0);ua.set([box[0],box[1],0,s,box[2]-box[0],box[3]-box[1],box[4],num(corner,h*8)||Math.min(r*.76||35,60),...pos(b),r,...vel(b),r>0&&Math.abs(z)<r?Math.sqrt(r*r-z*z)+1.5*h:0,K.nu,Math.min(K.G,(big?.93:.5)/(s*s*stiff)),K.lam,K.yield,K.slip,K.fade,K.warm,K.cap,still?0:K.mac,still?1:0]);
   fingers.slice(0,4).forEach((f,i)=>{ua.set([...pos(f),num(f.r??24,200)],28+i*4);ua.set(vel(f),44+i*4)});hits.slice(0,4).forEach((o,i)=>{ua.set([...pos(o),Math.min(1,Math.max(0,num(o.f,1)))],60+i*4);ua.set([num(o.nx,1),num(o.ny,1),num(o.nz,1)],76+i*4)});
   dev.queue.writeBuffer(ub[flip],0,ua);const c=en.beginComputePass({label:'fluid3d'}),S=sets[flip],run=(p,g,d,half)=>{c.setPipeline(p);c.setBindGroup(0,g);c.dispatchWorkgroups(g4(half?d[0]/2:d[0]),g4(d[1]),g4(d[2]))};
-  run(pipe.carry,S.carry,dims);run(pipe.push,S.push,dims);run(pipe.thick,S.t0,dims);run(pipe.thick,S.t1,dims);for(let i=2;i<K.visc;i+=2){run(pipe.thick,S.t2,dims);run(pipe.thick,S.t1,dims)}run(pipe.gather,S.gather,dims);
+  run(pipe.carry,S.carry,dims);run(pipe.push,S.push,dims);run(pipe.thick,S.t0,dims);run(pipe.thick,S.t1,dims);for(let i=2;i<(big?Math.max(8,K.visc):K.visc);i+=2){run(pipe.thick,S.t2,dims);run(pipe.thick,S.t1,dims)}run(pipe.gather,S.gather,dims);
   run(sizes[0],mb,L[1]);run(sizes[1],mb,L[2]);const sw=(l,n,a=0)=>{for(let i=0;i<n;i++){run(sweep[l][a],mb,L[l],1);run(sweep[l][a^1],mb,L[l],1)}};
-  for(let i=0;i<K.cycles;i++){sw(0,K.pre);run(down[0],mb,L[1]);sw(1,K.pre);run(down[1],mb,L[2]);sw(2,K.bottom);run(up[1],mb,L[1]);sw(1,K.post,1);run(up[0],mb,L[0]);sw(0,K.post,1)}
-  run(pipe.free,S.free,dims);c.end();flip^=1}
- return{step,vol:vol.t,dims,tune:K,get stretch(){return E[flip].t},pressure:Pb,excess:Rb,openings:Wb,destroy(){for(const x of[vol,...E,A,B])x.t.destroy();for(const x of[Pb,Rb,Wb,...ub])x.destroy()}}}
+  for(let i=0;i<K.cycles;i++){sw(0,few?1:K.pre);run(down[0],mb,L[1]);sw(1,few?1:K.pre);run(down[1],mb,L[2]);sw(2,K.bottom);run(up[1],mb,L[1]);sw(1,few?1:K.post,1);run(up[0],mb,L[0]);sw(0,few?1:K.post,1)}
+  run(pipe.free,half?S.keep:S.free,dims);c.end();flip^=1;
+  if(half){en.copyTextureToTexture({texture:vol.t},{texture:A.t},dims);const m=en.beginComputePass();m.setPipeline(pipe.middle);m.setBindGroup(0,mids);m.dispatchWorkgroups(g4(NX),g4(NY),g4(NZ));m.end()}}
+ const show=en=>en.copyTextureToTexture({texture:B.t},{texture:vol.t},dims); // the newest state, kept in tmpB for one frame
+ return{step,show,vol:vol.t,dims,tune:K,get stretch(){return E[flip].t},pressure:Pb,excess:Rb,openings:Wb,destroy(){for(const x of[vol,...E,A,B])x.t.destroy();for(const x of[Pb,Rb,Wb,...ub])x.destroy()}}}
 
 /* ===== 70-webgpu.js ===== */
 // ---------- WebGPU: a real fluid, thousands of motes and the picture, all on the graphics chip
@@ -569,7 +584,7 @@ fn h1(n:f32)->f32{return fract(sin(n*91.7+u.sd)*4371.3);}
  let fc=floor(o.p.xy);if(u.ce>1.5){let tr=fc.x%3.;let ph=vec3f(select(.62,1.,tr<.5),select(.62,1.,tr>.5&&tr<1.5),select(.62,1.,tr>1.5));p*=1.18*mix(vec3f(1.),ph,.62)*select(1.08,.70,fc.y%u.ce<1.);}else{p*=select(1.06,.84,fc.y%2.<1.);}
  let roll=exp(-pow((fract(v.y-t*.07)-.5)*9.,2.));var c=p*(1.+roll*.05)+textureSampleLevel(Y,smp,q,0.).rgb*.30+textureSampleLevel(K,smp,q,0.).rgb*.44;let z=v-.5;c*=1.-dot(z,z)*.5;c+=(h1(dot(fc,vec2f(1.,157.))%911.+floor(t*30.))-.5)*.016;return vec4f(c,1.);}`};
 async function startGPU(){if(!navigator.gpu)throw Error('not available');const ad=await Promise.race([navigator.gpu.requestAdapter({powerPreference:'high-performance'}),new Promise(r=>setTimeout(r,2500))]);if(!ad)throw Error('no adapter');const dev=await ad.requestDevice(),fmt=navigator.gpu.getPreferredCanvasFormat(),F16='rgba16float',TU=GPUTextureUsage;
- let dead=false;dev.lost.then(i=>{dead=true;if(i.reason!=='destroyed')startGPU().then(g=>gpu=g).catch(()=>{$('fail').hidden=false})});dev.onuncapturederror=e=>console.error(e.error.message);
+ let dead=false;dev.lost.then(i=>{dead=true;const again=n=>startGPU().then(g=>gpu=g).catch(()=>{n?setTimeout(again,1000,n-1):$('fail').hidden=false});if(i.reason!=='destroyed')again(5)});dev.onuncapturederror=e=>console.error(e.error.message);
  const mod={};for(const k in WG)mod[k]=dev.createShaderModule({code:WG_HEAD+WG[k],label:k});
  const comp=k=>dev.createComputePipelineAsync({layout:'auto',label:k,compute:{module:mod[k],entryPoint:'main'}}),rend=(k,f,o={})=>dev.createRenderPipelineAsync({layout:'auto',label:k,vertex:{module:mod[k],entryPoint:'vs'},fragment:{module:mod[k],entryPoint:'fs',constants:o.c,targets:[{format:f,blend:o.b}]},primitive:{topology:o.p||'triangle-list'}});
  const add={color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'one',dstFactor:'one'}};
@@ -578,7 +593,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),near=dev.createSampler(),ua=new Float32Array(107*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
  // the jelly itself: the volume of 65-fluid3d.js. window.__flat=1 brings back the flat one of release 1.0, for looking at the two side by side; its two programs are only built when asked for
  let f3=null;try{f3=makeFluid3D(dev)}catch(e){console.info('flat jelly:',e.message)}
- const none=dev.createTexture({size:[1,1,1],dimension:'3d',format:F16,usage:TU.TEXTURE_BINDING}).createView(),J3=f3?f3.vol.createView():none;let old=null;
+ const none=dev.createTexture({size:[1,1,1],dimension:'3d',format:F16,usage:TU.TEXTURE_BINDING}).createView();let J3=f3?f3.vol.createView():none,old=null;
  const flatOnes=()=>old||(old={motes:dev.createComputePipeline({layout:'auto',label:'motes',compute:{module:mod.motes,entryPoint:'main',constants:{VOL:0}}}),scene:dev.createRenderPipeline({layout:'auto',label:'scene',vertex:{module:mod.scene,entryPoint:'vs'},fragment:{module:mod.scene,entryPoint:'fs',constants:{VOL:0},targets:[{format:F16}]},primitive:{topology:'triangle-list'}})});
  let tx={},groups=new Map(),key='',flip=0,fl=0,spark=0;
  const T=(w,h,f,use)=>{const t=dev.createTexture({size:[Math.max(1,w),Math.max(1,h)],format:f,usage:use});return{t,v:t.createView(),w,h}};
@@ -588,7 +603,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  const bind=(p,id,r)=>{let g=groups.get(id);if(!g)groups.set(id,g=dev.createBindGroup({layout:p.getBindGroupLayout(0),entries:r.map(([b,x])=>({binding:b,resource:x}))}));return g};
  const U0=[0,{buffer:ub}];
  let busy=0,owed=0; // never queue frames faster than the chip can draw them
- return{hits:[],draw(dt){if(dead||!W)return;owed+=dt;if(busy>1)return;dt=owed;owed=0;alloc();const hits=this.hits.splice(0,4);this.hits.length=0;dt=Math.min(dt,.034);
+ return{dev,hits:[],draw(dt){if(dead||!W)return;owed+=dt;this.busy=busy;if(busy>1)return;dt=owed;owed=0;alloc();if(f3){f3.real=dt;if(f3.fit(W-2*M,H-2*M,BACK)){J3=f3.vol.createView();groups.clear()}}const hits=this.hits.splice(0,4);this.hits.length=0;dt=Math.min(dt,.034);
   const[a,x,y,z]=q,m_=lie(),vw=viewNow(),mz=dt3([b.x-vw.eye[0],b.y-vw.eye[1],b.z-vw.eye[2]],vw.fwd)/vw.focal;
   // a finger on the glass, carried to the plane through the marble that faces the viewer, then into the jelly field. Unturned: itself
   const into=(sx,sy)=>{const p=[0,1,2].map(i=>vw.eye[i]+(vw.fwd[i]*vw.focal+vw.right[i]*(sx-W/2)+vw.up[i]*(sy-H/2))*mz),s=EYE/Math.max(EYE+p[2],100);return[W/2+(p[0]-W/2)*s,H/2+(p[1]-H/2)*s]};
@@ -615,10 +630,26 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   dev.queue.submit([en.finish()]);busy++;dev.queue.onSubmittedWorkDone().then(()=>busy--,()=>busy--);if(shot)shot.b.mapAsync(GPUMapMode.READ).then(()=>shot.f({w:shot.w,h:shot.h,row:shot.row,bgra:fmt[0]==='b',d:new Uint8Array(shot.b.getMappedRange()).slice()}))}}}
 
 /* ===== 80-loop.js ===== */
-// ---------- pace: follow the screen's own refresh rate; if the phone can't keep up, soften the scene a little, never the frame rate
-let times=[],since=0;const stats={ms:0,engine:'',scale:1};
-function pace(ms){if(ms>100)return;times.push(ms);if(times.length<90)return;const s=[...times].sort((a,b)=>a-b),mid=s[45],best=s[8];times=[];stats.ms=mid;since++;
- if(window.__still)return;if((mid>best*1.35||mid>18)&&sscale>.5){sscale=Math.max(.5,sscale*.84);since=0}else if(mid<best*1.12&&mid<17.5&&since>12&&sscale<1){sscale=Math.min(1,sscale*1.1);since=0}stats.scale=sscale}
+// ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the scene's sharpness, then the jelly's effort, last its volume
+// [scene scale, thrift]; thrift 1: fewer pressure sweeps, 2: jelly steps every second frame, 3: the flat jelly of release 1.0
+const RUNGS=[[1,0],[.84,0],[.7,0],[.59,0],[.5,0],[.5,1],[.5,2],[.5,3]],stats={ms:0,engine:'',scale:1,rung:0,thrift:0,chip:0};
+let thrift=0,rung=0,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awake=0,rest=0,chipN=0,chipS=0;
+function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?7:4);if(n===rung)return;rung=n;[sscale,thrift]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
+window.__rung=rungTo; // for the tools
+// ms: since the last screen refresh. gpu.busy: frames the chip had not finished when this one came; 2 means this one was not drawn at all
+function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // away, not slow
+ if(gpu!==who){who=gpu;awake=0;rest=.15;W0=null;late=0;badN=0} // a new chip, or the old one back after a loss: look afresh
+ const s=ms/1000;late+=ms;if(gpu&&gpu.busy>1)return;const one=late;late=0;awake+=one/1000;if(rest>0){rest-=one/1000;chipN=chipS=0;return}
+ const early=awake<1.5,w=W0||(W0=[]);w.push(one);const T=w.reduce((a,x)=>a+x,0);if(T<(early?200:600)||w.length<4)return;W0=null;
+ const o=[...w].sort((a,b)=>a-b),mid=(T-o[o.length-1])/(o.length-1),best=o[o.length>>3],chip=chipN?chipS/chipN:-1;chipN=chipS=0;stats.ms=mid;stats.chip=chip; // one hitch in a window is forgiven
+ // long frames while the chip sits idle are a screen held at 30 (low power), not our doing: nothing to give away
+ const idle=chip>=0&&chip<9,slow=mid>17.5&&!idle,uneven=!slow&&!idle&&mid>best*1.35&&rung<4;
+ if(slow||uneven){calmT=0;if(++badN<(early&&slow?1:2))return;if(performance.now()/1000-upAt<8)fails=Math.min(5,fails+1);rungTo(rung+(uneven?1:clamp(Math.ceil((mid/16.7-1)*3),1,7)));return}
+ badN=0;if(!rung)return;
+ // up again only after a long calm with clear room to spare, one rung at a time; every climb that failed doubles the wait
+ const room=chip<0?mid<best*1.12:chip<(rung>5?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>6?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
+// how long the chip needs for a frame, from handing it over to done
+function timeChip(){if(!gpu||!gpu.dev||gpu.busy>1)return;const t0=performance.now(),g=gpu;g.dev.queue.onSubmittedWorkDone().then(()=>{if(g===gpu){chipS+=performance.now()-t0;chipN++}},()=>{})}
 let prev=0,hid=false;
 // a finger's speed is measured over at least one sixtieth of a second, so a fast screen feels the same finger as a slow one
 function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]);let T=0,x=0,y=0,i=q.length;while(i>0&&T<.0125){i--;T+=q[i][0];x+=q[i][1];y+=q[i][2]}q.splice(0,i);f.vx=x/T;f.vy=y/T}
@@ -627,7 +658,7 @@ function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}cons
  const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);jelly(dt);
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-dt*4));
- if(!gpu)flow(dt);if(gpu||ok){overlay();gpu?gpu.draw(dt):draw(dt)}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go)}}}
+ if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt);timeChip()}else draw(dt)}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go)}}}
 
 
 /* ===== 90-input.js ===== */

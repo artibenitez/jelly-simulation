@@ -155,7 +155,7 @@ fn h1(n:f32)->f32{return fract(sin(n*91.7+u.sd)*4371.3);}
  let fc=floor(o.p.xy);if(u.ce>1.5){let tr=fc.x%3.;let ph=vec3f(select(.62,1.,tr<.5),select(.62,1.,tr>.5&&tr<1.5),select(.62,1.,tr>1.5));p*=1.18*mix(vec3f(1.),ph,.62)*select(1.08,.70,fc.y%u.ce<1.);}else{p*=select(1.06,.84,fc.y%2.<1.);}
  let roll=exp(-pow((fract(v.y-t*.07)-.5)*9.,2.));var c=p*(1.+roll*.05)+textureSampleLevel(Y,smp,q,0.).rgb*.30+textureSampleLevel(K,smp,q,0.).rgb*.44;let z=v-.5;c*=1.-dot(z,z)*.5;c+=(h1(dot(fc,vec2f(1.,157.))%911.+floor(t*30.))-.5)*.016;return vec4f(c,1.);}`};
 async function startGPU(){if(!navigator.gpu)throw Error('not available');const ad=await Promise.race([navigator.gpu.requestAdapter({powerPreference:'high-performance'}),new Promise(r=>setTimeout(r,2500))]);if(!ad)throw Error('no adapter');const dev=await ad.requestDevice(),fmt=navigator.gpu.getPreferredCanvasFormat(),F16='rgba16float',TU=GPUTextureUsage;
- let dead=false;dev.lost.then(i=>{dead=true;if(i.reason!=='destroyed')startGPU().then(g=>gpu=g).catch(()=>{$('fail').hidden=false})});dev.onuncapturederror=e=>console.error(e.error.message);
+ let dead=false;dev.lost.then(i=>{dead=true;const again=n=>startGPU().then(g=>gpu=g).catch(()=>{n?setTimeout(again,1000,n-1):$('fail').hidden=false});if(i.reason!=='destroyed')again(5)});dev.onuncapturederror=e=>console.error(e.error.message);
  const mod={};for(const k in WG)mod[k]=dev.createShaderModule({code:WG_HEAD+WG[k],label:k});
  const comp=k=>dev.createComputePipelineAsync({layout:'auto',label:k,compute:{module:mod[k],entryPoint:'main'}}),rend=(k,f,o={})=>dev.createRenderPipelineAsync({layout:'auto',label:k,vertex:{module:mod[k],entryPoint:'vs'},fragment:{module:mod[k],entryPoint:'fs',constants:o.c,targets:[{format:f,blend:o.b}]},primitive:{topology:o.p||'triangle-list'}});
  const add={color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'one',dstFactor:'one'}};
@@ -164,7 +164,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),near=dev.createSampler(),ua=new Float32Array(107*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
  // the jelly itself: the volume of 65-fluid3d.js. window.__flat=1 brings back the flat one of release 1.0, for looking at the two side by side; its two programs are only built when asked for
  let f3=null;try{f3=makeFluid3D(dev)}catch(e){console.info('flat jelly:',e.message)}
- const none=dev.createTexture({size:[1,1,1],dimension:'3d',format:F16,usage:TU.TEXTURE_BINDING}).createView(),J3=f3?f3.vol.createView():none;let old=null;
+ const none=dev.createTexture({size:[1,1,1],dimension:'3d',format:F16,usage:TU.TEXTURE_BINDING}).createView();let J3=f3?f3.vol.createView():none,old=null;
  const flatOnes=()=>old||(old={motes:dev.createComputePipeline({layout:'auto',label:'motes',compute:{module:mod.motes,entryPoint:'main',constants:{VOL:0}}}),scene:dev.createRenderPipeline({layout:'auto',label:'scene',vertex:{module:mod.scene,entryPoint:'vs'},fragment:{module:mod.scene,entryPoint:'fs',constants:{VOL:0},targets:[{format:F16}]},primitive:{topology:'triangle-list'}})});
  let tx={},groups=new Map(),key='',flip=0,fl=0,spark=0;
  const T=(w,h,f,use)=>{const t=dev.createTexture({size:[Math.max(1,w),Math.max(1,h)],format:f,usage:use});return{t,v:t.createView(),w,h}};
@@ -174,7 +174,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  const bind=(p,id,r)=>{let g=groups.get(id);if(!g)groups.set(id,g=dev.createBindGroup({layout:p.getBindGroupLayout(0),entries:r.map(([b,x])=>({binding:b,resource:x}))}));return g};
  const U0=[0,{buffer:ub}];
  let busy=0,owed=0; // never queue frames faster than the chip can draw them
- return{hits:[],draw(dt){if(dead||!W)return;owed+=dt;if(busy>1)return;dt=owed;owed=0;alloc();const hits=this.hits.splice(0,4);this.hits.length=0;dt=Math.min(dt,.034);
+ return{dev,hits:[],draw(dt){if(dead||!W)return;owed+=dt;this.busy=busy;if(busy>1)return;dt=owed;owed=0;alloc();if(f3){f3.real=dt;if(f3.fit(W-2*M,H-2*M,BACK)){J3=f3.vol.createView();groups.clear()}}const hits=this.hits.splice(0,4);this.hits.length=0;dt=Math.min(dt,.034);
   const[a,x,y,z]=q,m_=lie(),vw=viewNow(),mz=dt3([b.x-vw.eye[0],b.y-vw.eye[1],b.z-vw.eye[2]],vw.fwd)/vw.focal;
   // a finger on the glass, carried to the plane through the marble that faces the viewer, then into the jelly field. Unturned: itself
   const into=(sx,sy)=>{const p=[0,1,2].map(i=>vw.eye[i]+(vw.fwd[i]*vw.focal+vw.right[i]*(sx-W/2)+vw.up[i]*(sy-H/2))*mz),s=EYE/Math.max(EYE+p[2],100);return[W/2+(p[0]-W/2)*s,H/2+(p[1]-H/2)*s]};

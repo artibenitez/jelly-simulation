@@ -93,16 +93,16 @@ def main():
     # 2. energy after a finger swipe, a corner push and a hit, nothing touching afterwards
     for n in(120,60,30):
         dt=1/n;fresh();o=go(seq(dt,.2,lambda t:dict(fingers=[dict(x=90+900*t,y=400,z=60,vx=900,vy=0,vz=0,r=24),dict(x=60,y=80,z=60,vx=-500,vy=-500,vz=0,r=24)],hits=[dict(x=350,y=300,z=120,nx=1,ny=0,nz=0,f=1)] if t<=dt*1.01 else [])),ALL)
-        E=[(ke(o['vol']),pe(o['stretch'],min(300,n*n/6)))]
+        E=[(ke(o['vol']),pe(o['stretch'],min(300,n*n*.31)))]
         for i in range(round(1.5/dt/2)):
-            o=go([dict(dt=dt)]*2,['vol','stretch']);E.append((ke(o['vol']),pe(o['stretch'],min(300,n*n/6))))
+            o=go([dict(dt=dt)]*2,['vol','stretch']);E.append((ke(o['vol']),pe(o['stretch'],min(300,n*n*.31))))
         E=np.array(E);tot=E.sum(1);up=max(0,(tot[1:]/tot[:-1]).max()-1);upk=max(0,(E[1:,0]/np.maximum.accumulate(E[:-1,0])).max()-1)
         check(f'energy 1/{n}',up<.002 and upk<.02,f'largest rise motion+stretch {up*100:.2f}%, motion alone over its past peak {upk*100:.2f}%; left after 0.25/0.5/1.5 s: '+' '.join('%.3f'%(tot[round(x*n/2)]/tot[0]) for x in(.25,.5,1.5))+f'; motion:stretch at start {E[0,0]/E[0,1]:.2f}')
     # 2b. the same with the marble lying still in a corner, after it slid in and after it was dropped through the glass
     for n in(120,60,30):
         dt=1/n;fresh();x,y=W-M-R,H-M-R;go(seq(dt,.3,lambda t:dict(marble=ball(x-300*(.3-t),y,105-800*(.3-t),300,0,800))),['vol']);still=dict(dt=dt,marble=ball(x,y,105));E=[]
         for i in range(round(1/dt/2)):
-            o=go([still]*2,['vol','stretch']);E.append(ke(o['vol'])+pe(o['stretch'],min(300,n*n/6)))
+            o=go([still]*2,['vol','stretch']);E.append(ke(o['vol'])+pe(o['stretch'],min(300,n*n*.31)))
         E=np.array(E);up=max(0,(E[1:]/E[:-1]).max()-1);check(f'still marble 1/{n}',up<.002 and E[-1]<.1*E[0],f'largest rise {up*100:.2f}%, left after 1 s {E[-1]/E[0]*100:.1f}%, top {np.abs(o["vol"][...,:3]).max():.1f} pt/s')
     # 3. recoil: push, let go, watch the jelly where it was pushed
     for n in(120,60,30):
@@ -125,10 +125,26 @@ def main():
                 ps.append(dict(dt=dt,marble=ball(float(rg.uniform(M+R,W-M-R)),float(rg.uniform(M+R,H-M-R)),float(rg.uniform(-135,BACK-R)),q(6000),q(6000),q(3000)),fingers=[dict(x=float(rg.uniform(0,W)),y=float(rg.uniform(0,H)),z=q(200),vx=q(9000),vy=q(9000),vz=q(9000),r=24) for _ in range(4)],hits=[dict(x=float(rg.uniform(0,W)),y=float(rg.uniform(0,H)),z=100,nx=1,ny=0,nz=0,f=1)]*4))
             if i==6:ps[3]['marble']['vx']=1e300;ps[4]['marble']['x']=None;ps[5]['dt']=0
             o=go(ps);ok=all(np.isfinite(x).all() for x in o.values());worst=max(worst,np.linalg.norm(o['vol'][...,:3],axis=-1).max()) if ok else np.inf;l,r=left(o);ll=max(ll,l/r)
-        q0=ke(o['vol'])+pe(o['stretch'],min(300,n*n/6));o=go([dict(dt=dt)]*n);q1=ke(o['vol'])+pe(o['stretch'],min(300,n*n/6))
+        q0=ke(o['vol'])+pe(o['stretch'],min(300,n*n*.31));o=go([dict(dt=dt)]*n);q1=ke(o['vol'])+pe(o['stretch'],min(300,n*n*.31))
         check(f'wild 1/{n}',np.isfinite(worst) and worst<3010 and q1<q0*.05,f'top speed {worst:.0f}, pressure left at worst {ll:.2f}, a second later {q1/q0*100:.2f}% of the energy')
+    # 4b. the ways of saving must not change what the jelly does, only how finely: same push, marble and time, against the full 1/60
+    def show(ps,**k):
+        fresh();return go([dict(q,**k) for q in ps],['vol'])['vol'][IN][:,:3]
+    S=lambda n:seq(1/n,.4,lambda t:dict(marble=glide(t,1/n)));full=show(S(60));d=lambda a:rms(a-full)/rms(full)
+    a,b,c,e=d(show(S(120))),d(show(S(60),thrift=1)),d(show(S(60)+S(60)[-1:],thrift=2)),d(show(S(20)))
+    check('saving',b<.1 and c<.45 and a<.15 and e<.6,f'differs from full by: 120 Hz {a*100:.0f}%, half the sweeps {b*100:.0f}%, every second frame {c*100:.0f}%, 20 frames a second in two steps each {e*100:.0f}%')
+    for nm,k,dt in(('few sweeps',dict(thrift=1),1/60),('every second frame',dict(thrift=2),1/60),('every second long frame',dict(thrift=2),1/30),('20 fps',{},1/20)):
+        fresh();go([dict(dt=dt,marble=ball(200+100*np.sin(i),300+150*np.cos(i*2),100,6000*np.sin(i*3),6000*np.cos(i),3000*np.sin(i*5)),**k) for i in range(30)],['vol']);T=[]
+        for i in range(8):
+            o=go([dict(dt=dt,**k)]*round(.125/dt/2)*2,['vol','stretch']);T.append(ke(o['vol']))
+        check('tame, '+nm,np.isfinite(T).all() and T[-1]<.08*T[0] and max(np.array(T[1:])/T[:-1])<1.02,f'energy left after a second {T[-1]/T[0]*100:.1f}%')
     # 5. a long rest from noise stays at rest, and pressure does not drift
     o=go([dict(dt=1/60)]*300);check('rest',np.abs(o['vol'][...,:3]).max()<3 and np.isfinite(o['pressure']).all(),f"after 5 s more: top {np.abs(o['vol'][...,:3]).max():.3f} pt/s, light {o['vol'][...,3].max():.4f}, pressure {np.abs(o['pressure']).max():.3f}")
+    # 6. other shapes of screen: the grid follows, cells stay near square, and a wild throw still dies down
+    for w_,h_ in((844,390),(1440,900),(320,560),(1024,1366)):
+        bx=[M,M,w_-M,h_-M,BACK];fresh();ch=g.evaluate('b=>F.fit(...b)',[w_-2*M,h_-2*M,BACK]);dm=g.evaluate('F.dims');mk=lambda i:dict(x=w_/2+80*np.sin(i),y=h_/2+80*np.cos(i),z=110,vx=5000*np.sin(i*3),vy=5000*np.cos(i),vz=0,r=46)
+        T=g.evaluate('''async([b,ms])=>{const E=[];for(const n of[[1/30,1],[1/30,0],[1/30,0],[1/30,0]]){const r=await go(Array.from({length:30},(_,i)=>({box:b,dt:n[0],...(n[1]?{marble:ms[i]}:{})})),['vol']);const s=atob(r.vol),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const f=new Float16Array(u.buffer),row=256*Math.ceil(F.dims[0]*8/256)/2;let k=0;for(let z=0;z<F.dims[2]*F.dims[1];z++)for(let x=0;x<F.dims[0];x++)for(let c=0;c<3;c++)k+=f[z*row+x*4+c]**2;E.push(k)}return E}''',[bx,[mk(i) for i in range(30)]])
+        cs=[(w_-2*M)/dm[0],(h_-2*M)/dm[1],BACK/dm[2]];check(f'screen {w_}x{h_}',max(cs)/min(cs)<1.4 and T[-1]<.02*T[0] and not er,f'grid {dm} = {np.prod(dm)} cells, rebuilt {ch}, cells '+' x '.join('%.0f'%x for x in cs)+f', left after 3 s {T[-1]/T[0]*100:.2f}%')
     pics(fresh,go);print('page said',er[:4]);stop();print('ALL PASS' if not fails else 'FAILED: '+', '.join(fails))
 def pics(fresh,go):
     import matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
