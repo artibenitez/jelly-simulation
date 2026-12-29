@@ -1,7 +1,7 @@
 // ---------- the jelly as a true volume: a small 3D fluid on the graphics chip. Physics and symbols: research/PRIMER.md
 // const f=makeFluid3D(dev);  each frame: f.step(encoder,{dt,box:[x0,y0,x1,y1,depth],corner:radius (left out: .76 of the marble's, at most 60),marble:{x,y,z,vx,vy,vz,r},fingers:[same],hits:[{x,y,z,nx,ny,nz,f}]})
 // f.vol: xyz = velocity in points/s, w = light. Sample at ((p.xy-box.xy)/(box.zw-box.xy), p.z/depth). Everything in world points; n points from the marble to what it hit.
-// Steps longer than 1/42 s get twice the thickening passes, or the springiness would flip back and forth for ever (tested); past 1/30 s it is softened too.
+// Steps longer than 1/42 s thicken in six softer passes instead of four full ones: with full ones a springy jelly flips back and forth for ever (tested).
 // Call step() once per drawn frame and submit it. f.real, if set, is the time that has truly passed since it was last set, also on frames without a step: a long frame is made up for with two steps (one longer one when saving).
 // f.fit(width,height,depth) after a change of size: true means the box changed shape, the grid was rebuilt and f.vol is a new texture.
 // Saving, for slow phones (params.thrift, else the global `thrift` of 80-loop.js): 1 = half the pressure sweeps, 2 = also a step only every second frame, the frame between shows the middle of the two.
@@ -54,7 +54,7 @@ ${wg}let v0=textureLoad(S,i,0);var w=textureLoad(F,i,0);
  // 3. thickness: neighbours share their motion (implicit, so any thickness is safe); the springy part leans on it too
  thick:`@group(0) @binding(1) var X:texture_3d<f32>;@group(0) @binding(2) var B0:texture_3d<f32>;@group(0) @binding(3) var o:texture_storage_3d<rgba16float,write>;
 ${wg}let b=textureLoad(B0,i,0);let x=textureLoad(X,i,0).xyz;let k=u.dt*(u.nu+u.G*u.dt)*(C*C)/(h*h);var s=b.xyz;
- for(var a=0;a<3;a++){for(var n=-1;n<2;n+=2){let j=i+D[a]*n;var y=x*u.slip;if(inn(j)){y=textureLoad(X,j,0).xyz;}s+=k[a]*y;}}textureStore(o,i,vec4f(s/(1.+2.*(k.x+k.y+k.z)),b.w));}`,
+ for(var a=0;a<3;a++){for(var n=-1;n<2;n+=2){let j=i+D[a]*n;var y=x*u.slip;if(inn(j)){y=textureLoad(X,j,0).xyz;}s+=k[a]*y;}}textureStore(o,i,vec4f(mix(x,s/(1.+2.*(k.x+k.y+k.z)),u.p1),b.w));}`,
  // 4. what flows in and must flow out, with the walls and the moving marble as solids that cover part of a face
  gather:`@group(0) @binding(1) var X:texture_3d<f32>;@group(0) @binding(2) var<storage,read_write> P:array<f32>;@group(0) @binding(3) var<storage,read_write> R:array<f32>;@group(0) @binding(4) var<storage,read_write> W:array<vec4f>;
 ${wg}if(!inn(i)){return;}let c=i.x+N.x*(i.y+N.y*i.z);let x=textureLoad(X,i,0).xyz;var lo=vec3f(0.);var dg=0.;var d=0.;
@@ -102,10 +102,10 @@ fn cf(I:vec3i,a:i32)->f32{var s=0.;for(var n=0;n<4;n++){var o=vec3i(0);o[(a+1)%3
  let flip=0;const num=(x,m)=>Number.isFinite(x)?Math.min(m,Math.max(-m,x)):0,g4=n=>Math.ceil(n/4);
  function step(en,{dt,box,corner,marble:b={},fingers=[],hits=[]},{few=false,half=false,still=false}={}){
   const h=(box[2]-box[0])/NX,s=dt>0?Math.min(dt,1/20):1/120,stiff=[box[2]-box[0],box[3]-box[1],box[4]].reduce((a,x,i)=>a+(11*dims[i]/x)**2,0),big=s>1/42,vel=o=>{const v=[num(o.vx,1e5),num(o.vy,1e5),num(o.vz,1e5)],k=Math.min(1,K.cap/Math.max(1,Math.hypot(...v)));return v.map(x=>x*k)},pos=o=>[num(o.x,1e4),num(o.y,1e4),num(o.z,1e4)],r=num(b.r,h*8),z=num(b.z,1e4);
-  ua.fill(0);ua.set([box[0],box[1],0,s,box[2]-box[0],box[3]-box[1],box[4],num(corner,h*8)||Math.min(r*.76||35,60),...pos(b),r,...vel(b),r>0&&Math.abs(z)<r?Math.sqrt(r*r-z*z)+1.5*h:0,K.nu,Math.min(K.G,(big?.93:.5)/(s*s*stiff)),K.lam,K.yield,K.slip,K.fade,K.warm,K.cap,still?0:K.mac,still?1:0]);
+  ua.fill(0);ua.set([box[0],box[1],0,s,box[2]-box[0],box[3]-box[1],box[4],num(corner,h*8)||Math.min(r*.76||35,60),...pos(b),r,...vel(b),r>0&&Math.abs(z)<r?Math.sqrt(r*r-z*z)+1.5*h:0,K.nu,Math.min(K.G,(big?3:.5)/(s*s*stiff)),K.lam,K.yield,K.slip,K.fade,K.warm,K.cap,still?0:K.mac,still?1:0,big?.7:1]);
   fingers.slice(0,4).forEach((f,i)=>{ua.set([...pos(f),num(f.r??24,200)],28+i*4);ua.set(vel(f),44+i*4)});hits.slice(0,4).forEach((o,i)=>{ua.set([...pos(o),Math.min(1,Math.max(0,num(o.f,1)))],60+i*4);ua.set([num(o.nx,1),num(o.ny,1),num(o.nz,1)],76+i*4)});
   dev.queue.writeBuffer(ub[flip],0,ua);const c=en.beginComputePass({label:'fluid3d'}),S=sets[flip],run=(p,g,d,half)=>{c.setPipeline(p);c.setBindGroup(0,g);c.dispatchWorkgroups(g4(half?d[0]/2:d[0]),g4(d[1]),g4(d[2]))};
-  run(pipe.carry,S.carry,dims);run(pipe.push,S.push,dims);run(pipe.thick,S.t0,dims);run(pipe.thick,S.t1,dims);for(let i=2;i<(big?Math.max(8,K.visc):K.visc);i+=2){run(pipe.thick,S.t2,dims);run(pipe.thick,S.t1,dims)}run(pipe.gather,S.gather,dims);
+  run(pipe.carry,S.carry,dims);run(pipe.push,S.push,dims);run(pipe.thick,S.t0,dims);run(pipe.thick,S.t1,dims);for(let i=2;i<(big?Math.max(6,K.visc):K.visc);i+=2){run(pipe.thick,S.t2,dims);run(pipe.thick,S.t1,dims)}run(pipe.gather,S.gather,dims);
   run(sizes[0],mb,L[1]);run(sizes[1],mb,L[2]);const sw=(l,n,a=0)=>{for(let i=0;i<n;i++){run(sweep[l][a],mb,L[l],1);run(sweep[l][a^1],mb,L[l],1)}};
   for(let i=0;i<K.cycles;i++){sw(0,few?1:K.pre);run(down[0],mb,L[1]);sw(1,few?1:K.pre);run(down[1],mb,L[2]);sw(2,K.bottom);run(up[1],mb,L[1]);sw(1,few?1:K.post,1);run(up[0],mb,L[0]);sw(0,few?1:K.post,1)}
   run(pipe.free,half?S.keep:S.free,dims);c.end();flip^=1;
