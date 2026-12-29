@@ -27,7 +27,7 @@ with sync_playwright() as p:
     if old:g.add_script_tag(content=shim(old,'before','true'))
     LEAD=.5 # a compressor that has just woken up is about 13 dB quieter for its first 0.2 s, so every render waits this long, then cuts it off
     def R(ev,n=1.2,fn='fresh',lead=LEAD):return np.frombuffer(base64.b64decode(g.evaluate('([e,n,s])=>%s(e,n,s)'%fn,[[{**e,'t':e['t']+lead} for e in ev],n+lead,SR])),np.float32).reshape(2,-1).astype(float)[:,int(lead*SR):]
-    H=lambda k,v,t=0,**q:dict(t=t,k=k,v=v,**q)
+    H=lambda k,v,t=0,**q:{'t':t,'k':k,'v':v,'d':1 if k=='zb' else 0,**q} # the back wall is always at full depth
     if old:
         print('old against new, one hit')
         for k,pan in(('wb',0),('wl',-.7),('wr',.45),('stick',.2)):
