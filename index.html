@@ -182,9 +182,9 @@ function letGo([x,y],f){const s=Math.abs(b.spin)>.02?0:Math.hypot(x,y),V=view();
  const q=Math.max(f.shot,Math.min(1,s/2600)*.8),v=THROW.min*(THROW.max/THROW.min)**q,t=Math.min(1.1,s/900)*.8,{ray}=under(f.tx,f.ty),n=s>1?Math.sin(t)*v/s:0,c=Math.cos(t)*v;
  b.vx=ray[0]*c;b.vy=ray[1]*c;b.vz=ray[2]*c;push3(x*n,y*n);whoosh(q)}
 // 7. Spin. While you hold it, circles of the finger wind the marble up: b.spin, -1 to 1. Clockwise as you see it is plus and bends the throw to your RIGHT; counterclockwise is minus and bends it to your left, the exact mirror
-// The lift turns its way sideways without making it faster or slower (Rubinow and Keller 1961). It turns so much for every point it travels, so a full spin draws the same curve at any power, and it wears off with the way
-const SPIN={bend:.00072,wear:900,calm:3,dead:.4,full:1.7}; // radians a point at full spin; points until a third is left; seconds the same; turns of the finger that do nothing yet, and that wind it full
-b.spin=b.curve=0; // curve: the spin a throw left the hand with, for the score; 0 once anything else has touched the marble
+// The lift turns its way sideways without making it faster or slower (Rubinow and Keller 1961). It turns so much for every point it travels, so a full spin draws the same curve at any power, and the jelly wears it off early: it bends first, then flies on straight the new way
+const SPIN={bend:.00095,wear:200,calm:3,dead:.4,full:1.7}; // radians a point at full spin; points until a third is left; seconds the same; turns of the finger that do nothing yet, and that wind it full
+b.spin=b.curve=0;b.rim=-9; // curve: the spin a throw left the hand with, for the score; 0 once anything else has touched the marble
 // the finger's path on the screen: how far it has turned, counted only while it is round. A straight drag never turns; a shake turns back on a flat line, which is not round
 function wind(f,x,y){const Q=f.path||(f.path=[[x,y,0,0]]),l=Q[Q.length-1],dx=x-l[0],dy=y-l[1];if(dx*dx+dy*dy<9)return;const way=Math.atan2(dy,dx);let d=0;if(Q.length>1){d=way-l[2];d=Math.atan2(Math.sin(d),Math.cos(d))}Q.push([x,y,way,d]);
  let turned=0,i=Q.length;while(i>1&&turned<6.6)turned+=Math.abs(Q[--i][3]);if(i>1)Q.splice(0,i-1);if(Q.length>240)Q.shift();if(Math.abs(d)>1.9||!d)return;
@@ -208,7 +208,7 @@ function step(h,k){const V=view(),{eye:E,right:r,up:p,fwd:w}=V,dot=(a,x,y,z)=>a[
  // a finger that meets its surface pushes it
  for(const[id,g]of fing){if(id===holder||g.fresh)continue;let du=on(r)-g.u,dv=on(p)-g.v,d=Math.hypot(du,dv);const old=g.on;g.on=d<R+TIP;if(!g.on)continue;b.curve=0;if(d<.01){du=0;dv=-1;d=1}const nu=du/d,nv=dv/d,m=R+TIP-Math.hypot(on(r)-g.u,on(p)-g.v),rv=(dot(r,b.vx,b.vy,b.vz)-g.vx)*nu+(dot(p,b.vx,b.vy,b.vz)-g.vy)*nv;
   b.x+=(r[0]*nu+p[0]*nv)*m;b.y+=(r[1]*nu+p[1]*nv)*m;b.z+=(r[2]*nu+p[2]*nv)*m;if(rv<0){push3(-1.72*rv*nu,-1.72*rv*nv);if(!old)hit('stick',-rv,-r[0]*nu-p[0]*nv,-r[1]*nu-p[1]*nv)}}
- hoopStep(h,!!f);
+ hoopStep(h,!!f);if(rimmed===t){if(t-b.rim>.1)b.spin*=.5;b.rim=t} // a knock on the ring takes half of the spin, as a wall does
  // the six walls
  touching=0;for(let a=0;a<3;a++)for(const s of[1,-1]){const L=limit(a,s),x=AX[a],v=VX[a];if((b[x]-L)*s>0)continue;b[x]=L;touching|=1<<sideNo(a,s);const hard=-b[v]*s;if(f||hard<=0)continue;
   if(hard<=WALL.eats){b[v]=0;for(const o of VX)if(o!==v)b[o]*=Math.exp(-1.1*h)} // it lies against the wall; rolling there is slower
