@@ -5,7 +5,7 @@
 // 4. The hand. The finger is a magnet on the glass: the marble comes to the inside of the glass right under it. The longer the hold, the stronger the throw
 // 5. A throw flies along your line of sight: to what the finger points at, straight on the screen. A flick turns it that way
 // 6. A tap is a poke: it bounces away from the finger, straight through its middle from the spot that was touched, and off whatever it lies against. Nothing is random
-const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],POKE=480,TIP=3,CHARGE=1.25,THROW={min:500,max:2000},WALL={back:.80,eats:26};
+const SPRING=1.25;const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],POKE=480,TIP=3,CHARGE=1.25,THROW={min:500,max:2000},WALL={back:.80,eats:26};
 Object.assign(b,{power:0,hold:0,far:0});
 const glass=(a,s)=>s>0?(a<2?M:0):[W-M,H-M,BACK][a],sideNo=(a,s)=>a*2+(s>0?0:1),limit=(a,s)=>glass(a,s)+s*R; // a: axis, s: which way is in; how far the marble's middle may go there
 function push3(u,v){const{right:r,up:p}=view();b.vx+=r[0]*u+p[0]*v;b.vy+=r[1]*u+p[1]*v;b.vz+=r[2]*u+p[2]*v} // a push in the plane that faces you
@@ -19,7 +19,8 @@ function under(tx,ty){const{o,d}=rayAt(tx,ty),w=view().fwd;let best=null,err=1e9
 // letting go of the marble: v is the finger's speed, in points of the screen a second
 function letGo([x,y],f){const s=Math.hypot(x,y),V=view();
  if(f.tap){const[ox,oy]=f.spot,{ray}=under(f.log[0][1],f.log[0][2]),c=Math.sqrt(Math.max(0,1-ox*ox-oy*oy)),n=[0,1,2].map(i=>ray[i]*c-V.right[i]*ox-V.up[i]*oy),l=Math.hypot(...n)||1; // the marble is a ball: the spot tells which way its surface faces
-  [b.vx,b.vy,b.vz]=n.map((x,i)=>x/l*POKE+f.was[i]*.25);for(let a=0;a<3;a++)for(const s of[1,-1])if((b[AX[a]]-limit(a,s))*s<2&&b[VX[a]]*s<0)b[VX[a]]*=-WALL.back;
+  [b.vx,b.vy,b.vz]=n.map((x,i)=>x/l*POKE+f.was[i]*.25);for(let a=0;a<3;a++)for(const s of[1,-1])if((b[AX[a]]-limit(a,s))*s<2&&b[VX[a]]*s<0)b[VX[a]]*=-SPRING;{const v=Math.hypot(b.vx,b.vy,b.vz),m=Math.min(1,POKE/v);b.vx*=m;b.vy*=m;b.vz*=m} // a poke gets a livelier hop from what it lies on, but is never stronger than a throw
+  
   hit('stick',476,n[0]/l,n[1]/l);b.sv-=3;return}
  // the strength is the meter's, or a fast flick's own. Every notch of the ring is the same step up, about a fifth faster, and the weakest throw still beats a poke; the way is the line of sight, turned by the flick, up to 50 degrees
  const q=Math.max(f.shot,Math.min(1,s/2600)*.8),v=THROW.min*(THROW.max/THROW.min)**q,t=Math.min(1.1,s/900)*.8,{ray}=under(f.tx,f.ty),n=s>1?Math.sin(t)*v/s:0,c=Math.cos(t)*v;

@@ -4,9 +4,10 @@ let hoop=null,score=0,wait=.9,lastWall=-1,over=0,rimmed=-9,scoreOn=0,going=0,dim
 const SCORE={age:9,clean:0,broke:true},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
 const HEFT={pull:150,thick:.60,form:.0010}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
 const WALLS=[[0,1],[0,-1],[1,1],[1,-1],[2,-1]]; // left, right, top, bottom, back: axis, and which way is in
-function spawn(w,tries=0){if(w===undefined)do w=lastWall<0?4:Math.floor(Math.random()*5);while(w===lastWall);const[a,s]=WALLS[w];
+function spawn(w,tries=0){if(w===undefined)do{w=Math.floor(Math.random()*(lastWall<0?4:5));if(w===4&&Math.random()<.5)w=Math.floor(Math.random()*4)}while(w===lastWall);const[a,s]=WALLS[w];
+ // the hard one, on the back wall, comes half as often as the others, and never first
  // which way it opens. From ceiling and floor it faces you. From the back wall it lies flat like a basket; from the sides either. One that faces you is easier to point at, so it is smaller
- const flat=a===2||a===0&&Math.random()<.35,axis=flat?[0,1,0]:[0,0,1],Q0=(flat?RIM.flat:RIM.ring)*R,T=RIM.tube*R,off=Q0+T+RIM.gap*R,rnd=(a,b)=>b>a?a+Math.random()*(b-a):(a+b)/2;
+ const flat=a===2||a===0&&Math.random()<.2,axis=flat?[0,1,0]:[0,0,1],Q0=(flat?RIM.flat:RIM.ring)*R,T=RIM.tube*R,off=Q0+T+RIM.gap*R,rnd=(a,b)=>b>a?a+Math.random()*(b-a):(a+b)/2;
  // anywhere from near to far: the farther, the harder. Beside it the marble always has room to pass
  const lo=[M+Q0+T+2.15*R,M+Q0+T+R*.5,REST+R],hi=[W-M-Q0-T-2.15*R,H-M-Q0-T-R*.5,BACK-off-R*.3],c=[0,1,2].map(i=>rnd(lo[i],hi[i]));const Q=flat?Q0:Q0*(1-RIM.far*clamp((c[2]-lo[2])/(hi[2]-lo[2]),0,1));c[a]=glass(a,s)+s*(off-Q0+Q);
  if(a!==0&&lo[0]>hi[0]){const h=Q+T+RIM.gap*R;c[0]=Math.random()<.5?M+h:W-M-h} // a narrow box: close to one side, so that the marble can get past on the other
