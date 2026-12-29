@@ -1,10 +1,9 @@
 # Changelog
 
 ## Studio, not released: the hand (2026-12-29)
-- Hold: the marble sticks to the finger, right where it was touched. Let go: it drops straight down. Tap: it bounces. Flick: up the screen throws it away from you, down brings it back.
-- Gravity is the same everywhere in the box; nothing drifts, no random kicks. Touches match the marble's drawn surface.
-- While you hold it, the hand slowly reaches to the hoop's distance. The hoop glows when a drop would go through. Rings of light on the floor show where the marble and the hoop are.
-- The marble is no longer lifted out in front of the glass.
+- The box is closed. Hold: the finger is a magnet on the glass, and the marble comes to the inside of the glass right under it. Let go: it drops straight down. Tap: it bounces. Flick: it flies the way you flicked and into the box, the harder the deeper.
+- One gravity, the same everywhere in the box and with or without hoops. Nothing drifts, no random kicks. Touches match the marble's drawn surface.
+- Rings of light on the floor show where the marble and the hoop are. A hoop glows when a drop would go through.
 
 ## 1.2.0 (2026-12-29): hoops
 - The box is much deeper, the marble a little smaller, and the controls sit in a strip below the tank.
