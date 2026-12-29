@@ -4,7 +4,8 @@ const gw=c=>c==='M'||c==='W'?5:c==='N'?4:3,wide=(s,z)=>[...s].reduce((a,c)=>a+gw
 function type(s,x,y,z=1){for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{const w=gw(ch);for(let i=0;i<w;i++)if(r>>(w-1-i)&1)dot(x+i*z,y+j*z,z,z)});x+=(gw(ch)+1)*z}}
 const ink=(ch,a)=>hx.fillStyle=`rgba(${ch==='w'?'255,0,0':ch==='o'?'0,255,0':'0,0,255'},${a})`;
 let hintOn=1;
-function overlay(){hx.globalCompositeOperation='source-over';hx.fillStyle='#000';hx.fillRect(0,0,hw,hh);hx.globalCompositeOperation='lighter';
+let blank=false;
+function overlay(){if(hintOn<=.02&&blank&&gpu)return;blank=hintOn<=.02;hx.globalCompositeOperation='source-over';hx.fillStyle='#000';hx.fillRect(0,0,hw,hh);hx.globalCompositeOperation='lighter';
  const m=seen(),bx=m.x/hs,by=m.y/hs,r=m.r/hs,sp=Math.hypot(b.vx,b.vy);
  if(hintOn>.02){const z=Math.max(2,Math.floor(hw/34));ink('b',hintOn);['HOLD','PULL','PUSH'].forEach((s,i)=>type(s,(hw-wide(s,z))/2,hh*.30+i*z*7.5,z))}
 }

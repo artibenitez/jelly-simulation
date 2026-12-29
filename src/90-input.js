@@ -43,6 +43,11 @@ c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],Arro
  c.addEventListener('pointerup',e=>{downs.delete(e.pointerId);if(downs.size||!tap)return;const o=tap,n=e.timeStamp;tap=null;
   if(!o.ok||o.n!==2||n-o.t>300){last=-1e9;return}
   if(o.t-last<380){last=-1e9;if(gpu)home()}else last=n})}
+// for the band only: four fingers at once, or the F key, shows how the machine is doing; again hides it
+{let box=null;const show=()=>{if(box){box.remove();box=null;return}box=document.createElement('pre');box.style.cssText='position:absolute;left:50%;top:6%;transform:translateX(-50%);margin:0;padding:8px 10px;background:#000a;color:#9fb0ff;font:12px/1.4 ui-monospace,monospace;pointer-events:none;z-index:9';$('stage').append(box);
+  const me=box;let n=0,t0=performance.now(),was=t0,worst=0;const tick=now=>{if(box!==me)return;requestAnimationFrame(tick);n++;worst=Math.max(worst,now-was);was=now;if(now-t0<1000)return;
+   box.textContent=`${Math.round(n*1000/(now-t0))} frames/s  worst ${Math.round(worst)} ms\n${stats.engine}  step ${rung} of 7\nchip ${stats.chip>=0?stats.chip.toFixed(1):'-'} ms  ${Math.round(lw*sscale)}x${Math.round(lh*sscale)}`;n=0;worst=0;t0=now};requestAnimationFrame(tick)};
+ const on=new Set();c.addEventListener('pointerdown',e=>{on.add(e.pointerId);if(on.size===4)show()});for(const k of['pointerup','pointercancel'])c.addEventListener(k,e=>on.delete(e.pointerId));addEventListener('keydown',e=>{if(e.key==='f'&&!e.metaKey&&!e.ctrlKey)show()})}
 document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)clear()});
 // for VoiceOver: buttons that are read out but never seen, and never in the way of a finger or the Tab key
 c.setAttribute('aria-label','A glass marble floating in a box of jelly. Drag it, push it with a finger, hold it to lift it out, or use the arrow keys. Turn the box with two fingers, or with Shift and the arrow keys. Double tap with two fingers, or double click, to face the front.');

@@ -7,6 +7,7 @@
 - No more sharp lines at the borders. Drifting specks have real depth.
 - The front glass is solid from inside: a thrown marble bounces off it.
 - New quiet sounds: leaving the jelly, falling back in, the back wall. Hard corner hits no longer distort.
+- Runs lighter: fewer pixels in the big picture stage, the lettering is no longer copied to the chip once it has faded, no frame is dropped because a finished one was reported late, and on fast screens the jelly still steps 60 times a second.
 - On slower phones it simplifies itself before it stutters. The WebGL fallback does not turn.
 
 ## 1.0.0 (2026-12-28)

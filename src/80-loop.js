@@ -1,13 +1,13 @@
 // ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the scene's sharpness, then the jelly's effort, last its volume
-// [scene scale, thrift]; thrift 1: fewer pressure sweeps, 2: jelly steps every second frame, 3: the flat jelly of release 1.0
-const RUNGS=[[1,0],[.84,0],[.7,0],[.59,0],[.5,0],[.5,1],[.5,2],[.5,3]],stats={ms:0,engine:'',scale:1,rung:0,thrift:0,chip:0};
-let thrift=0,rung=0,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awake=0,rest=0,chipN=0,chipS=0;
+// [scene scale, thrift]; it starts on the second rung and climbs when there is clear room; thrift 1: fewer pressure sweeps, 2: jelly steps every second frame, 3: the flat jelly of release 1.0
+const RUNGS=[[1,0],[.84,0],[.7,0],[.59,0],[.5,0],[.5,1],[.5,2],[.5,3]],stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0};
+let thrift=0,rung=1,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awake=0,rest=0,chipN=0,chipS=0;
 function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?7:4);if(n===rung)return;rung=n;[sscale,thrift]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
 window.__rung=rungTo; // for the tools
-// ms: since the last screen refresh. gpu.busy: frames the chip had not finished when this one came; 2 means this one was not drawn at all
+// ms: since the last screen refresh. gpu.busy: frames the chip had not finished when this one came; 3 means this one was not drawn at all
 function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // away, not slow
  if(gpu!==who){who=gpu;awake=0;rest=.15;W0=null;late=0;badN=0} // a new chip, or the old one back after a loss: look afresh
- const s=ms/1000;late+=ms;if(gpu&&gpu.busy>1)return;const one=late;late=0;awake+=one/1000;if(rest>0){rest-=one/1000;chipN=chipS=0;return}
+ const s=ms/1000;late+=ms;if(gpu&&gpu.busy>2)return;const one=late;late=0;awake+=one/1000;if(rest>0){rest-=one/1000;chipN=chipS=0;return}
  const early=awake<1.5,w=W0||(W0=[]);w.push(one);const T=w.reduce((a,x)=>a+x,0);if(T<(early?200:600)||w.length<4)return;W0=null;
  const o=[...w].sort((a,b)=>a-b),mid=(T-o[o.length-1])/(o.length-1),best=o[o.length>>3],chip=chipN?chipS/chipN:-1;chipN=chipS=0;stats.ms=mid;stats.chip=chip; // one hitch in a window is forgiven
  // long frames while the chip sits idle are a screen held at 30 (low power), not our doing: nothing to give away
@@ -17,7 +17,7 @@ function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // 
  // up again only after a long calm with clear room to spare, one rung at a time; every climb that failed doubles the wait
  const room=chip<0?mid<best*1.12:chip<(rung>5?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>6?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
 // how long the chip needs for a frame, from handing it over to done
-function timeChip(){if(!gpu||!gpu.dev||gpu.busy>1)return;const t0=performance.now(),g=gpu;g.dev.queue.onSubmittedWorkDone().then(()=>{if(g===gpu){chipS+=performance.now()-t0;chipN++}},()=>{})}
+function timeChip(){if(!gpu||!gpu.dev||gpu.busy>2)return;const t0=performance.now(),g=gpu;g.dev.queue.onSubmittedWorkDone().then(()=>{if(g===gpu){chipS+=performance.now()-t0;chipN++}},()=>{})}
 let prev=0,hid=false;
 // a finger's speed is measured over at least one sixtieth of a second, so a fast screen feels the same finger as a slow one
 function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]);let T=0,x=0,y=0,i=q.length;while(i>0&&T<.0125){i--;T+=q[i][0];x+=q[i][1];y+=q[i][2]}q.splice(0,i);f.vx=x/T;f.vy=y/T}

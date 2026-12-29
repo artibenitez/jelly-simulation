@@ -3,6 +3,7 @@
 // f.vol: xyz = velocity in points/s, w = light. Sample at ((p.xy-box.xy)/(box.zw-box.xy), p.z/depth). Everything in world points; n points from the marble to what it hit.
 // Steps longer than 1/42 s thicken in six softer passes instead of four full ones: with full ones a springy jelly flips back and forth for ever (tested).
 // Call step() once per drawn frame and submit it. f.real, if set, is the time that has truly passed since it was last set, also on frames without a step: a long frame is made up for with two steps (one longer one when saving).
+// Drawn more than about 90 times a second, it also steps every second frame: 60 steps a second are plenty.
 // f.fit(width,height,depth) after a change of size: true means the box changed shape, the grid was rebuilt and f.vol is a new texture.
 // Saving, for slow phones (params.thrift, else the global `thrift` of 80-loop.js): 1 = half the pressure sweeps, 2 = also a step only every second frame, the frame between shows the middle of the two.
 // Cost, counted by hand: 42 dispatches; per cell 10 reads to carry, 18 to push, 4x8 to thicken, 7 to gather, 4x11 to smooth, 34 between grids and to size them, 14 to free = 159;
@@ -11,9 +12,9 @@ function makeFluid3D(dev,opt={}){
  const near=[32,64,20],grid=(...b)=>{const c=Math.cbrt(b[0]*b[1]*b[2]/40960);return b.map(x=>Math.max(8,Math.round(x/c/4)*4))};let f=fluidGrid(dev,{dims:near,...opt}),wait=0,late=[],half=false,told=false;
  return{get vol(){return f.vol},get dims(){return f.dims},get tune(){return f.tune},get stretch(){return f.stretch},get pressure(){return f.pressure},get excess(){return f.excess},get openings(){return f.openings},set real(x){told=true;if(x>0&&x<9)wait+=x},
   fit(...b){if(!b.every(x=>x>0))return false;const h=b.map((x,i)=>x/f.dims[i]),d=grid(...b);if(Math.max(...h)<1.4*Math.min(...h)||d.every((n,i)=>n===f.dims[i]))return false;f.destroy();f=fluidGrid(dev,{...opt,dims:d});half=false;return true},
-  step(en,p){const lv=p.thrift??(typeof thrift==='undefined'?0:thrift),dt=p.dt;if(!told)wait+=dt>0&&dt<9?dt:1/120;told=false;late.push(...(p.hits||[]));late.length=Math.min(4,late.length);
-   if(half){f.show(en);half=false;if(lv>1)return}
-   const still=wait>.5,n=lv<2&&!still&&wait>.034?2:1,s=Math.min(wait/n,lv<2?1/30:1/20);for(let i=0;i<n;i++)f.step(en,{...p,dt:s,hits:i?[]:late},{few:lv>0,half:lv>1,still});half=lv>1;late=[];wait=0},
+  step(en,p){const lv=p.thrift??(typeof thrift==='undefined'?0:thrift),dt=p.dt,twin=lv>1||told&&dt>0&&dt<.0115;if(!told)wait+=dt>0&&dt<9?dt:1/120;told=false;late.push(...(p.hits||[]));late.length=Math.min(4,late.length);
+   if(half){f.show(en);half=false;if(twin)return}
+   const still=wait>.5,n=lv<2&&!still&&wait>.034?2:1,s=Math.min(wait/n,lv<2?1/30:1/20);for(let i=0;i<n;i++)f.step(en,{...p,dt:s,hits:i?[]:late},{few:lv>0,half:twin,still});half=twin;late=[];wait=0},
   destroy(){f.destroy()}}}
 function fluidGrid(dev,{dims,...tune}){
  const T0={nu:14,G:300,lam:.7,yield:.5,slip:.35,fade:1.05,warm:.95,cap:3000,mac:1,visc:4,cycles:1,pre:2,post:2,bottom:6},K={...T0,...tune};
