@@ -1,12 +1,6 @@
 // ---------- the room as the unturned eye knows it. The jelly field is a cone of rays from that eye: a point (x,y,z) looks itself up at middle+(x-middle)*EYE/(EYE+z).
 // lie() is where the marble lies in that field; hits, ripples and stirring live there and never move when the box turns. seen() is for the screen only.
 const lie=()=>{const s=EYE/(EYE+b.z);return{x:W/2+(b.x-W/2)*s,y:H/2+(b.y-H/2)*s,r:R*s}};
-// the view, from src/35-camera.js when it is there; window.__cam={yaw,pitch} overrides it for captures
-const dt3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-function viewNow(){const o=window.__cam;if(typeof view==='function')return view();const y=o?o.yaw:0,p=o?o.pitch:0,cy=Math.cos(y),sy=Math.sin(y),cp=Math.cos(p),sp=Math.sin(p);
- const fwd=[sy*cp,sp,cy*cp],right=[cy,0,-sy],up=[-sy*sp,cp,-cy*sp];let far=EYE+BACK/2;
- for(let i=0;i<8;i++){const r=[(i&1?1:-1)*(W/2-M),(i&2?1:-1)*(H/2-M),(i&4?1:-1)*BACK/2];far=Math.max(far,EYE*Math.max(Math.abs(dt3(r,right))/(W/2-M),Math.abs(dt3(r,up))/(H/2-M))-dt3(r,fwd))}
- return{eye:[W/2-fwd[0]*far,H/2-fwd[1]*far,BACK/2-fwd[2]*far],right,up,fwd,focal:EYE}}
 // ---------- the gel moves: a small grid of flow and light, stirred by marble, fingers and hits
 const FW=32,FH=64,fx=new Float32Array(FW*FH),fy=fx.slice(),fd=fx.slice(),gx=fx.slice(),gy=fx.slice(),gd=fx.slice(),fbytes=new Uint8Array(FW*FH*4);
 // the wall at rest, as a distance (below zero inside), and how much of flow and light each cell keeps beside it
@@ -33,32 +27,25 @@ float ln(float x,float s,float w){float f=abs(fract(x/s+.5)-.5)*s;return smooths
 float sdb(vec2 p){vec2 m=vec2(${M}.),u=(p-m)/(S-2.*m);float l=m.x-dd(u.y,0.),r=S.x-m.x+dd(u.y,1.),T=m.y-dd(u.x,2.),b=S.y-m.y+dd(u.x,3.),k=min(B.z*.95,60.);vec2 a=abs(p-vec2(l+r,T+b)*.5)-vec2(r-l,b-T)*.5+k;return length(max(a,0.))+min(max(a.x,a.y),0.)-k;}
 // look into the tank along a ray that starts at the glass front (z=0) and goes back
 vec2 tank(vec3 o,vec3 d,float w){vec2 lo=vec2(${M}.),hi=S-${M}.;o.xy=clamp(o.xy,lo+.5,hi-.5);
- vec2 e=(mix(lo,hi,step(0.,d.xy))-o.xy)/(sign(d.xy)*max(abs(d.xy),1e-4));float zb=(ZB-o.z)/max(d.z,1e-3),T=min(min(e.x,e.y),zb);vec3 h=o+d*T;float I=0.,U=.3;vec2 g;vec3 n;
- if(T==zb){g=h.xy-S*.5;n=vec3(0,0,-1);}else if(T==e.x){g=vec2(h.z,h.y-S.y*.5);n=vec3(-sign(d.x),0,0);}else{g=vec2(h.x-S.x*.5,h.z);n=vec3(0,-sign(d.y),0);}
+ vec2 e=(mix(lo,hi,step(0.,d.xy))-o.xy)/(sign(d.xy)*max(abs(d.xy),1e-4));float zb=(ZB-o.z)/max(d.z,1e-3),T=min(min(e.x,e.y),zb);vec3 h=o+d*T;float I=0.,U=.3;vec3 n;
+ n=T==zb?vec3(0,0,-1):T==e.x?vec3(-sign(d.x),0,0):vec3(0,-sign(d.y),0);
  float zs=CAM/(CAM+bz);vec2 wd=S*.5+(B.xy-S*.5)/zs;vec3 L=vec3(wd,bz)-h;float dl=length(L),lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
- vec3 rm=vec3(S-2.*${M}.,ZB),sq=50.*floor(rm/50.+.5)/rm,gp=vec3(h.xy-${M}.,h.z)*sq;vec2 gg=T==zb?gp.xy:T==e.x?gp.zy:gp.xz;float gr=max(ln(gg.x,50.,w),ln(gg.y,50.,w)),mi=max(ln(gg.x,12.5,w*.7),ln(gg.y,12.5,w*.7));
- float fade=exp(-h.z*.0022*380./ZB),mo=smoothstep(4.,70.,h.z);gr*=mo;mi*=mo;I=gr*(.065+lit*.80)*fade+mi*lit*.10+lit*.075;
+ vec3 rm=vec3(S-2.*${M}.,ZB),sq=50.*floor(rm/50.+.5)/rm,gp=vec3(h.xy-${M}.,h.z)*sq;vec2 gg=T==zb?gp.xy:T==e.x?gp.zy:gp.xz;float gr=max(ln(gg.x,50.,w),ln(gg.y,50.,w));
+ float fade=exp(-h.z*.0022*380./ZB),mo=smoothstep(20.,135.,h.z);I=gr*mo*(.085+lit*.80)*fade+lit*.075;
  {float sm=T==zb?max(-sdb(h.xy),0.):ZB-h.z;I+=exp(-sm*.45)*(.18+lit*.5)+exp(-sm*.07)*(.04+lit*.12);} // the far square, as in 70-webgpu.js
- if(T==zb){ // pressure map on the back wall: the marble is the storm
-  vec2 r=h.xy-wd;float bd=length(r);float an=atan(r.y,r.x);
-  float pr=ns(h.xy*.0085+vec2(t*.05,-t*.03))*3.4+ns(h.xy*.021-vec2(t*.04))*1.1+4.6*exp(-bd*bd/(B.z*B.z*7.))+.16*sin(an*3.+bd*.045-t*2.)*exp(-bd*.008);
-  float k=fract(pr*2.2),iso=smoothstep(.10,.03,abs(k-.5));I+=iso*(.045+lit*.62);U+=iso*.5;
-  vec4 q=texture2D(K,vec2(h.x/S.x,1.-h.y/S.y));I+=q.b*(.34+lit*.8);
+ if(T==zb){vec2 r=h.xy-wd;vec4 q=texture2D(K,vec2(h.x/S.x,1.-h.y/S.y));I+=q.b*(.34+lit*.8);
   // bright pool where the glass gathers its own light
   vec2 z=(r-vec2(.5,.75)*B.z)/B.z;I+=exp(-dot(z,z)*2.6)*.16;}
  for(int i=0;i<4;i++){if(J[i].w>0.){float a=J[i].z,dist=length(h-vec3(J[i].xy,0.)),fr=dist-a*820.;
-   vec2 c=g/15.;c.x+=mod(floor(c.y),2.)*.5;vec2 id=floor(c),f=abs(fract(c)-.5);float cell=step(max(f.x,f.y),.40)*step(.36,hs(id+floor(a*20.)));
-   I+=J[i].w*exp(-a*4.6)*(cell*exp(-abs(fr)*.030)*.0+exp(-abs(fr)*.09)*.15);U=mix(U,1.,cell*exp(-abs(fr)*.02));}}
+   I+=J[i].w*exp(-a*4.6)*exp(-abs(fr)*.09)*.15;}}
  return vec2(I,U);}
-float env(vec3 d){float box=smoothstep(.02,.07,.34-abs(d.x+.44))*smoothstep(.02,.07,.25-abs(d.y+.60));box*=1.-.75*smoothstep(.028,.012,abs(d.x+.44))-.75*smoothstep(.028,.012,abs(d.y+.60));
- float strip=smoothstep(0.,.03,.055-abs(d.x-.78))*smoothstep(0.,.2,.62-abs(d.y));return max(box,0.)*1.25+strip*.75+.10*smoothstep(.2,1.,d.y);}
 void main(){vec2 p=vec2(v.x,1.-v.y)*S;float sd=sdb(p);
  float I=0.,U=.3,veil=0.,zs=CAM/(CAM+bz);vec2 wd=S*.5+(B.xy-S*.5)/zs;
  if(sd<0.){float e=-sd,cm=smoothstep(0.,26.,e);
   // the gel bends what is behind it: ripples from hits, drag behind the marble, thick edges
   vec2 w=p;for(int i=0;i<4;i++){if(J[i].w>0.){vec2 q=p-J[i].xy;float d=length(q)+.01,f=d-J[i].z*820.;w+=q/d*sin(f*.075)*exp(-abs(f)*.016)*J[i].w*exp(-J[i].z*2.6)*12.*cm;}}
   vec2 q=p-B.xy;float d=length(q);w-=V*min(1.,1900./max(length(V),1.))*.030*exp(-d*d/(B.z*B.z*4.5))*cm;vec2 nn=vec2(0.);if(e<60.)nn=normalize(vec2(sdb(p+vec2(1.5,0.))-sdb(p-vec2(1.5,0.)),sdb(p+vec2(0.,1.5))-sdb(p-vec2(0.,1.5)))+1e-5);vec2 wt=w-nn*exp(-e*.075)*9.;
-  vec2 z=tank(vec3(wt,0.),normalize(vec3((wt-S*.5)/CAM,1.)),1.7);I=z.x;U=z.y;
+  vec2 z=tank(vec3(wt,0.),normalize(vec3((wt-S*.5)/CAM,1.)),1.3);I=z.x;U=z.y;
   // the gel itself: slanted strokes that swell with light and lean with the flow
   vec2 gz=vec2(10.5,7.5),ip=w/gz;ip.x+=mod(floor(ip.y),2.)*.5;vec2 id=floor(ip),cc=(id+.5);cc.x-=mod(id.y,2.)*.5;cc*=gz;
   vec4 fl4=texture2D(Y,cc/S);vec2 ve=(fl4.rg-.502)*3187.;float rr=length(cc-B.xy);
@@ -69,9 +56,9 @@ void main(){vec2 p=vec2(v.x,1.-v.y)*S;float sd=sdb(p);
   float ms=step(al,mix(1.2,5.8,min(en,1.)))*smoothstep(mix(.7,3.0,min(en,1.))+.7,mix(.7,3.0,min(en,1.))-.3,ac)*smoothstep(.05,.13,en)*smoothstep(3.,20.,e);
   veil=ms*(.15+.46*min(en,1.05));I=max(I*(1.-ms*.7),veil);U=mix(U,smoothstep(.70,.28,en),ms);
   float lit=.45+.55*dot(nn,normalize(vec2(-.45,-.85)));
-  I+=exp(-e*.55)*smoothstep(-1.2,1.2,e)*(.30+.42*lit)+exp(-pow((e-6.)*.22,2.))*(.03+.13*pow(max(lit,0.),2.))+exp(-e*.09)*(.035+.07*max(lit,0.));
+  I+=exp(-e*.55)*smoothstep(-1.2,1.2,e)*(.30+.42*lit)+exp(-e*.09)*(.035+.07*max(lit,0.));
   float near=max(0.,1.-abs(e-(B.z+${M}.*0.))/B.z);I+=exp(-max(d-B.z,0.)*.055)*.17+exp(-e*.12)*exp(-max(d-B.z*1.1,0.)*.03)*.45;
-  for(int i=0;i<4;i++){if(G[i].z>0.){float f=length(p-G[i].xy);I+=exp(-abs(f-G[i].z)*.7)*.9+exp(-abs(f-G[i].z-9.)*.8)*.25+exp(-f*.06)*.16;}}
+  for(int i=0;i<4;i++){if(G[i].z>0.){float f=length(p-G[i].xy);I+=exp(-abs(f-G[i].z)*.7)*.9+exp(-f*.06)*.16;}}
  }else I=exp(-sd*.4)*.12+smoothstep(1.2,-1.2,sd)*.4;
  vec2 q=p-B.xy;float ca=cos(Q.x),sa=sin(Q.x);vec2 z=vec2(ca*q.x+sa*q.y,-sa*q.x+ca*q.y)/vec2(1.+Q.y,1.-Q.y*.6)/B.z;q=vec2(ca*z.x-sa*z.y,sa*z.x+ca*z.y);
  float r2=dot(q,q);if(r2<1.){vec3 n=vec3(q,-sqrt(1.-r2)),rd=vec3(0,0,1.);float cs=-n.z;vec3 rf=refract(rd,n,.72),ex=n-2.*dot(rf,n)*rf,no=normalize(ex),bk=refract(rf,-no,1.38);if(dot(bk,bk)<.01)bk=reflect(rf,-no);
@@ -95,9 +82,9 @@ void main(){vec2 u=v;float bn=floor(u.y*30.),on=step(1.-gz*.5,hs(bn+floor(t*22.)
  vec3 p=vec3(texture2D(X,cl+vec2(sh,0)).r,texture2D(X,cl).g,texture2D(X,cl-vec2(sh,0)).b);p=max(p,texture2D(X,cl).rgb*.9);
  vec4 k=texture2D(N,cl);p=mix(p,mix(A,vec3(1.),.62),k.r);p=mix(p,vec3(1.,.36,.10),k.g);
  vec2 e=smoothstep(0.,.24,g)*smoothstep(1.,.76,g);vec2 fc=floor(gl_FragCoord.xy);if(ce>2.5)p*=.74+.40*e.x*e.y;
- if(ce>1.5){float tr=mod(fc.x,3.);p*=1.18*mix(vec3(1.),vec3(tr<.5?1.:.62,tr>.5&&tr<1.5?1.:.62,tr>1.5?1.:.62),.62);p*=mod(fc.y,ce)<1.?.70:1.08;}else p*=mod(fc.y,2.)<1.?.84:1.06;
+ if(ce>2.5){float tr=mod(fc.x,3.);p*=1.18*mix(vec3(1.),vec3(tr<.5?1.:.62,tr>.5&&tr<1.5?1.:.62,tr>1.5?1.:.62),.62);p*=mod(fc.y,ce)<1.?.70:1.08;}else if(ce>1.5)p*=(mod(fc.x,2.)<1.?vec3(1.13,.86,1.13):vec3(.86,1.13,.86))*(mod(fc.y,2.)<1.?.73:1.17);else p*=mod(fc.y,2.)<1.?.84:1.06;
  float roll=exp(-pow((fract(v.y+t*.07)-.5)*9.,2.));
- vec3 o=p*(1.+roll*.06)+texture2D(Y,u).rgb*.30+texture2D(K,u).rgb*.44;vec2 q=v-.5;o*=1.-dot(q,q)*.5;o+=(hs(dot(floor(v*Z),vec2(1.,157.))+floor(t*30.))-.5)*.022;gl_FragColor=vec4(o,1.);}`;
+ vec3 o=p*(1.+roll*.06)+texture2D(Y,u).rgb*.37+texture2D(K,u).rgb*.56;vec2 q=v-.5;o*=1.-dot(q,q)*.5;o+=(hs(dot(floor(v*Z),vec2(1.,157.))+floor(t*30.))-.5)*.022;gl_FragColor=vec4(o,1.);}`;
 let prog={},fb={},quad,pts,dtex,htex,ftex,ok=false,flip=0;
 function make(vs,fs){const p=gl.createProgram();for(const[k,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);const u={};return{p,u:n=>n in u?u[n]:u[n]=gl.getUniformLocation(p,n)}}
 const par=f=>{for(const[k,x]of[[gl.TEXTURE_MIN_FILTER,f],[gl.TEXTURE_MAG_FILTER,f],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,x)};
@@ -106,7 +93,7 @@ function init(){prog={s:make(VS,SCENE),p:make(PV,PF),g:make(VS,GRADE),b:make(VS,
 function target(n,w,h,f){let o=fb[n];if(o&&o.w===w&&o.h===h)return o;if(o){gl.deleteTexture(o.x);gl.deleteFramebuffer(o.f)}o={w,h,x:gl.createTexture(),f:gl.createFramebuffer()};gl.bindTexture(gl.TEXTURE_2D,o.x);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);par(f);gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.x,0);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return fb[n]=o}
 function full(p,o){gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,o?o.f:null);gl.viewport(0,0,o?o.w:c.width,o?o.h:c.height);gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)}
 const tex=(p,n,x,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,x);gl.uniform1i(p.u(n),i)},dbytes=new Uint8Array(N*4),fg=new Float32Array(12),im=new Float32Array(16);
-function draw(dt){if(typeof cam==='object'){cam.yaw=cam.pitch=cam.vy=cam.vp=0;cam.to=null} // this engine shows the box from the front only
+function draw(dt){
  const lin=gl.LINEAR,A=target('a',Math.ceil(lw*sscale),Math.ceil(lh*sscale),lin);flip^=1;const G=target('g'+flip,lw,lh,lin),Pv=target('g'+(flip^1),lw,lh,lin),h2=[Math.ceil(lw/2),Math.ceil(lh/2)],h6=[Math.ceil(lw/6),Math.ceil(lh/6)],b1=target('b1',...h2,lin),b2=target('b2',...h2,lin),c1=target('c1',...h6,lin),c2=target('c2',...h6,lin);
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,htex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,hc);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
  let p=prog.s;for(let i=0;i<4;i++)for(let n=0;n<N;n++)dbytes[i*N+n]=clamp(Math.round(128+wall[i].d[n]*3.98),0,255);
@@ -114,10 +101,10 @@ function draw(dt){if(typeof cam==='object'){cam.yaw=cam.pitch=cam.vy=cam.vp=0;ca
  tex(p,'Y',ftex,2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,FW,FH,0,gl.RGBA,gl.UNSIGNED_BYTE,fbytes);gl.uniform2f(p.u('S'),W,H);const m_=lie();gl.uniform1f(p.u('bz'),b.z);gl.uniform3f(p.u('B'),m_.x,m_.y,m_.r);gl.uniform2f(p.u('Q'),b.a,b.s);gl.uniform2f(p.u('V'),b.vx,b.vy);gl.uniform1f(p.u('t'),t%900);gl.uniform1f(p.u('fl'),flash);
  const[a,x,y,z]=q;gl.uniformMatrix3fv(p.u('O'),false,[1-2*(y*y+z*z),2*(x*y-a*z),2*(x*z+a*y),2*(x*y+a*z),1-2*(x*x+z*z),2*(y*z-a*x),2*(x*z-a*y),2*(y*z+a*x),1-2*(x*x+y*y)]);
  fg.fill(0);let i=0;for(const[id,f]of fing)if(id!==holder&&i<4)fg.set([f.tx,f.ty,F],i++*3);gl.uniform3fv(p.u('G[0]'),fg);im.fill(0);rip.forEach((o,j)=>{if(o.a<1.6)im.set([o.x,o.y,o.a,o.f],j*4)});gl.uniform4fv(p.u('J[0]'),im);gl.drawArrays(gl.TRIANGLES,0,3);
- let n=0;P.forEach((o,j)=>{if(o.l<=0||Math.hypot(o.x-lie().x,o.y-lie().y)<lie().r*1.02)return;const mote=j<NM,sp=Math.hypot(o.vx,o.vy),nr=Math.exp(-(Math.hypot(o.x-b.x,o.y-b.y)-R)*.012),br=mote?clamp(.05+(.16+nr*.5)*(.5+.5*Math.sin(t*(1+o.k*2)+o.k*60))**2+sp*.0045,0,1.2):Math.min(1.4,o.l*2.2);pbuf.set([o.x,o.y,br*clamp(-wallAt(o.x,o.y)/9,0,1),o.g&&br>.34?1:0],n++*4)});
+ let n=0;P.forEach((o,j)=>{if(o.l<=0||Math.hypot(o.x-lie().x,o.y-lie().y)<lie().r*1.02)return;const mote=j<NM,sp=Math.hypot(o.vx,o.vy),nr=Math.exp(-(Math.hypot(o.x-b.x,o.y-b.y)-R)*.012),br=mote?clamp(.05+(.16+nr*.5)*(.5+.5*Math.sin(t*(1+o.k*2)+o.k*60))**2+sp*.0045,0,1.2):Math.min(1.4,o.l*2.2);pbuf.set([o.x,o.y,br*clamp(-wallAt(o.x,o.y)/9,0,1),!mote&&o.g&&br>.34?1:0],n++*4)});
  p=prog.p;gl.useProgram(p.p);gl.uniform2f(p.u('S'),W,H);gl.uniform1f(p.u('dz'),Math.max(1,Math.round(1.4*A.w/W)));gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,pts);gl.bufferData(gl.ARRAY_BUFFER,pbuf,gl.DYNAMIC_DRAW);const al=gl.getAttribLocation(p.p,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.POINTS,0,n);gl.disable(gl.BLEND);
  p=prog.g;full(p,G);tex(p,'X',A.x,0);tex(p,'P',Pv.x,2);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform3fv(p.u('A'),colA);gl.uniform3fv(p.u('C'),colB);gl.uniform3fv(p.u('MA'),marA);gl.uniform3fv(p.u('MC'),marB);gl.uniform1f(p.u('dk'),Math.exp(-dt*20));gl.drawArrays(gl.TRIANGLES,0,3);
- p=prog.b;const bl=(o,s,dx,dy)=>{full(p,o);tex(p,'X',s.x,0);gl.uniform2f(p.u('d'),dx,dy);gl.drawArrays(gl.TRIANGLES,0,3)};bl(b1,G,.8/h2[0],0);bl(b2,b1,0,.8/h2[1]);bl(c1,b2,1.4/h6[0],0);bl(c2,c1,0,1.4/h6[1]);
+ p=prog.b;const bl=(o,s,dx,dy)=>{full(p,o);tex(p,'X',s.x,0);gl.uniform2f(p.u('d'),dx,dy);gl.drawArrays(gl.TRIANGLES,0,3)};bl(b1,G,1.9/W,0);bl(b2,b1,0,1.9/H);bl(c1,b2,7.5/W,0);bl(c2,c1,0,7.5/H); // in points of the room: as wide on every screen
  p=prog.t;full(p,null);tex(p,'X',G.x,0);tex(p,'Y',b2.x,1);tex(p,'K',c2.x,2);tex(p,'N',htex,3);gl.uniform3fv(p.u('A'),colA);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform1f(p.u('gz'),glitch);gl.uniform1f(p.u('ce'),cell);gl.uniform1f(p.u('sd'),seed);gl.uniform1f(p.u('t'),calm?0:t%60);gl.drawArrays(gl.TRIANGLES,0,3)}
 
 function startGL(){gl=c.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});if(!gl){$('fail').hidden=false;return}init();ok=true}
