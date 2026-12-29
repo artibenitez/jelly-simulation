@@ -27,8 +27,13 @@ function letGo([x,y],f){const s=Math.abs(b.spin)>.02?0:Math.hypot(x,y),V=view();
  const q=Math.max(f.shot,Math.min(1,s/2600)*.8),v=arm(q),t=Math.min(1.1,s/900)*.8,{ray}=under(f.tx,f.ty),n=s>1?Math.sin(t)*v/s:0,c=Math.cos(t)*v;
  b.vx=ray[0]*c;b.vy=ray[1]*c;b.vz=ray[2]*c;push3(x*n,y*n);whoosh(q)}
 // 7. Spin. While you hold it, circles of the finger wind the marble up: b.spin, -1 to 1. Clockwise as you see it is plus and bends the throw to your RIGHT; counterclockwise is minus and bends it to your left, the exact mirror
-// The lift turns its way sideways without making it faster or slower (Rubinow and Keller 1961). It turns so much for every point it travels, so a full spin draws the same curve at any power, and the jelly wears it off early: it bends first, then flies on straight the new way
-const SPIN={bend:.00095,wear:200,calm:3,dead:.4,full:1.7}; // radians a point at full spin; points until a third is left; seconds the same; turns of the finger that do nothing yet, and that wind it full
+// The force is Rubinow and Keller's for a ball spinning in thick fluid: across the way it flies, as strong as spin times speed. So the path turns at a rate set by the spin alone, a slow throw bends as readily as a fast one, and speed is neither won nor lost
+// The jelly brakes a spin 10/3 times as fast as it brakes the flight (torque 8 pi mu r^3 against drag 6 pi mu r, for a solid ball), so every curve runs out by itself
+const SPIN={turn:.95,brake:j=>j.thick*10/3,rate:12,grip:.5,dead:.4,full:1.7}; // radians a second the path turns at full spin; full spin in radians a second; how well the glass grips; turns of the finger that do nothing yet, and that wind it full
+// a stretch of flight with spin s: turns the speed v about the upright axis and gives back what is left of the spin
+function whirl(v,s,h){if(!s)return 0;const k=SPIN.brake(HEFT),a=SPIN.turn*s*(1-Math.exp(-k*h))/k,S=Math.sin(a),C=Math.cos(a),x=v[0];v[0]=x*C+v[2]*S;v[2]=v[2]*C-x*S;s*=Math.exp(-k*h);return Math.abs(s)<.002?0:s}
+// a knock against the glass: the spinning skin grips it and trades spin for a little speed along the wall, 2/7 of the skin's speed if it held fully
+function scuff(a,s){if(!b.spin)return;if(a===1){b.spin*=.9;return}const g=SPIN.grip*2/7*b.spin*SPIN.rate*R*-s;if(a===2)b.vx-=g;else b.vz+=g;b.spin*=1-SPIN.grip*5/7}
 b.spin=b.curve=0;b.rim=-9; // curve: the spin a throw left the hand with, for the score; 0 once anything else has touched the marble
 // the finger's path on the screen: how far it has turned, counted only while it is round. A straight drag never turns; a shake turns back on a flat line, which is not round
 function wind(f,x,y){const Q=f.path||(f.path=[[x,y,0,0]]),l=Q[Q.length-1],dx=x-l[0],dy=y-l[1];if(dx*dx+dy*dy<9)return;const way=Math.atan2(dy,dx);let d=0;if(Q.length>1){d=way-l[2];d=Math.atan2(Math.sin(d),Math.cos(d))}Q.push([x,y,way,d]);
@@ -48,16 +53,16 @@ function step(h,k){const V=view(),{eye:E,right:r,up:p,fwd:w}=V,dot=(a,x,y,z)=>a[
  else{b.hold=b.power=b.far=0;const G=down(p),v=[b.vx,b.vy,b.vz],u=[0,0,0];
   for(const g of fing.values()){const sp=Math.hypot(g.vx,g.vy),reach=R*3.2,d=Math.hypot(on(r)-g.u,on(p)-g.v);if(sp>20&&d<reach){const q=(1-d/reach)**2*Math.min(1,900/sp);for(let i=0;i<3;i++)u[i]+=(r[i]*g.vx+p[i]*g.vy)*q}} // the jelly around it, stirred
   const rel=v.map((x,i)=>x-u[i]),keep=Math.exp(-(HEFT.thick+HEFT.form*Math.hypot(...rel))*h);[b.vx,b.vy,b.vz]=rel.map((x,i)=>u[i]+x*keep+HEFT.pull*G[i]*h);const sp=Math.hypot(b.vx,b.vy,b.vz);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp;b.vz*=5200/sp}
-  if(b.spin){const v=Math.hypot(b.vx,b.vy,b.vz),a=SPIN.bend*b.spin*v*h,s=Math.sin(a),c=Math.cos(a),x=b.vx;b.vx=x*c+b.vz*s;b.vz=b.vz*c-x*s;b.spin*=Math.exp(-(v/SPIN.wear+1/SPIN.calm)*h);if(Math.abs(b.spin)<.002)b.spin=0}
+  if(b.spin){const v=[b.vx,b.vy,b.vz];b.spin=whirl(v,b.spin,h);[b.vx,b.vy,b.vz]=v}
   b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h}
  // a finger that meets its surface pushes it
  for(const[id,g]of fing){if(id===holder||g.fresh)continue;let du=on(r)-g.u,dv=on(p)-g.v,d=Math.hypot(du,dv);const old=g.on;g.on=d<R+TIP;if(!g.on)continue;b.curve=0;if(d<.01){du=0;dv=-1;d=1}const nu=du/d,nv=dv/d,m=R+TIP-Math.hypot(on(r)-g.u,on(p)-g.v),rv=(dot(r,b.vx,b.vy,b.vz)-g.vx)*nu+(dot(p,b.vx,b.vy,b.vz)-g.vy)*nv;
   b.x+=(r[0]*nu+p[0]*nv)*m;b.y+=(r[1]*nu+p[1]*nv)*m;b.z+=(r[2]*nu+p[2]*nv)*m;if(rv<0){push3(-1.72*rv*nu,-1.72*rv*nv);if(!old)hit('stick',-rv,-r[0]*nu-p[0]*nv,-r[1]*nu-p[1]*nv)}}
- hoopStep(h,!!f);if(rimmed===t){if(t-b.rim>.1)b.spin*=.5;b.rim=t} // a knock on the ring takes half of the spin, as a wall does
+ hoopStep(h,!!f);if(rimmed===t){if(t-b.rim>.1)b.spin*=1-SPIN.grip*5/7;b.rim=t} // the ring grips it as the glass does
  // the six walls
  touching=0;for(let a=0;a<3;a++)for(const s of[1,-1]){const L=limit(a,s),x=AX[a],v=VX[a];if((b[x]-L)*s>0)continue;b[x]=L;touching|=1<<sideNo(a,s);const hard=-b[v]*s;if(f||hard<=0)continue;
   if(hard<=WALL.eats){b[v]=0;for(const o of VX)if(o!==v)b[o]*=Math.exp(-1.1*h)} // it lies against the wall; rolling there is slower
-  else{const kind=KIND[sideNo(a,s)];hit(kind,kind==='zg'?softly(hard):hard,a===0?-s:0,a===1?-s:0);b[v]=s*(hard-WALL.eats)*WALL.back;b.spin*=.5}}
+  else{const kind=KIND[sideNo(a,s)];hit(kind,kind==='zg'?softly(hard):hard,a===0?-s:0,a===1?-s:0);b[v]=s*(hard-WALL.eats)*WALL.back;scuff(a,s)}}
  b.sv+=(-b.s*1100-b.sv*19)*h;b.s=clamp(b.s+b.sv*h,-.2,.13);
  // the marble turns as it travels
  const wx=-b.vy/R*.42+.10,wy=b.vx/R*.42+.16,wz=-b.spin*16,[a,x,y,z]=q,hh=h/2;q=[a-(x*wx+y*wy+z*wz)*hh,x+(a*wx-z*wy+y*wz)*hh,y+(a*wy+z*wx-x*wz)*hh,z+(x*wy-y*wx+a*wz)*hh];const l=Math.hypot(...q);q=q.map(v=>v/l)}
