@@ -70,26 +70,27 @@ const PV='attribute vec4 a;uniform vec2 S;uniform float dz;varying vec2 k;void m
 const PF='precision highp float;varying vec2 k;void main(){vec2 c=abs(gl_PointCoord-.5);if(k.y>.5&&min(c.x,c.y)>.17)discard;gl_FragColor=vec4(k.x*.5,0.,0.,1.);}';
 // ordered dither, colour ramp, overlay and phosphor afterglow
 const GRADE=HEAD+`uniform sampler2D X,P;uniform vec2 Z;uniform vec3 A,C,MA,MC;uniform float dk;
-float b2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}float b8(vec2 a){return (b2(.25*a)*.25+b2(.5*a))*.25+b2(a);}
-void main(){vec4 s=texture2D(X,v);float I=s.r*2.,L=5.;I=pow(I,1.12);float i=max(0.,floor(I*L+b8(v*Z)*.99)/L);i=mix(i,I,.16);
+float b2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}float b4(vec2 a){return b2(.5*a)*.25+b2(a);}
+void main(){vec4 s=texture2D(X,v);float I=s.r*2.,L=5.;I=pow(I,1.12);float i=max(0.,floor(I*L+b4(v*Z)*.99)/L);i=mix(i,I,.12);
  vec3 h=mix(mix(A,C,s.g*.8),mix(MA,MC,s.g*.8),s.b),o=i<.62?h*(i/.62):mix(h,vec3(1.),min((i-.62)/.5,1.));
   vec3 old=texture2D(P,v).rgb;gl_FragColor=vec4(max(o,old*dk*mix(vec3(1.),mix(A,MA,s.b)*1.1,.42)-.010),1.);}`;
 const BLUR=HEAD+'uniform sampler2D X;uniform vec2 d;void main(){vec4 o=vec4(0.);float s=0.;for(int i=-6;i<=6;i++){float f=float(i),w=exp(-f*f/14.);o+=texture2D(X,v+d*f)*w;s+=w;}gl_FragColor=o/s;}';
-const TUBE=HEAD+`uniform sampler2D X,Y,K,N;uniform vec3 A;uniform vec2 Z;uniform float gz,sd,t,ce;float hs(float n){return fract(sin(n*91.7+sd)*4371.3);}
-void main(){vec2 u=v;float bn=floor(u.y*30.),on=step(1.-gz*.5,hs(bn+floor(t*22.)));u.x+=on*(hs(bn+7.)-.5)*.30*gz;
- float blk=step(1.-gz*.16,hs(floor(u.x*9.)+bn*13.+floor(t*18.)));u.y+=blk*(hs(bn+3.)-.5)*.10*gz;
- vec2 g=fract(u*Z),cl=(floor(u*Z)+.5)/Z;float sh=(.45+gz*4.)/Z.x*(1.+on);
- vec3 p=vec3(texture2D(X,cl+vec2(sh,0)).r,texture2D(X,cl).g,texture2D(X,cl-vec2(sh,0)).b);p=max(p,texture2D(X,cl).rgb*.9);
- vec4 k=texture2D(N,cl);p=mix(p,mix(A,vec3(1.),.62),k.r);p=mix(p,vec3(1.,.36,.10),k.g);
- vec2 e=smoothstep(0.,.24,g)*smoothstep(1.,.76,g);vec2 fc=floor(gl_FragCoord.xy);if(ce>2.5)p*=.74+.40*e.x*e.y;
- if(ce>2.5){float tr=mod(fc.x,3.);p*=1.18*mix(vec3(1.),vec3(tr<.5?1.:.62,tr>.5&&tr<1.5?1.:.62,tr>1.5?1.:.62),.62);p*=mod(fc.y,ce)<1.?.70:1.08;}else if(ce>1.5)p*=(mod(fc.x,2.)<1.?vec3(1.13,.86,1.13):vec3(.86,1.13,.86))*(mod(fc.y,2.)<1.?.73:1.17);else p*=mod(fc.y,2.)<1.?.84:1.06;
- float roll=exp(-pow((fract(v.y+t*.07)-.5)*9.,2.));
- vec3 o=p*(1.+roll*.06)+texture2D(Y,u).rgb*.37+texture2D(K,u).rgb*.56;vec2 q=v-.5;o*=1.-dot(q,q)*.5;o+=(hs(dot(floor(v*Z),vec2(1.,157.))+floor(t*30.))-.5)*.022;gl_FragColor=vec4(o,1.);}`;
-let prog={},fb={},quad,pts,dtex,htex,ftex,ok=false,flip=0;
+const TUBE=HEAD+`uniform sampler2D X,Y,K,N;uniform vec2 Z;uniform vec4 LN;uniform float gz,sd,t,ce;float hs(float n){return fract(sin(n*91.7+sd)*4371.3);}
+// the tube, as in 70-webgpu.js. N is what lies on the glass
+void main(){vec2 z=v-.5,fc=floor(gl_FragCoord.xy);float r2=dot(z,z);vec2 b=z*(1.+${BULGE}*r2)/(1.+${BULGE}*.25),px=Z*ce;float rad=.05*min(px.x,px.y);vec2 ed=(abs(b)-.5)*px+rad;float edge=clamp(.5-(length(max(ed,0.))+min(max(ed.x,ed.y),0.)-rad),0.,1.);
+ vec2 q=b+.5;float bn=floor(q.y*30.),on=step(1.-gz*.5,hs(bn+floor(t*22.)));q.x+=on*(hs(bn+7.)-.5)*.30*gz;q.y+=step(1.-gz*.16,hs(floor(q.x*9.)+bn*13.+floor(t*18.)))*(hs(bn+3.)-.5)*.10*gz;
+ float ph=q.y*LN.x;q.x+=(hs(mod(floor(ph+.5),769.)+mod(floor(t*60.),61.))-.5)*.24/Z.x;
+ vec2 g=q*Z,gi=floor(g+.5),s=(gi+clamp((g-gi)*ce,-.5,.5))/Z,cv=(vec2(.24+gz*4.*(1.+on),0.)+z*r2*4.6)/Z;
+ vec3 p=vec3(texture2D(X,s+cv).r,texture2D(X,s).g,texture2D(X,s-cv).b);float lum=max(p.r,max(p.g,p.b)),dep=mix(.62,.14,smoothstep(.05,.95,lum));p*=(1.-dep*(.5-.5*cos(6.28318*(ph+LN.z))))/(1.-dep*.5);
+ vec3 mk=mod(fc.x,2.)<1.?vec3(1.10,.90,1.10):vec3(.90,1.10,.90);if(LN.y>.5){float tr=mod(fc.x,3.);mk=vec3(tr<.5?1.32:.84,tr>.5&&tr<1.5?1.32:.84,tr>1.5?1.32:.84)*(mod(fc.y+mod(floor(fc.x/3.),2.)*3.,6.)<1.?.85:1.03);}p*=mix(mk,vec3(1.),lum*.4);
+ float roll=exp(-pow((fract(v.y+t*.07)-.5)*9.,2.));vec3 hal=texture2D(K,q).rgb;float hl=dot(hal,vec3(.33));vec3 o=p*(1.+roll*.06)+texture2D(Y,q).rgb*.35+mix(hal,vec3(hl),.18)*.66;
+ vec4 gs=texture2D(N,v);o=o*gs.g+vec3(.80,.90,1.)*gs.r*.15+vec3(.85,.9,1.)*gs.b*(.07+hl*.75);
+ o+=(hs(mod(dot(fc,vec2(1.,157.)),911.)+floor(t*30.))-.5)*.022;gl_FragColor=vec4(o*edge,1.);}`;
+let prog={},fb={},quad,pts,dtex,htex,ftex,gtex,gkey='',ok=false,flip=0;
 function make(vs,fs){const p=gl.createProgram();for(const[k,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);const u={};return{p,u:n=>n in u?u[n]:u[n]=gl.getUniformLocation(p,n)}}
 const par=f=>{for(const[k,x]of[[gl.TEXTURE_MIN_FILTER,f],[gl.TEXTURE_MAG_FILTER,f],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,x)};
 function init(){prog={s:make(VS,SCENE),p:make(PV,PF),g:make(VS,GRADE),b:make(VS,BLUR),t:make(VS,TUBE)};quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);pts=gl.createBuffer();
- dtex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,dtex);par(gl.LINEAR);ftex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,ftex);par(gl.LINEAR);htex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,htex);par(gl.NEAREST);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);fb={}}
+ dtex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,dtex);par(gl.LINEAR);ftex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,ftex);par(gl.LINEAR);htex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,htex);par(gl.NEAREST);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gtex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,gtex);par(gl.LINEAR);gkey='';fb={}}
 function target(n,w,h,f){let o=fb[n];if(o&&o.w===w&&o.h===h)return o;if(o){gl.deleteTexture(o.x);gl.deleteFramebuffer(o.f)}o={w,h,x:gl.createTexture(),f:gl.createFramebuffer()};gl.bindTexture(gl.TEXTURE_2D,o.x);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);par(f);gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.x,0);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return fb[n]=o}
 function full(p,o){gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,o?o.f:null);gl.viewport(0,0,o?o.w:c.width,o?o.h:c.height);gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)}
 const tex=(p,n,x,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,x);gl.uniform1i(p.u(n),i)},dbytes=new Uint8Array(N*4),fg=new Float32Array(12),im=new Float32Array(16);
@@ -105,6 +106,7 @@ function draw(dt){
  p=prog.p;gl.useProgram(p.p);gl.uniform2f(p.u('S'),W,H);gl.uniform1f(p.u('dz'),Math.max(1,Math.round(1.4*A.w/W)));gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,pts);gl.bufferData(gl.ARRAY_BUFFER,pbuf,gl.DYNAMIC_DRAW);const al=gl.getAttribLocation(p.p,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.POINTS,0,n);gl.disable(gl.BLEND);
  p=prog.g;full(p,G);tex(p,'X',A.x,0);tex(p,'P',Pv.x,2);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform3fv(p.u('A'),colA);gl.uniform3fv(p.u('C'),colB);gl.uniform3fv(p.u('MA'),marA);gl.uniform3fv(p.u('MC'),marB);gl.uniform1f(p.u('dk'),Math.exp(-dt*20));gl.drawArrays(gl.TRIANGLES,0,3);
  p=prog.b;const bl=(o,s,dx,dy)=>{full(p,o);tex(p,'X',s.x,0);gl.uniform2f(p.u('d'),dx,dy);gl.drawArrays(gl.TRIANGLES,0,3)};bl(b1,G,1.9/W,0);bl(b2,b1,0,1.9/H);bl(c1,b2,7.5/W,0);bl(c2,c1,0,7.5/H); // in points of the room: as wide on every screen
- p=prog.t;full(p,null);tex(p,'X',G.x,0);tex(p,'Y',b2.x,1);tex(p,'K',c2.x,2);tex(p,'N',htex,3);gl.uniform3fv(p.u('A'),colA);gl.uniform2f(p.u('Z'),lw,lh);gl.uniform1f(p.u('gz'),glitch);gl.uniform1f(p.u('ce'),cell);gl.uniform1f(p.u('sd'),seed);gl.uniform1f(p.u('t'),calm?0:t%60);gl.drawArrays(gl.TRIANGLES,0,3)}
+ p=prog.t;if(gkey!==c.width+','+c.height){gkey=c.width+','+c.height;gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,gtex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,onGlass(c.width/2,c.height/2));gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}
+ full(p,null);tex(p,'X',G.x,0);tex(p,'Y',b2.x,1);tex(p,'K',c2.x,2);tex(p,'N',gtex,3);gl.uniform4fv(p.u('LN'),beam(flip));gl.uniform2f(p.u('Z'),lw,lh);gl.uniform1f(p.u('gz'),glitch);gl.uniform1f(p.u('ce'),cell);gl.uniform1f(p.u('sd'),seed);gl.uniform1f(p.u('t'),calm?0:t%60);gl.drawArrays(gl.TRIANGLES,0,3)}
 
 function startGL(){gl=c.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});if(!gl){$('fail').hidden=false;return}init();ok=true}
