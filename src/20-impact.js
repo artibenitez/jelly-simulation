@@ -1,0 +1,12 @@
+// ---------- impact: one curve drives everything
+const force=v=>clamp((v-45)/2600,0,1)**.62;
+const rip=[0,1,2,3].map(()=>({x:0,y:0,a:9,f:0}));let ripN=0;
+function hit(kind,speed,nx,ny){if(speed<45)return;const now=performance.now();if(now-(last[kind]||0)<45)return;last[kind]=now;
+ const f=force(speed),z=kind[0]==='z',w=kind[0]==='w'||z,m=seen(),px=m.x+nx*m.r,py=m.y+ny*m.r;if(!z)b.a=Math.atan2(ny,nx);b.sv-=f*(calm?2:8);
+ if(w&&!z){const i='lrtb'.indexOf(kind[1]),W1=wall[i],along=i<2?(py-M)/(H-2*M):(px-M)/(W-2*M),L=i<2?H:W;
+  for(let n=1;n<N-1;n++){const d=Math.abs(n/(N-1)-along)*L;if(d<R*2.4)W1.w[n]+=f*(calm?90:560)*Math.cos(d/(R*2.4)*1.5708)**2}}
+ if(gpu)gpu.hits.push({x:px,y:py,f,nx,ny,n:Math.round(f*(w?46:18)),w});
+ const c0=gpu?0:Math.round(f*(w?14:6));for(let i=0;i<c0;i++){const p=P[NM+ns++%NS],a=Math.atan2(-ny,-nx)+(Math.random()-.5)*(z?6.28:2.6),v=(60+Math.random()*520)*f;p.x=px;p.y=py;p.vx=Math.cos(a)*v+b.vx*.15;p.vy=Math.sin(a)*v+b.vy*.15;p.l=.6+Math.random()*.6;p.g=Math.random()<.25}
+ if(w){if(!gpu)stir(px,py,0,0,R*1.5,f*.2,f*400,0);Object.assign(rip[ripN++%4],{x:px,y:py,a:0,f:calm?f*.3:f});}
+ sound(w,f,clamp(b.x/W*2-1,-1,1)*.7);if(navigator.vibrate)try{navigator.vibrate(Math.round(6+f*44))}catch(e){}}
+
