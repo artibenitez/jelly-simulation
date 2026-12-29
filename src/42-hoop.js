@@ -31,7 +31,8 @@ function hoopStep(h,held){if(held)b.curve=0;else if(b.curve)for(const g of fing.
  // the score: let go of by every hand, its middle passes the ring's plane inside the ring, either way, and it comes clear on the other side
  const now=side(),was=over;over=now;if(held){going=0;return}if(was*now<=0&&was!==now&&l<Q&&Math.abs(now-was)<R)going=Math.sign(now-was);else if(going&&now*going<-R*.1)going=0;if(going&&now*going>R*.3&&!hoop.won){hoop.way=going;win()}}
 const CURVE=.35; // a throw that left the hand with this much spin, and scores before anything of yours touches it again, is a curveball: 3 points
-function win(){SCORE.worth=Math.abs(b.curve||0)>=CURVE?3:2;score+=SCORE.worth;SCORE.n++;b.curve=0;tally();going=0;scoreOn=1;hoop.won=true;Object.assign(SCORE,{age:0,clean:t-rimmed<1.2?0:1,broke:false});cheer(SCORE.clean);if(navigator.vibrate)try{navigator.vibrate(SCORE.clean?[18,90,40]:[14,60,26])}catch(e){}}
+const BUZZ=[[[14,60,26],[18,90,40]],[[22,55,28,45,48],[26,55,34,45,72]]]; // in the hand, the same ladder: straight or curveball, off the rim or clean
+function win(){SCORE.worth=Math.abs(b.curve||0)>=CURVE?3:2;score+=SCORE.worth;SCORE.n++;b.curve=0;tally();going=0;scoreOn=1;hoop.won=true;Object.assign(SCORE,{age:0,clean:t-rimmed<1.2?0:1,broke:false});cheer(SCORE.clean);if(navigator.vibrate)try{navigator.vibrate(BUZZ[SCORE.worth-2][SCORE.clean])}catch(e){}}
 // time itself, after Masahiro Sakurai's hit stop: a score all but stops the world, then the glass breaks and time runs again, slowly at first. A dead still picture looks like a fault, so the ring shivers and the light swells
 const STOP={hold:[.09,.13],ease:.40,slow:.15,creep:.02};
 function tempo(real){SCORE.age+=real;WAVE.age+=real;if(SCORE.broke&&SCORE.age>1)return 1;const hold=calm?.03:STOP.hold[SCORE.clean],a=SCORE.age;if(a<hold)return calm?1:STOP.creep;
