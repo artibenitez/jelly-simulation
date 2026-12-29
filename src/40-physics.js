@@ -16,7 +16,7 @@ function down(u){const k=clamp((.83-u[1])/.38,0,1),t=k*k*(3-2*k),g=[u[0]*t,1-t+u
 function under(tx,ty){const{o,d}=rayAt(tx,ty),w=view().fwd;let best=null,err=1e9,side=5;for(let a=0;a<3;a++){if(Math.abs(w[a])<.12||Math.abs(d[a])<1e-6)continue;const s=w[a]>0?1:-1,L=limit(a,s),t=(L-o[a])/d[a];if(t<=0)continue;
   const q=o.map((x,i)=>i===a?L:clamp(x+d[i]*t,limit(i,1),limit(i,-1))),p=project(q),e=Math.hypot(p.x-tx,p.y-ty);if(e<err-.01){err=e;best=q;side=sideNo(a,s)}}
  const l=Math.hypot(...d);return{at:best||[b.x,b.y,b.z],ray:d.map(x=>x/l),side}}
-// letting go of the marble: v is the finger's speed
+// letting go of the marble: v is the finger's speed, in points of the screen a second
 function letGo([x,y],f){const s=Math.hypot(x,y),V=view();
  if(f.tap){const[ox,oy]=f.spot,{ray}=under(f.log[0][1],f.log[0][2]),c=Math.sqrt(Math.max(0,1-ox*ox-oy*oy)),n=[0,1,2].map(i=>ray[i]*c-V.right[i]*ox-V.up[i]*oy),l=Math.hypot(...n)||1; // the marble is a ball: the spot tells which way its surface faces
   [b.vx,b.vy,b.vz]=n.map((x,i)=>x/l*POKE+f.was[i]*.25);for(let a=0;a<3;a++)for(const s of[1,-1])if((b[AX[a]]-limit(a,s))*s<2&&b[VX[a]]*s<0)b[VX[a]]*=-WALL.back;
