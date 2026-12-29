@@ -37,7 +37,7 @@ final class TankView: UIView {
     }
 
     var awake = false { didSet { if awake != oldValue { run() } } }
-    override func didMoveToWindow() { super.didMoveToWindow(); run() }
+    override func didMoveToWindow() { super.didMoveToWindow(); run(); if window != nil { becomeFirstResponder() } }
     private func run() {
         link?.invalidate(); link = nil; world.letAllGo(); ids = [:]
         guard awake, let screen = window?.screen, renderer != nil else { haptics.stop(); sound.stop(); return }
@@ -53,7 +53,26 @@ final class TankView: UIView {
         world.advance(dt); haptics.pull(world.drag, now: now)
         let (a, b) = Tint.shades(hue), k = Float(1 - exp(-dt * 12)); light += (a - light) * k; dark += (b - dark) * k
         owed = min(1, owed + dt); let scale = window?.screen.nativeScale ?? 2
-        if renderer?.draw(world, to: metal, dt: owed, dpr: min(3, scale), frame: max(l.targetTimestamp - l.timestamp, 1.0 / 120), light: light, dark: dark) == true { owed = 0 }
+        let drew = renderer?.draw(world, to: metal, dt: owed, dpr: min(3, scale), frame: max(l.targetTimestamp - l.timestamp, 1.0 / 120), light: light, dark: dark) == true
+        if drew { owed = 0 }; report(drew)
+    }
+
+    // MARK: the readout, for us only: F on a keyboard, or four fingers at once
+    private var readout: UILabel?, since = 0.0, before = 0, longest = 0.0, shown = 0.0
+    override var canBecomeFirstResponder: Bool { true }
+    override var keyCommands: [UIKeyCommand]? { let k = UIKeyCommand(input: "f", modifierFlags: [], action: #selector(toggleReadout)); k.wantsPriorityOverSystemBehavior = true; return [k] }
+    @objc private func toggleReadout() {
+        if let r = readout { r.removeFromSuperview(); readout = nil; sound.listen(false); return }
+        let l = UILabel(frame: CGRect(x: 40, y: 56, width: bounds.width - 80, height: 96)); l.numberOfLines = 0; l.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        l.textColor = UIColor(red: 0.62, green: 0.69, blue: 1, alpha: 1); addSubview(l); readout = l; since = CACurrentMediaTime(); before = renderer?.drawn ?? 0; longest = 0; sound.listen(true)
+    }
+    private func report(_ drew: Bool) {
+        guard let l = readout, let r = renderer else { return }; let now = CACurrentMediaTime()
+        if drew { if shown > 0 { longest = max(longest, now - shown) }; shown = now }
+        guard now - since >= 1 else { return }
+        let fps = Double(r.drawn - before) / (now - since), top = window?.screen.maximumFramesPerSecond ?? 0
+        l.text = String(format: "%.0f frames/s of %d   longest gap %.1f ms\nchip %.1f ms   sharpness %.0f%%\nhaptics %@\n", fps, top, longest * 1000, r.chipMs, r.scale * 100, haptics.works ? "yes" : "none on this device") + sound.state
+        since = now; before = r.drawn; longest = 0
     }
 
     // MARK: touches
@@ -64,6 +83,7 @@ final class TankView: UIView {
             let id = nextID; nextID += 1; ids[ObjectIdentifier(t)] = id
             world.began(id, at(t), time: t.timestamp, pointer: t.type == .indirectPointer, turns: event?.buttonMask.contains(.secondary) ?? false)
         }
+        if ids.count == 4 { toggleReadout() }
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         for t in touches { guard let id = ids[ObjectIdentifier(t)] else { continue }; for c in event?.coalescedTouches(for: t) ?? [t] { world.moved(id, at(c), time: c.timestamp) } }

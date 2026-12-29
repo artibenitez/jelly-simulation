@@ -8,6 +8,7 @@ final class Sound {
     private var players: [AVAudioPlayerNode] = [], next = 0
     private let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
     private let work = DispatchQueue(label: "sound", qos: .userInteractive)
+    private(set) var struck = 0, loudest: Float = 0
     private var busy = 0.0, busyAt = 0.0, observers: [NSObjectProtocol] = []
 
     init() {
@@ -33,6 +34,18 @@ final class Sound {
             for p in players where !p.isPlaying { p.play() }
         }
     }
+    /// for the readout: is it running, at what rate, and what truly reached the way out
+    var state: String {
+        let r = engine.outputNode.outputFormat(forBus: 0), t = engine.outputNode.lastRenderTime?.sampleTime ?? -1
+        return "sound \(engine.isRunning ? "on" : "off")  \(Int(r.sampleRate)) Hz x\(r.channelCount)  hits \(struck)  peak \(String(format: "%.2f", loudest))  clock \(t / 48000)"
+    }
+    func listen(_ on: Bool) {
+        loudest = 0; engine.mainMixerNode.removeTap(onBus: 0); if !on { return }
+        engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] b, _ in
+            guard let c = b.floatChannelData else { return }; var m: Float = 0; for i in 0..<Int(b.frameLength) { m = max(m, abs(c[0][i])) }
+            DispatchQueue.main.async { self?.loudest = max(self?.loudest ?? 0, m) }
+        }
+    }
     func stop() { work.async { [self] in engine.pause() } }
 
     func play(_ kind: Hit, force f: Double, pan: Double, deep: Double) {
@@ -42,7 +55,7 @@ final class Sound {
             // a hit close behind others steps back, so a marble caught between finger and wall does not rattle
             busy *= exp(-max(0, now - busyAt) / 0.06); busyAt = now; let level = f / (f + 0.6 * busy) * (1 - 0.2 * deep); busy += f
             guard let b = strike(kind, f, pan, deep, level) else { return }
-            let p = players[next]; next = (next + 1) % players.count; p.scheduleBuffer(b, at: nil, options: .interrupts)
+            let p = players[next]; next = (next + 1) % players.count; struck += 1; p.scheduleBuffer(b, at: nil, options: .interrupts)
         }
     }
 

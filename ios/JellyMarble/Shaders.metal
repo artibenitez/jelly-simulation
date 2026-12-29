@@ -1,6 +1,8 @@
 // Made by ios/tools/metal.py from the web version. Do not edit by hand.
 #include <metal_stdlib>
 #include <simd/simd.h>
+#pragma clang diagnostic ignored "-Wunused-variable"
+#pragma clang diagnostic ignored "-Wunused-const-variable"
 using metal::uint;
 
 // ===== motes =====

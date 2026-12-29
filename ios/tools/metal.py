@@ -23,7 +23,7 @@ for k in('carry','push','thick','gather','free','middle'):
 for k in('smooth','down','sizes','up'):
     s=v(W['f_'+k],('override nx:i32;override ny:i32;override nz:i32;override of0:i32;override of1:i32;override col:i32=0;','struct Lv{nx:i32,ny:i32,nz:i32,of0:i32,of1:i32,col:i32,p0:i32,p1:i32};@group(0) @binding(3) var<uniform> lv:Lv;'))
     h,t=s.split('var<uniform> lv:Lv;');src['f_'+k]=h+'var<uniform> lv:Lv;'+re.sub(r'(?<![\w.])(nx|ny|nz|of0|of1|col)(?!\w)',r'lv.\1',t)
-T=pathlib.Path(tempfile.mkdtemp());out=['// Made by ios/tools/metal.py from the web version. Do not edit by hand.\n#include <metal_stdlib>\n#include <simd/simd.h>\nusing metal::uint;\n']
+T=pathlib.Path(tempfile.mkdtemp());out=['// Made by ios/tools/metal.py from the web version. Do not edit by hand.\n#include <metal_stdlib>\n#include <simd/simd.h>\n#pragma clang diagnostic ignored "-Wunused-variable"\n#pragma clang diagnostic ignored "-Wunused-const-variable"\nusing metal::uint;\n']
 KIND=[('sampler','sampler'),('texture','texture'),('','buffer')]
 for k,s in src.items():
     s=re.sub(r'fn (vs|fs|main)\(',lambda m:f"fn {k}_{m[1]}(",s);(T/f'{k}.wgsl').write_text(s)

@@ -17,7 +17,7 @@ final class Renderer {
     private static let scales = [1, 0.84, 0.7, 0.59, 0.5]
     private var rung = 0, spent = 0.0, roomy = 0.0, settling = 0.5, patience = 4.0
     private let lock = NSLock(); private var measured: [Double] = []
-    private(set) var chipMs = 0.0
+    private(set) var chipMs = 0.0, drawn = 0
     var scale: Double { Renderer.scales[rung] }
 
     enum Trouble: Error { case noMetal, missing(String) }
@@ -74,7 +74,7 @@ final class Renderer {
         var px = [UInt8](repeating: 0, count: g.hw * g.hh * 4)
         if lettered {
             let font: [Character: [Int]] = ["H": [5, 5, 7, 5, 5], "O": [2, 5, 5, 5, 2], "L": [4, 4, 4, 4, 7], "D": [6, 5, 5, 5, 6], "P": [6, 5, 6, 4, 4], "U": [5, 5, 5, 5, 7], "S": [3, 4, 2, 1, 6]]
-            let z = max(2, g.hw / 34), ink = UInt8(min(255, alpha * 255))
+            let z = max(2, min(g.hw, g.hh * 55 / 100) / 34), ink = UInt8(min(255, alpha * 255))
             for (i, word) in ["HOLD", "PULL", "PUSH"].enumerated() {
                 var x = (g.hw - (word.count * 4 - 1) * z) / 2; let y = Int(Double(g.hh) * 0.30 + Double(i * z) * 7.5)
                 for ch in word { for (j, r) in font[ch]!.enumerated() { for b in 0..<3 where r >> (2 - b) & 1 == 1 { for a in 0..<z { for c in 0..<z {
@@ -125,7 +125,7 @@ final class Renderer {
         pass(drawable.texture) { e in e.setFragmentSamplerState(nearest, index: 6); fullscreen(e, tube, [2: now, 3: tx["b2"], 4: tx["c2"], 5: tx["k"]]) }
         cmd.present(drawable)
         cmd.addCompletedHandler { [weak self, gate] c in gate.signal(); guard let self else { return }; let ms = (c.gpuEndTime - c.gpuStartTime) * 1000; self.lock.lock(); self.measured.append(ms); self.lock.unlock() }
-        cmd.commit(); return true
+        cmd.commit(); drawn += 1; return true
     }
 
     /// One step softer as soon as the chip needs more than its share of a frame; sharper again only after a calm stretch with clear room
