@@ -1,0 +1,28 @@
+// A whole round of thirty seconds, played by two made-up people through the real fingers: one who has never seen it, one who has practised. usage: node tools/thirty.mjs [rounds each] [depth of the box to try, or 0] [width height]
+import {load} from './sim.mjs';import path from 'path';import {fileURLToPath} from 'url';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),N=+process.argv[2]||24,back=+process.argv[3]||0,w=+process.argv[4]||393,h=+process.argv[5]||712,T={pointerType:'touch'};let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,x)};
+// aim: how far off the finger is, points of the screen; power: how far off the ring is let go; see: seconds behind what the eye sees; sag: how much of the fall is allowed for; glow: lets go when the hoop glows; rest: seconds before reaching for the marble again
+const WHO={first:{aim:17,power:.20,see:.35,sag:.4,glow:false,rest:.45},practised:{aim:9,power:.09,see:.18,sag:.9,glow:true,rest:.2}};
+export async function round(who,seed,hz=60){const p=WHO[who],s=await load(root,{seed:seed*97+11,game:true,w,h,back}),dt=1000/hz;let sd=seed*7919+13;const u=()=>(sd=sd*16807%2147483647)/2147483647,g=()=>Math.sqrt(-2*Math.log(u()+1e-9))*Math.cos(6.283*u());
+ s.ev('hid=true');s.run(400);s.ev('setGame(true)');const o={score:0,throws:0,made:0,third:[[0,0],[0,0],[0,0]],early:false,dead:0,ready:null,made0:0,glow:0,kept:0,lead:[]},st=()=>s.ev('({ph:ROUND.phase,left:ROUND.left,n:SCORE.n,h:hoop&&!hoop.won?project(hoop.c):null,hz:hoop&&hoop.c[2],grow:hoop?hoop.grow:0,pw:b.power,lit:holder!==null&&sure(),Z:zoom,ox:offX,oy:offY,z:b.z,PACE})');
+ let mode='wait',at=0,t=0,ex=0,ey=0,want=1,from=null,eye=[],litT=0,shot=null,lastN=0,noHoop=0;const n0=s.ev('SCORE.n');
+ for(;t<40;t+=dt/1000){s.frame(dt);const q=st(),m=s.J().seen,scr=a=>[a.x*q.Z+q.ox,a.y*q.Z+q.oy];if(q.ph==='intro'){if(q.h)o.early=true;continue}if(q.ph==='over')break;
+  if(q.ph==='play'){if(!q.h)o.dead+=dt/1000;if(o.ready===null&&q.grow>=.6)o.ready=30-q.left}
+  eye.push([t,q.h&&q.grow>.5?scr(q.h):null,q.hz]);while(eye.length>2&&eye[1][0]<=t-p.see)eye.shift();const e=eye[0];
+  if(q.n>n0+o.made){o.made++;if(shot){o.third[shot.k][1]++;if(shot.lit)o.kept++;shot=null}}
+  if(mode==='wait'&&t>=at&&q.ph==='play'){const c=scr(m);s.touch('down',...c,1,T);from=[...c,t];mode='held';ex=g()*p.aim;ey=g()*p.aim;want=null;litT=0;continue}
+  if(mode==='held'){if(q.ph!=='play'){s.up(1,T);mode='done';continue}if(!e[1])continue;const deep=s.ev(`deepOf(${e[2]})`);if(want===null){want=Math.min(1,Math.max(.12,(who==='first'?.55+.15*deep:.5+.45*deep)+g()*p.power));from=[...(s.last||from.slice(0,2)),t]}
+   // the finger goes to what the eye saw, and as far above it as the player thinks the marble will fall
+   const fall=s.ev(`(()=>{let v=arm(${want}),z=R,y=0,f=0;for(let i=0;i<200&&z<${e[2]};i++){const k=Math.exp(-(HEFT.thick+HEFT.form*v)/60);v*=k;f=f*k+HEFT.pull/60;z+=v/60;y+=f/60}return y*EYE/(EYE+${e[2]})*zoom})()`),k=Math.min(1,(t-from[2])/.32),kk=k*k*(3-2*k),X=e[1][0]+ex,Y=e[1][1]+ey-fall*p.sag,F=[from[0]+(X-from[0])*kk,Math.min(h-6,Math.max(6,from[1]+(Y-from[1])*kk))];s.touch('move',...F,1,T);s.last=F;
+   if(q.lit)litT+=dt/1000;else litT=0;const go=k===1&&(p.glow&&litT>.2||q.pw>=want&&(!p.glow||q.pw>=1||t-from[2]>1.1));
+   if(go&&q.h){const third=Math.min(2,Math.floor((30-q.left)/10));shot={k:third,lit:q.lit};o.throws++;o.third[third][0]++;if(q.lit)o.glow++;
+    // it stands still when it lets go: the last sixth of a second does not move
+    s.touch('up',...F,1,T);mode='fly';at=t+.95;s.last=null}}
+  if(mode==='fly'&&(t>=at||q.n>lastN)){mode='wait';at=t+p.rest}lastN=q.n;if(mode==='wait'&&q.ph==='last')mode='done'}
+ o.score=s.ev('score');o.phase=s.ev('ROUND.phase');o.len=t;return o}
+const S={};console.log(`${w}x${h}, box ${back||(await load(root)).ev('BACK')} deep, ${N} rounds each\nplayer      points  hoops  throws  that score   first/second/last ten seconds   no hoop up`);
+for(const who of['first','practised']){const R=[];for(let i=0;i<N;i++)R.push(await round(who,i+1));const sum=f=>R.reduce((a,r)=>a+f(r),0),th=[0,1,2].map(i=>sum(r=>r.third[i][1])/Math.max(1,sum(r=>r.third[i][0])));const z=S[who]={R,points:sum(r=>r.score)/N,hoops:sum(r=>r.made)/N,throws:sum(r=>r.throws)/N,share:sum(r=>r.made)/sum(r=>r.throws),th,dead:sum(r=>r.dead)/N,late:R.filter(r=>r.third[2][1]).length/N,glow:sum(r=>r.kept)/Math.max(1,sum(r=>r.glow))};const pts=R.map(r=>r.score).sort((a,b)=>a-b);
+ console.log(who.padEnd(11),z.points.toFixed(1).padStart(6),z.hoops.toFixed(1).padStart(6),z.throws.toFixed(1).padStart(7),(z.share*100).toFixed(0).padStart(9)+'%   ',th.map(x=>(x*100).toFixed(0)+'%').join(' / ').padEnd(20),`scores in the last ten in ${(z.late*100).toFixed(0)}% of rounds`,z.dead.toFixed(1).padStart(6)+' s',` ${pts[0]}..${pts[N>>1]}..${pts[N-1]}`)}
+if(!back){const A=S.first,B=S.practised,all=[...A.R,...B.R];ok('no hoop before the clock runs, and one ready at once',all.every(r=>!r.early&&r.ready<.35),Math.max(...all.map(r=>r.ready)).toFixed(2)+' s');ok('the round ends by itself',all.every(r=>r.phase==='over'));
+ ok('a beginner scores, nearly always',A.R.filter(r=>r.score>0).length>=N*.9);ok('and now and then in the last ten',A.late>=.2,A.late.toFixed(2));ok('practice pays',B.points>A.points*1.6,[A.points.toFixed(1),B.points.toFixed(1)]);ok('the end is harder than the start',B.th[2]<B.th[0]&&A.th[2]<A.th[0]+.03);ok('but not a wall',B.th[2]>B.th[0]*.4);ok('the glow keeps its word, drift and all',B.glow>.93,(B.glow*100).toFixed(0)+'%');ok('the thirty seconds are full',B.dead<8,B.dead.toFixed(1)+' s without a hoop')}
+console.log(back?'':bad?bad+' FAILED':'all ok');process.exit(bad?1:0);
