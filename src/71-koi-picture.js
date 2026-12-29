@@ -53,7 +53,8 @@ fn prof(s:f32)->f32{let r=1.-pow(1.-min(s/.36,1.),1.75);return pow(max(r,0.),.80
   let head=1.-smoothstep(.15,.23,o.q.x);let li=tx.r*sqrt(tx.r)*(1.-min(mix(.35,1.35,near)*tx.b,.72)); // scales and gill: a dark net on the light
   I=li*(.05+.13*fc+.78*top*top+.14*top+web*max(-N.y,0.)*.42+glow*(.06+.40*max(dot(N,lm/max(ll,1.)),0.)))+tx.b*(.03+.40*rim)+rim*.46+li*head*near*(.10+.30*fc)+pow(max(dot(reflect(-vd,N),normalize(vec3f(-.35,-.85,-.40))),0.),18.)*.55;
   let end=1.-.7*smoothstep(.90,1.,o.q.x);I*=end;a=tx.a*.72*end;
-  let sn=o.q.x;I=mix(I,.02,(1.-smoothstep(.010,.020,sn))*.9);I+=.34*exp(-pow((sn-.030)/.008,2.))*(1.-lens);a*=mix(1.,smoothstep(0.,.55,fc),lens);} // the mouth, dark, with pale lips; right at the lens the outline melts
+  let sn=o.q.x;I=mix(I,.02,(1.-smoothstep(.010,.020,sn))*.9);I+=.34*exp(-pow((sn-.030)/.008,2.))*(1.-lens);a*=mix(1.,smoothstep(0.,.55,fc),lens);
+  let ed=vec2f((o.q.x-.077)*1.7,(o.q.y-.38)*.42)/.032;let er=length(ed);if(er<1.25){let ey0=mix(.03,.95,smoothstep(.55,.70,er)*(1.-smoothstep(1.,1.25,er)*.8))+.9*exp(-dot(ed-vec2f(-.22,-.25),ed-vec2f(-.22,-.25))*22.);I=mix(ey0,I,smoothstep(1.05,1.25,er));a=max(a,.8);}} // the eye: a dark bead in a bright ring, one glint. Above: the mouth, dark, with pale lips; right at the lens the outline melts
  else{let hold=1.-.35*o.q.x;I=tx.r*tx.a*(.98+.25*glow)*hold+.06*tx.a;a=tx.a*.50;}
  // it is a hologram: fine lines that climb, a brighter one that passes from head to tail, a breath of unrest
  I*=.80+.28*smoothstep(.25,.75,abs(fract(o.s.y/5.2-t*.9)*2.-1.));if(o.i.y==0u){let sw=o.q.x-fract(t*.11+f.a.w)*2.2+.4;I+=exp(-sw*sw*900.)*.16*tx.a;}I*=.95+.05*sin(t*43.+f.a.w*50.);
