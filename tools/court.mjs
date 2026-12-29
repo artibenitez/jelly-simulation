@@ -8,7 +8,7 @@ let all=0,wins=0;for(const size of[{},{w:844,h:342},{w:1440,h:850}]){for(let w=0
   while(t<20&&s.ev('score')===s0){const m=s.J().seen,Z=s.ev('zoom'),h=s.ev('project(hoop.c)'),r=()=>Math.random()*2-1;m.x*=Z;m.y*=Z;h.x*=Z;h.y*=Z;s.down(m.x,m.y,1,{pointerType:'touch'});s.run(150);
    // points at the hoop on the screen (a flat one from the side it can see into), a little above for the sinking, holds for the power it guesses and lets go; all with a shaky hand
    const T={pointerType:'touch'},flat=s.ev('hoop?hoop.axis[1]===1:true'),pw=size.w||424,ph=size.h||760,pow=Math.min(1,.35+Math.random()*.5),X=h.x+r()*20,Y=Math.min(ph-40,Math.max(30,h.y-22*(1-pow)+r()*20));
-   for(let i=1;i<=12;i++){s.move(m.x+(X-m.x)*i/12,m.y+(Y-m.y)*i/12,1,T);s.run(33)}s.run(Math.max(60,pow*1250-250));s.up(1,{pointerType:'touch'});shots++;
+   for(let i=1;i<=12;i++){s.move(m.x+(X-m.x)*i/12,m.y+(Y-m.y)*i/12,1,T);s.run(33)}s.run(Math.max(60,(pow*1250+296)/s.ev('PACE')-546));s.up(1,{pointerType:'touch'});shots++;
    for(let i=0;i<150&&s.ev('score')===s0;i++){s.run(17);const j=s.J();worst=Math.max(worst,deep(s));nan||=!Number.isFinite(j.x+j.y+j.z+j.vx);fast=Math.max(fast,Math.hypot(j.vx,j.vy,j.vz))}t+=2.8}
   if(s.ev('score')>s0){got++;times.push(t);if(shots===1)first++;clean+=s.ev('SCORE.clean')}}
  times.sort((a,b)=>a-b);all+=n;wins+=got;console.log(`     ${size.w||424} wide, ${names[w].padEnd(6)}: scored within 20 s ${got}/${n}, first throw ${first}, clean ${clean}, median ${times.length?times[times.length>>1].toFixed(0):'-'} s | deepest overlap ${worst.toFixed(2)} pt`);ok('  solid and sane',worst<3&&!nan)}}
