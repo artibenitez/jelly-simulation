@@ -10,22 +10,41 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #stage:has(canvas:focus-visible)::after{content:"";position:absolute;inset:3px;border:2px solid #fff;pointer-events:none}
 [hidden]{display:none!important}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center;font-size:16px}
-/* the marble's colour: a bead in the corner opens a ring of ticks, Paul's Light dial bent into a circle */
-#bead{position:absolute;right:max(4px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;z-index:3;-webkit-appearance:none;appearance:none}
-#bead::before{content:"";position:absolute;inset:15px;border-radius:50%;background:var(--m);opacity:.75;transition:opacity .2s,transform .2s;box-shadow:0 0 10px var(--m)}
-#bead:hover::before,#bead[aria-expanded=true]::before{opacity:1;transform:scale(1.25)}
-#dial{position:absolute;inset:0;z-index:2;touch-action:none;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s}
-#dial.on{opacity:1;visibility:visible;transition:opacity .22s}
-#ring{position:absolute;left:50%;top:42%;width:min(264px,78vw,70vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .22s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(#000a 50%,#0000 71%)}
+/* two small instruments let into the glass, lit from the upper left. Right: the jewel that opens the colour dial. Left: the game switch */
+.set{--rim:linear-gradient(145deg,#8d929c,#3b3e46 38%,#17191d 62%,#5b5f69);position:absolute;bottom:max(6px,env(safe-area-inset-bottom));height:48px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;z-index:3;-webkit-appearance:none;appearance:none}
+#bead{right:max(6px,env(safe-area-inset-right));width:48px}
+#bead::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--rim);box-shadow:0 2px 5px #000c,0 0 0 1px #000}
+#bead::after{content:"";position:absolute;inset:13px;border-radius:50%;background:radial-gradient(circle at 34% 27%,#fff 0 9%,#fff0 17%),radial-gradient(circle at 66% 76%,#fff5,#fff0 34%),radial-gradient(circle at 40% 34%,var(--m),var(--n) 72%,#000 118%);box-shadow:inset 0 0 3px 1px #000b,0 0 9px -1px var(--m)}
+#mode{left:max(6px,env(safe-area-inset-left));width:66px}
+#mode .plate{position:absolute;inset:8px 4px;border-radius:16px;background:var(--rim);box-shadow:0 2px 5px #000c,0 0 0 1px #000}
+#mode .slot{position:absolute;inset:3px;border-radius:13px;background:linear-gradient(#030406,#15171c);box-shadow:inset 0 2px 5px #000,inset 0 -1px 0 #fff2}
+#mode .slot::after{content:"";position:absolute;left:9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--m) 45%);box-shadow:0 0 8px 1px var(--m);opacity:0;transition:opacity .16s}
+#mode[aria-checked=true] .slot::after{opacity:1}
+#mode .bat{position:absolute;top:0;left:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#0000 57%,#0006 60% 64%,#0000 67%),conic-gradient(from 20deg,#f4f5f7,#9296a0 12%,#e2e4e8 25%,#7d818b 38%,#f4f5f7 50%,#9296a0 62%,#dfe1e6 75%,#7d818b 88%,#f4f5f7);box-shadow:0 2px 4px #000d,inset 0 1px 1px #fffc,inset 0 -2px 2px #0005;transition:transform .17s cubic-bezier(.3,1.5,.6,1)}
+#mode .bat svg{position:absolute;inset:5px;width:16px;height:16px}
+#mode[aria-checked=true] .bat{transform:translateX(26px)}
+#mode:active .bat{filter:brightness(.86)}
+#dial{position:absolute;inset:0;z-index:4;touch-action:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+#dial.on{opacity:1;visibility:visible;transition:opacity .2s}
+#ring{position:absolute;left:50%;top:42%;width:min(276px,80vw,72vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .2s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(circle,#0000 66%,#0008 67% 68%,#0000 69%),radial-gradient(circle at 36% 26%,#33363d,#15171b 58%,#0b0c0f);box-shadow:0 14px 34px #000d,0 0 0 1.5px #000,0 0 0 3px #4a4e57,inset 0 2px 2px #fff4,inset 0 -3px 8px #000}
 #dial.on #ring{transform:translate(-50%,-50%)}
-#ring svg{display:block;width:100%;height:100%;overflow:visible}
-#ring:focus-visible svg{outline:2px solid #fff;outline-offset:8px;border-radius:50%}
-#again{position:absolute;left:50%;top:50%;width:88px;height:88px;transform:translate(-50%,-50%);border:0;padding:0;border-radius:50%;background:none;cursor:pointer;touch-action:manipulation}
-#again::before{content:"";position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 7%,#fff0 12%),radial-gradient(circle at 40% 36%,var(--m),var(--n) 78%);box-shadow:0 0 26px var(--m)}
-button:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:50%}
-@media (prefers-reduced-motion:reduce){#bead::before,#dial,#ring{transition:none!important}}
+#ring svg{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+#ring:focus-visible{outline:2px solid #fff;outline-offset:6px}
+#knob{position:absolute;inset:18.5%;border-radius:50%;background:#7a7e88;box-shadow:0 9px 16px #000e,0 2px 3px #000,0 0 0 1px #000}
+#knob::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#d9dbe0 0 2.5deg,#4f535c 2.5deg 5deg)}
+#knob::after{content:"";position:absolute;inset:5%;border-radius:50%;background:conic-gradient(from 35deg,#f5f6f8,#989ca6 9%,#dfe1e6 21%,#80848e 34%,#eceef1 47%,#969aa4 59%,#e4e6ea 71%,#7c808a 86%,#f5f6f8);box-shadow:inset 0 1px 2px #fff,inset 0 -2px 4px #0006,0 0 2px #000c}
+#mark{position:absolute;inset:18.5%;pointer-events:none}
+#mark::before{content:"";position:absolute;left:50%;top:8%;width:5px;height:19%;margin-left:-2.5px;border-radius:3px;background:var(--m);box-shadow:inset 0 1px 2px #000b,0 1px 0 #fffb,0 0 7px var(--m)}
+#again{position:absolute;left:50%;top:50%;width:74px;height:74px;transform:translate(-50%,-50%);border:0;padding:0;border-radius:50%;background:none;cursor:pointer;touch-action:manipulation}
+#again::before{content:"";position:absolute;inset:11px;border-radius:50%;background:linear-gradient(145deg,#4c505a,#c9ccd3);box-shadow:inset 0 2px 4px #000a}
+#again::after{content:"";position:absolute;inset:15px;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff 0 8%,#fff0 16%),radial-gradient(circle at 66% 78%,#fff6,#fff0 36%),radial-gradient(circle at 40% 34%,var(--m),var(--n) 74%,#000 120%);box-shadow:inset 0 0 5px 1px #0009,0 0 14px -2px var(--m)}
+#again:active::after{transform:scale(.95)}
+button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24px}
+@media (prefers-reduced-motion:reduce){#dial,#ring,#mode .bat{transition:none!important}}
 </style>
 <div id="stage"><canvas id="c" tabindex="0" role="application" aria-label="A glass marble floating in jelly. Drag it, push it with a finger, hold it to lift it out, or use the arrow keys."></canvas>
 <div id="dial"><div id="ring" role="slider" tabindex="-1" aria-label="Marble colour" aria-valuemin="0" aria-valuemax="359"></div></div>
-<button id="bead" type="button" aria-label="Marble colour" aria-expanded="false" aria-controls="dial"></button>
+<button id="bead" class="set" type="button" aria-label="Marble colour" aria-expanded="false" aria-controls="dial"></button>
+<button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="Hoops"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="6.4" rx="5.6" ry="2.3" fill="none" stroke="#2a2d34" stroke-width="1.5"/><path d="M3.4 8.6 5.6 13M12.6 8.6 10.4 13M8 9v4.4" stroke="#2a2d34" stroke-width="1.1" stroke-linecap="round"/></svg></span></span></span></button>
+<div id="told" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 <div id="fail" hidden>This browser can't draw 3D graphics, so the marble can't be shown here.</div></div>

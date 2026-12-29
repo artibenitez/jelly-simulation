@@ -55,7 +55,7 @@ c.setAttribute('aria-label','A glass marble floating in a box of jelly. Drag it,
  for(const[n,f]of[['Toss the marble',()=>nudge(Math.random()<.5?-1.2:1.2,-2.2)],['Push the marble left',()=>nudge(-1.5,0)],['Push the marble right',()=>nudge(1.5,0)],['Turn the box left',()=>spin(-2,0)],['Turn the box right',()=>spin(2,0)],['Tip the box up',()=>spin(0,-2)],['Tip the box down',()=>spin(0,2)],['Face the front',home]]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();hide();f()});g.append(a)}$('stage').append(g)}
 c.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});c.addEventListener('webglcontextrestored',()=>{init();ok=true});
 (async()=>{let g=null;if(!/webgl/.test(location.hash))try{g=await startGPU()}catch(e){console.info('WebGPU not used:',e.message)}
- if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl'}
+ if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl';$('mode').hidden=true}tally();
  new ResizeObserver(size).observe($('stage'));size();requestAnimationFrame(n=>{prev=n;requestAnimationFrame(frame)})})();
 window.__jelly=()=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,W,H,R,M,holder,pal,z:b.z,lift:b.lift,lw,lh,cell,...stats,ac:ac&&ac.state,vz:b.vz,cam,view:view(),seen:seen(),fingers:fing.size,turning:turning.size});
 // for the tools: window.__cam={yaw,pitch} sets the view

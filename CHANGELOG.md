@@ -1,5 +1,11 @@
 # Changelog
 
+## Prototype, not released: hoops (2026-12-29)
+- Game mode, a switch in the lower left. A rigid glass hoop hangs in a deeper box, on the back wall or any of the four sides. Through it from above is two points; the count starts again when the page is loaded.
+- A score holds time for a moment, the glass breaks, the room dims, the points hang in the jelly as a hologram, and the next hoop pops in on another wall. Pops push the jelly.
+- With the switch off, the box, the marble and the jelly are as they were.
+- The colour dial and the switch look like real instruments.
+
 ## 1.1.1 (2026-12-29)
 - The first hint is no longer oversized in wide windows.
 
