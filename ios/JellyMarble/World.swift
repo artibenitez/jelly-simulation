@@ -13,7 +13,7 @@ enum Hit: Int { case left, right, top, bottom, front, back, stick, leaves, retur
 
 struct HitInRoom { var at = V3(), n = V3(), f = 0.0, field = SIMD2<Double>(), fieldN = SIMD2<Double>(), count = 0.0, wall = false }
 struct Ripple { var field = SIMD2<Double>(), at = V3(), age = 9.0, f = 0.0 }
-struct View { var eye = V3(), right = V3(1, 0, 0), up = V3(0, 1, 0), fwd = V3(0, 0, 1), focal = 430.0, w = 0.0, h = 0.0 }
+struct Sight { var eye = V3(), right = V3(1, 0, 0), up = V3(0, 1, 0), fwd = V3(0, 0, 1), focal = 430.0, w = 0.0, h = 0.0 }
 
 final class Finger {
     var p = SIMD2<Double>(), target = SIMD2<Double>(), seen: SIMD2<Double>?
@@ -60,8 +60,8 @@ final class World {
     // MARK: camera
     var yaw = 0.0, pitch = 0.0, yawV = 0.0, pitchV = 0.0
     private var goal: SIMD2<Double>?, mirror = 1.0
-    private var cached: (Double, Double, View)?
-    var view: View {
+    private var cached: (Double, Double, Sight)?
+    var view: Sight {
         if let c = cached, c.0 == yaw, c.1 == pitch { return c.2 }
         let a = cos(yaw), s = sin(yaw), e = cos(pitch), q0 = sin(pitch)
         let fwd = V3(s * e, q0, a * e), right = V3(a, 0, -s), up = V3(-q0 * s, e, -q0 * a)
@@ -79,7 +79,7 @@ final class World {
         let n = top + T * log(need.reduce(0) { $0 + exp(($1 - top) / T) })
         var ease = 0.0; if n >= E { ease = -n } else if n > -E { let c = n + E; ease = -(c * c) / (4 * E) }
         let focal = want * exp(ease)
-        let r = View(eye: V3(W / 2, H / 2, CZ) - fwd * D, right: right, up: up, fwd: fwd, focal: focal, w: W, h: H)
+        let r = Sight(eye: V3(W / 2, H / 2, CZ) - fwd * D, right: right, up: up, fwd: fwd, focal: focal, w: W, h: H)
         cached = (yaw, pitch, r); return r
     }
     func project(_ x: V3) -> (p: SIMD2<Double>, s: Double) {
@@ -281,7 +281,7 @@ final class World {
         if g == 0 { let e = Double.random(in: 0..<6.28); if a != 0 { v.x = cos(e) * 260 }; if a != 1 { v.y = down(view.up).y < 0 ? 380 : -380 } }
     }
 
-    private var rode: View?
+    private var rode: Sight?
     /// while the box turns, a held marble rides along so that it stays under its finger
     private func carry() {
         let V = view; defer { rode = V }
