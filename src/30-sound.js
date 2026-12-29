@@ -42,11 +42,7 @@ function spin(k){k=on&&ac&&ac.state==='running'?clamp(k,0,1):0;if(!ac)return;con
   n.buffer=noise;n.loop=true;z.type='bandpass';z.Q.value=2.2;ng.gain.value=.8;og.gain.value=.5;am.gain.value=.6;bg.gain.value=.4;g.gain.value=.0001;o.type=o2.type='sine';o.connect(og);o2.connect(og);og.connect(am);n.connect(z).connect(ng).connect(am);beat.connect(bg).connect(am.gain);am.connect(g).connect(out);for(const x of[o,o2,n,beat])x.start(T);whirr={o,o2,n,z,g,beat};whirrAt=0}
  if(k<.02&&T-whirrAt>.6){for(const x of[whirr.o,whirr.o2,whirr.n,whirr.beat])x.stop(T);whirr.g.disconnect();whirr=null;return}if(k<.02||T-whirrAt<.05)return;whirrAt=T;const f=196*2**(k*1.17),to=(p,v)=>p.setTargetAtTime(v,T,.06);
  to(whirr.o.frequency,f);to(whirr.o2.frequency,f*1.503);to(whirr.z.frequency,500+1500*k);to(whirr.beat.frequency,5+15*k);const p=whirr.g.gain;p.cancelScheduledValues(T);p.setTargetAtTime(.055*k**1.3,T,.05);p.setTargetAtTime(0,T+.25,.08)}
-// the koi are light, so nothing knocks. koi: one is torn, f 0..1 how hard: its two voices slip apart, a few grains scatter, and they slide home as it knits together. slip: a new one glides past your ear, hardly there. pan -1..1
-let koiAt=-9;
-function koi(f=1,pan=0){const v=voice(pan);if(!v||v.T-koiAt<.14)return;koiAt=v.T;const g=root(SCORE.n)*2,l=.018+.030*clamp(f,0,1);v.tone(g,g*.90,.30,l,0,.012);v.tone(g*1.006,g*1.09,.30,l*.7,0,.012);v.air(3600,1100,.24,l*.8,0,.03);
- for(let i=0;i<5;i++)v.tone(g*(1.5+Math.random()*1.6),g*1.4,.05+Math.random()*.05,l*.35,.03+Math.random()*.24,.004);v.tone(g*.91,g,.62,l*.75,.30,.16);v.tone(g*1.08,g*1.003,.62,l*.5,.30,.16)}
-function slip(pan=0){const v=voice(pan);if(!v)return;v.air(260,620,.85,.020,0,.38);v.air(700,240,.9,.012,.4,.2);v.tone(196,165,1.0,.012,.05,.4)}
+
 // the switch and the dial are things: a click, and the small tick of a detent
 function click(on){const v=voice();if(!v)return;v.tone(on?310:240,on?210:150,.035,.16);v.air(2600,1800,.02,.12);v.tone(on?2900:2300,on?2850:2250,.018,.05,.012)}
 function detent(){const v=voice();if(!v)return;v.air(3400,2600,.010,.05);v.tone(1700,1500,.012,.018)}

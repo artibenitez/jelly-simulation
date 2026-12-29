@@ -62,7 +62,8 @@ fn prof(s:f32)->f32{let r=1.-pow(1.-min(s/.36,1.),1.75);return pow(max(r,0.),.80
  // never over the hoop or the ring: behind them it is hidden, before them it steps back
  let mb=on(u.wb.xyz);let rs=u.wb.w*mb.z;let d=length(o.s-mb.xy);let ins=1.-smoothstep(rs-1.,rs+.8,d);let hid=step(u.wb.z-u.wb.w*sqrt(max(1.-d*d/(rs*rs),0.)),z);vis*=1.-ins*mix(.80,1.,hid);if(u.X.z>0.){vis*=1.-.85*exp(-max(abs(d-u.X.w)-3.,0.)*.30);}
  if(u.HF.w>.02){let hc=on(u.HC.xyz);let l=abs(length(o.s-hc.xy)-u.HC.w*hc.z)-u.HA.w*hc.z;let fr=step(z,u.HC.z);vis*=1.-(1.-smoothstep(.3,1.8,l))*mix(1.,.85,fr);vis*=1.-.45*fr*exp(-max(l,0.)*.09);}
- if(z>0.){vis*=smoothstep(0.,4.,-sdb(o.s));}
+ // the walls are open to them: what is outside is not there, and where a body goes through, the wall lights a thin line round it
+ if(z>0.){let iw=min(-sdb(o.w.xy),u.ZD.x-z);vis*=smoothstep(0.,2.5,iw);I+=.75*exp(-max(iw,0.)*.42)*tx.a;}
  let T=clamp(tx.g*(.35+.65*tx.a)*1.0+f.g.w*.8+glow*.35,0.,1.);I=I*mix(1.,.86,tx.g)*deep*mix(.45,1.,u.fl)+shell(o.w)*.25*tx.a;a=clamp(a*vis,0.,1.);
  return vec4f(I*vis,mix(.10,.75,1.-deep)*a,T*a,a);}`;
 // the list for this frame: far ones first; a torn one brings pale copies, two of them in the marble's colour, that part from it and come home
