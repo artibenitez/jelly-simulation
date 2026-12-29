@@ -1,0 +1,48 @@
+// ---------- koi: holograms of fish. They swim about, in and out through the walls as if there were none, and know nothing of the marble, of the hoop or of you. Where the marble goes through one, its picture tears and knits together again; the fish swims on
+// Drawn by 70-webgpu.js from: p, 8 joints of the spine, nose first, evenly spaced, the last at the root of the tail fin; len, girth (half its height), kind (its coat), seed; fade, how present it is; blur, how torn; hit, where, carried along with the body;
+// dir, which way it swims; roll, how far it leans into a turn (radians, small)
+const KOI=[],KH=1/120,KOIS={n:7,len:[62,112],heal:2}; // how many; how long, in points of the world (the marble is 62 across); seconds a tear takes to close
+let kTime=0,kNext=9,kLast=null,kDice=1+Math.floor(performance.now()*1000)%2147483000; // a dice of their own: the koi never change where a hoop comes
+const kr=(a=0,b=1)=>{kDice=kDice*16807%2147483647;return a+(b-a)*kDice/2147483647},turnTo=x=>Math.atan2(Math.sin(x),Math.cos(x));
+function koiNew(f,how){const len=kr(...KOIS.len);
+ Object.assign(f,{p:new Float32Array(24),len,girth:len*.13,kind:Math.floor(kr(0,3.999)),seed:kr(),fade:0,blur:0,hit:[0,0,0],dir:[0,0,1],roll:0,mode:how,cruise:len*kr(.55,.8),v:50,w:0,wp:0,phase:kr(0,6),amp:.2,hitU:3,side:1,goalT:0,goal:null,gait:1,gaitT:kr(1,3),lag:new Float64Array(7),tilt:new Float64Array(7),cur:new Float64Array(24),old:new Float64Array(24)});
+ f.dice=1+Math.floor(kr()*2147483000);
+ if(how==='in'){const k=(EYE-300)/EYE,over=kr()<.35,s=kr()<.5?-1:1;f.at=over?[W/2+s*kr(10,70),H/2-H/2*k-30-kr(0,20),-300]:[W/2+s*(W/2*k+30+kr(0,25)),H/2+kr(-.18,.12)*H,-300];f.goal=[W/2-s*kr(10,80),H/2+kr(-.12,.18)*H,330];f.goalT=9;f.v=f.cruise*1.8;f.gaitT=5} // from behind your shoulder or over your head, close by, then in through the glass
+ else{f.at=[kr(M,W-M),kr(M,H-M),kr(140,1300)];koiGoal(f)}
+ const d=f.goal.map((g,i)=>g-f.at[i]);f.yaw=Math.atan2(d[0],d[2]);f.pitch=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.6,.6);f.lag.fill(f.yaw);f.tilt.fill(f.pitch);koiBody(f);f.old.set(f.cur);f.p.set(f.cur);return f}
+// where to next: across to the other side and often out through the wall, a turn in the dark, and back in somewhere else. Four of them keep to the front of the box, where you see them well
+function koiGoal(f){const far=f.at[0]<W/2?1:-1,front=KOI.filter(o=>o!==f&&o.front&&!(o.rest>0)).length;f.front=front<4&&(f.at[2]<800||front<2);
+ f.goal=[W/2+far*(W/2+kr(-90,110)),clamp(f.at[1]+kr(-230,230),M-30,H-M+30),f.front?clamp(f.at[2]+kr(-160,160),130,620):kr(300,BACK+60)];f.goalT=kr(7,13)}
+// the spine from its angles, so its length can never change: where the body follows the head, plus the wave that grows towards the tail. Held at the third joint, so the head sways a little against the tail
+function koiBody(f){const n=7,g=f.len/n,Y=[],c=f.cur;for(let i=0;i<n;i++)Y[i]=f.lag[i]+f.amp*(.12+.88*(i/6)**1.4)*Math.sin(f.phase-i*.72);
+ const most=.46;for(let i=3;i<n;i++)Y[i]=Y[i-1]+clamp(Y[i]-Y[i-1],-most,most);for(let i=1;i>=0;i--)Y[i]=Y[i+1]+clamp(Y[i]-Y[i+1],-most,most);
+ const way=i=>{const q=Math.cos(f.tilt[i]);return[q*Math.sin(Y[i]),Math.sin(f.tilt[i]),q*Math.cos(Y[i])]};
+ for(let a=0;a<3;a++)c[6+a]=f.at[a];for(let i=2;i<n;i++){const d=way(i);for(let a=0;a<3;a++)c[(i+1)*3+a]=c[i*3+a]-d[a]*g}for(let i=1;i>=0;i--){const d=way(i);for(let a=0;a<3;a++)c[i*3+a]=c[(i+1)*3+a]+d[a]*g}}
+function koiMind(f,h){f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.at[a]),l=Math.hypot(...d)||1,free=f.mode!=='swim';
+ if(f.goalT<0||l<70){if(f.mode==='in')f.mode='swim';if(f.mode==='swim')koiGoal(f)}
+ if(f.gaitT<0){const x=kr();f.gait=f.gait===1?(x<.18?2:0):1;f.gaitT=f.gait===1?kr(1.4,3.4):f.gait===0?kr(.8,2):kr(1.5,3.5)} // beats, glides, and now and then all but hangs still
+ let e=turnTo(Math.atan2(d[0],d[2])-f.yaw);if(Math.abs(e)>2.4)e=Math.abs(e)*f.side;else f.side=Math.sign(e)||f.side; // once it has chosen a side it keeps turning that way
+ const lim=f.gait===2&&!free?.4:1.3,tp=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.45,.45);
+ f.w+=(clamp(e*1.6,-lim,lim)-f.w)*(1-Math.exp(-3*h));f.yaw+=f.w*h;f.wp+=(clamp((tp-f.pitch)*1.6,-.7,.7)-f.wp)*(1-Math.exp(-4*h));f.pitch+=f.wp*h;
+ // speed: the tail drives it, the water takes it back
+ const beat=free||f.gait===1,goal=f.cruise*(free?1.45:f.gait===1?1.12:f.gait===0?.65:.15);f.v+=(goal-f.v)*(1-Math.exp(-(beat?1.6:.8)*h));
+ f.amp+=((beat?.34:f.gait===0?.09+.3*Math.min(1,Math.abs(f.w)):.10)-f.amp)*(1-Math.exp(-5*h));f.phase+=6.283*Math.max(.38,f.v/(.72*f.len))*h;
+ // the body follows the way the head went; standing still it straightens slowly
+ f.lag[0]=f.yaw;f.tilt[0]=f.pitch;const flow=Math.min(.9,(f.v/(f.len/7)+1.5)*h);for(let i=6;i>0;i--){f.lag[i]+=(f.lag[i-1]-f.lag[i])*flow;f.tilt[i]+=(f.tilt[i-1]-f.tilt[i])*flow}
+ for(let i=1;i<7;i++){f.lag[i]=f.lag[i-1]+clamp(f.lag[i]-f.lag[i-1],-.3,.3);f.tilt[i]=f.tilt[i-1]+clamp(f.tilt[i]-f.tilt[i-1],-.2,.2)}
+ const c=Math.cos(f.pitch);f.dir=[c*Math.sin(f.yaw),Math.sin(f.pitch),c*Math.cos(f.yaw)];for(let a=0;a<3;a++)f.at[a]+=f.dir[a]*f.v*h;f.roll+=(clamp(f.w*.28,-.45,.45)-f.roll)*(1-Math.exp(-5*h));koiBody(f);
+ f.fade=Math.min(1,f.fade+h*(f.mode==='in'?4:.9));return f.mode==='out'&&f.cur[23]>BACK+40}
+function koiTick(h){kTime+=h;
+ for(const f of KOI){f.old.set(f.cur);if(f.rest>0){if((f.rest-=h)<=0)koiNew(f,'in');continue}
+  const dice=kDice;kDice=f.dice;const gone=koiMind(f,h);f.dice=kDice;kDice=dice;if(gone){f.fade=0;f.blur=0;f.rest=kr(.5,3)}} // each has a dice of its own
+ // now and then the one that is deepest leaves through the back, and another comes from where you are
+ if((kNext-=h)<0){const c=KOI.filter(f=>f.mode==='swim'&&!(f.rest>0));if(c.length>KOIS.n-2){const f=c.reduce((a,x)=>x.at[2]>a.at[2]?x:a);f.mode='out';f.goal=[W/2+kr(-90,90),H/2+kr(-160,160),BACK+900];f.goalT=99}kNext=kr(14,28)}}
+// the nearest that the marble's way through this frame, a to c, comes to one bone of the spine, p to q: how far, and where along the bone (two straight pieces, closest points)
+function koiNear(a,c,p,q){const u=[0,1,2].map(i=>c[i]-a[i]),v=[0,1,2].map(i=>q[i]-p[i]),w=[0,1,2].map(i=>a[i]-p[i]),A=dot3(u,u),B=dot3(u,v),C=dot3(v,v),D=dot3(u,w),E=dot3(v,w),n=A*C-B*B;let s=n>1e-6?clamp((B*E-C*D)/n,0,1):0,k=clamp((B*s+E)/C,0,1);if(A>1e-9)s=clamp((B*k-D)/A,0,1);return[Math.hypot(...w.map((x,i)=>x+u[i]*s-v[i]*k)),k]}
+function koiStep(dt){if(!W)return;if(!KOI.length)for(let i=0;i<KOIS.n;i++)KOI.push(koiNew({},'swim')),i===KOIS.n-1&&(KOI[i].rest=3.5,KOI[i].fade=0); // the last comes in past you
+ koiStep.left=(koiStep.left||0)+dt;let n=0;while(koiStep.left>=KH&&n++<12){koiStep.left-=KH;koiTick(KH)}const k=clamp(koiStep.left/KH,0,1);
+ const m=[b.x,b.y,b.z],from=kLast&&Math.hypot(m[0]-kLast[0],m[1]-kLast[1],m[2]-kLast[2])<6500*dt+40?kLast:m;kLast=m;
+ for(const f of KOI){for(let i=0;i<24;i++)f.p[i]=f.old[i]+(f.cur[i]-f.old[i])*k;if(f.rest>0){f.fade=0;continue}
+  let best=1e9;if(f.fade>.25&&Math.hypot(m[0]-f.at[0],m[1]-f.at[1],m[2]-f.at[2])<f.len+R*2+Math.hypot(m[0]-from[0],m[1]-from[1],m[2]-from[2])){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.7;if(e<best){best=e;if(e<0)f.hitU=i+k}}}
+  f.blur=best<0?1:Math.max(0,f.blur-dt/KOIS.heal);
+  const i=Math.min(6,Math.floor(f.hitU)),q=f.hitU-i;for(let a=0;a<3;a++)f.hit[a]=f.p[i*3+a]*(1-q)+f.p[i*3+3+a]*q}}

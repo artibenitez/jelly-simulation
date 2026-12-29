@@ -3,7 +3,7 @@ import {load} from './sim.mjs';import path from 'path';import {fileURLToPath} fr
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),pre=process.argv[2]||'';const T={pointerType:'touch'};
 const watch=(s)=>{const o={cross:null,vHit:null,sink:null,vBack:null,front:null,hits:0,len:0,rest:null,floor:null};const y0=s.b.y,x0=s.b.x;let t=0,still=0,pv=0,p=[s.b.x,s.b.y,s.b.z],n0=s.hits.length;s.ev('window.__n=0;window.__t=0;{const o=hit;hit=(k,v,...a)=>{if(k!=="stick"&&v>30)window.__n++;return o(k,v,...a)}}');
  for(;t<15000;){pv=Math.hypot(s.b.vx,s.b.vy,s.b.vz);const vz=s.b.vz;s.frame(1000/120);t+=1000/120;const q=[s.b.x,s.b.y,s.b.z];o.len+=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]);p=q;
-  if(vz>25&&s.b.vz<=0&&o.cross===null){if(s.b.z>600){o.cross=Math.round(t);o.vHit=Math.round(vz);o.sink=Math.round(s.b.y-y0);o.vBack=Math.round(-s.b.vz)}else o.cross='-'}
+  if(vz>25&&s.b.vz<=0&&o.cross===null){if(s.b.z>1500){o.cross=Math.round(t);o.vHit=Math.round(vz);o.sink=Math.round(s.b.y-y0);o.vBack=Math.round(-s.b.vz)}else o.cross='-'}
   if(vz<-25&&s.b.vz>=0&&o.front===null)o.front=Math.round(t);if(o.floor===null&&s.b.y>=s.ev('H-M-R')-1)o.floor=Math.round(t);
   const v=Math.hypot(s.b.vx,s.b.vy,s.b.vz);if(v<8){still+=1;if(still>30){o.rest=Math.round(t-250);break}}else still=0}
  o.knocks=s.g.__n;o.len=Math.round(o.len/400*10)/10;return o};

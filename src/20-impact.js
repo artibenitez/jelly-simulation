@@ -2,7 +2,7 @@
 const force=v=>clamp((v-45)/2600,0,1)**.62;
 const rip=[0,1,2,3].map(()=>({x:0,y:0,a:9,f:0}));let ripN=0;
 // left or right in the ears: where the marble appears on the screen. Box unturned: exactly b.x across the width
-const panOf=()=>{let x=b.x;if(typeof cam!=='undefined'&&(cam.yaw||cam.pitch)){const a=project([b.x,b.y,b.z]).x;if(isFinite(a))x=W/2+(a-W/2)*(EYE+b.z)/EYE}return clamp(x/W*2-1,-1,1)*.7};
+const panOf=()=>clamp(b.x/W*2-1,-1,1)*.7;
 function hit(kind,speed,nx,ny,n3=0){if(speed<45)return;const now=performance.now();if(now-(last[kind]||0)<45)return;last[kind]=now;
  const f=force(speed),z=kind[0]==='z',w=kind[0]==='w'||z,m=lie(),px=m.x+nx*m.r,py=m.y+ny*m.r;if(!z)b.a=Math.atan2(ny,nx);b.sv-=f*(calm?2:8);
  if(w&&!z){const i='lrtb'.indexOf(kind[1]),W1=wall[i],along=i<2?(py-M)/(H-2*M):(px-M)/(W-2*M),L=i<2?H:W;
