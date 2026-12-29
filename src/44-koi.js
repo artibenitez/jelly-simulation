@@ -9,9 +9,13 @@ function koiNew(f,how){const len=kr(130,230),x={p:new Float32Array(24),len,girth
  Object.assign(f,x);f.dice=1+Math.floor(kr()*2147483000);
  if(how==='in'){ // from behind your shoulder or over your head, close by and just out of sight, then in through the glass
   const k=(EYE-300)/EYE,over=kr()<.35,s=kr()<.5?-1:1;f.at=over?[W/2+s*kr(10,70),H/2-H/2*k-50-kr(0,20),-300]:[W/2+s*(W/2*k+50+kr(0,25)),H/2+kr(-.18,.12)*H,-300];f.goal=[W/2-s*kr(10,80),H/2+kr(-.12,.18)*H,300];f.goalT=9;f.v=f.cruise*1.7;f.gait=1;f.gaitT=5;if(typeof slip==='function')slip()}
- else{f.at=[kr(M+110,W-M-110),kr(M+60,H-M-60),kr(200,1300)];koiGoal(f);f.gaitT=kr(1,3);f.gait=1}
+ else{f.at=[kr(M+110,W-M-110),kr(M+60,H-M-60),KOI.length<3?kr(170,540):kr(500,1300)];koiGoal(f);f.gaitT=kr(1,3);f.gait=1}
  const d=f.goal.map((g,i)=>g-f.at[i]);f.yaw=Math.atan2(d[0],d[2]);f.pitch=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.7,.7);f.lag.fill(f.yaw);f.tilt.fill(f.pitch);koiBody(f);f.old.set(f.cur);f.p.set(f.cur);return f}
-function koiGoal(f){const far=f.at[0]<W/2;f.goal=[W/2+(far?1:-1)*kr(-.1,1)*(W/2-M-70),kr(M+70,H-M-70),110+1350*kr()**1.25];f.goalT=kr(6,11)}
+// is a fish at p in front of the hoop, as you see it
+function koiHides(p,len){if(!hoop||hoop.won||p[2]>hoop.c[2]||p[2]<0)return false;const a=project(p),o=project(hoop.c);return Math.hypot(a.x-o.x,a.y-o.y)<hoop.Q*o.s+len*.35*a.s}
+// where to next. Three of them keep to the front of the box, where you see them well, and cross it from side to side; the others go anywhere. None picks a place in front of the hoop: they cross it and go on
+function koiGoal(f){const far=f.at[0]<W/2?1:-1,front=KOI.filter(o=>o!==f&&o.front&&o.mode!=='out'&&!(o.rest>0)).length;f.front=front<3&&(front<2||f.at[2]<900);
+ for(let n=0;n<4;n++){f.goal=f.front?[W/2+far*(W/2-M-kr(45,80)),clamp(f.at[1]+kr(-130,130),M+70,H-M-70),clamp(f.at[2]+kr(-70,70),170,540)]:[W/2+far*kr(-.1,1)*(W/2-M-70),kr(M+70,H-M-70),110+1350*kr()**.9];if(!koiHides(f.goal,f.len))break}f.goalT=kr(6,11)}
 // the spine from its angles, so its length can never change: where the body follows the head, plus the wave that grows towards the tail, plus the bend of a fright. Held at the third joint, so the head sways a little against the tail
 function koiBody(f){const n=7,g=f.len/n,s=f.shy-SHY.after,C=s<0?0:s<.12?ease(s/.12):s<.34?1-1.35*ease((s-.12)/.22):s<.6?-.35*(1-ease((s-.34)/.26)):0,Y=[],c=f.cur;
  for(let i=0;i<n;i++)Y[i]=f.lag[i]+f.amp*(.12+.88*(i/6)**1.4)*Math.sin(f.phase-i*.72)+f.side*C*.27*(2.2-i);
@@ -27,14 +31,15 @@ function koiMind(f,h){const scared=f.shy>=SHY.after;
  const run=scared?clamp(1-(f.shy-SHY.after)/SHY.run,0,1):0,look=scared&&run===0;
  if(look)f.goal=[b.x,b.y,b.z]; // a look back at what went through it
  f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.at[a]),l=Math.hypot(...d)||1;
- if(f.mode==='swim'&&!look&&(f.goalT<0||l<110))koiGoal(f);
+ if(f.mode==='swim'&&!look&&(f.goalT<0||l<(f.front?75:110)))koiGoal(f);
  if(f.gaitT<0){const x=kr();f.gait=f.gait===1?(x<.22?2:0):1;f.gaitT=f.gait===1?kr(1.2,3.2):f.gait===0?kr(.8,2):kr(2,4.5)} // beats, glides, and now and then hangs still
+ if(f.gait!==1&&koiHides(f.at,f.len)){f.gait=1;f.gaitT=1.5} // it does not rest in front of the hoop
  // where it wants to go: its goal, less the walls and the others when they come close
- const u=d.map(x=>x/l),near=(x,m)=>x<m?((m-x)/m)**2*2.2:0,free=f.mode!=='swim';u[0]+=near(f.at[0]-M,110)-near(W-M-f.at[0],110);u[1]+=near(f.at[1]-M,90)-near(H-M-f.at[1],90);if(!free)u[2]+=near(f.at[2],130)-near(BACK-f.at[2],150);
- for(const o of KOI)if(o!==f&&o.fade>0){const e=[0,1,2].map(a=>f.at[a]-o.at[a]),m=Math.hypot(...e)||1;if(m<230)for(let a=0;a<3;a++){u[a]+=e[a]/m*(1-m/230)*2;if(m<120)f.at[a]+=e[a]/m*(1-m/120)*70*h}}
+ const u=d.map(x=>x/l),near=(x,m)=>x<m?((m-x)/m)**2*2.2:0,free=f.mode!=='swim';{const m=f.front?75:110;u[0]+=near(f.at[0]-M,m)-near(W-M-f.at[0],m)};u[1]+=near(f.at[1]-M,90)-near(H-M-f.at[1],90);if(!free)u[2]+=near(f.at[2],130)-near(BACK-f.at[2],150);
+ for(const o of KOI)if(o!==f&&o.fade>0){const e=[0,1,2].map(a=>f.at[a]-o.at[a]),m=Math.hypot(...e)||1;if(m<230)for(let a=0;a<3;a++){u[a]+=e[a]/m*(1-m/230)*(f.front&&a===2?.7:2);if(m<120)f.at[a]+=e[a]/m*(1-m/120)*70*h}}
  let e=turnTo(Math.atan2(u[0],u[2])-f.yaw);if(Math.abs(e)>2.4)e=Math.abs(e)*f.side;else f.side=Math.sign(e)||f.side; // once it has chosen a side it keeps turning that way
- const lim=run>0?1.4+3.4*run:f.gait===2&&!free?.35:.95,tp=clamp(Math.atan2(u[1],Math.hypot(u[0],u[2])),free?-.7:-.42,free?.7:.42);
- f.w+=(clamp(e*(run>0?5:1.6),-lim,lim)-f.w)*(1-Math.exp(-(run>0?16:3)*h));f.yaw+=f.w*h;f.wp+=(clamp((tp-f.pitch)*1.8,-.8,.8)-f.wp)*(1-Math.exp(-4*h));f.pitch+=f.wp*h;
+ const lim=run>0?1.4+3.4*run:f.gait===2&&!free?.35:f.front?1.8:.95,tp=clamp(Math.atan2(u[1],Math.hypot(u[0],u[2])),free?-.7:-.42,free?.7:.42);
+ f.w+=(clamp(e*(run>0?5:f.front?2.2:1.6),-lim,lim)-f.w)*(1-Math.exp(-(run>0?16:3)*h));f.yaw+=f.w*h;f.wp+=(clamp((tp-f.pitch)*1.8,-.8,.8)-f.wp)*(1-Math.exp(-4*h));f.pitch+=f.wp*h;
  // speed: the tail drives it, the water takes it back
  const beat=run>0||free||f.gait===1,goal=run>0?f.cruise*(1+3.6*run**.7):look?f.cruise*.45:free?f.cruise*1.45:f.gait===1?f.cruise*1.12:f.gait===0?f.cruise*.6:f.cruise*.10;
  if(!scared&&f.shy>=0);else f.v+=(goal-f.v)*(1-Math.exp(-(run>0?(goal>f.v?9:2.2):beat?1.6:.8)*h));
