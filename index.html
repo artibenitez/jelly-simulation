@@ -189,7 +189,7 @@ function overlay(){hx.globalCompositeOperation='source-over';hx.fillStyle='#000'
 const lie=()=>{const s=EYE/(EYE+b.z);return{x:W/2+(b.x-W/2)*s,y:H/2+(b.y-H/2)*s,r:R*s}};
 // the view, from src/35-camera.js when it is there; window.__cam={yaw,pitch} overrides it for captures
 const dt3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-function viewNow(){const o=window.__cam;if(!o&&typeof view==='function')return view();const y=o?o.yaw:0,p=o?o.pitch:0,cy=Math.cos(y),sy=Math.sin(y),cp=Math.cos(p),sp=Math.sin(p);
+function viewNow(){const o=window.__cam;if(typeof view==='function')return view();const y=o?o.yaw:0,p=o?o.pitch:0,cy=Math.cos(y),sy=Math.sin(y),cp=Math.cos(p),sp=Math.sin(p);
  const fwd=[sy*cp,sp,cy*cp],right=[cy,0,-sy],up=[-sy*sp,cp,-cy*sp];let far=EYE+BACK/2;
  for(let i=0;i<8;i++){const r=[(i&1?1:-1)*(W/2-M),(i&2?1:-1)*(H/2-M),(i&4?1:-1)*BACK/2];far=Math.max(far,EYE*Math.max(Math.abs(dt3(r,right))/(W/2-M),Math.abs(dt3(r,up))/(H/2-M))-dt3(r,fwd))}
  return{eye:[W/2-fwd[0]*far,H/2-fwd[1]*far,BACK/2-fwd[2]*far],right,up,fwd,focal:EYE}}
