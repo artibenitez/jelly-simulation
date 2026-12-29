@@ -42,9 +42,9 @@ fn axes(i:u32,s:f32)->A{let o=spine(i,s);let t=normalize(spine(i,min(s+.04,1.))-
   I=li*(.05+.13*fc+.78*top*top+.14*top+sun*max(-N.y,0.)*.42+glow*(.06+.40*max(dot(N,lm/max(ll,1.)),0.)))+tx.b*(.03+.40*rim)+rim*.46+li*near*(.05+.15*fc)*(1.+.35*head)+pow(max(dot(reflect(-vd,N),normalize(vec3f(-.35,-.85,-.40))),0.),18.)*.55;
   let end=1.-.55*smoothstep(.90,1.,o.q.x);I*=end;a=tx.a*.72*end;a*=mix(1.,smoothstep(0.,.55,fc),lens); // right at the lens the outline melts
   let hold=1.-.35*o.fin.x;I=mix(I,tf.r*tf.a*(.98+.25*glow)*hold+.06*tf.a+rim*.10,fw);a=mix(a,tf.a*.50,fw);tx=mix(tx,tf,fw);
-  // on the shape itself: the slit of the mouth, and the eye, a dark bead in a bright ring with one glint
+  // on the shape itself: the slit of the mouth, and the eye, small and dark, its rim no brighter than the head around it, one faint glint
   let mx=clamp(o.m.x,-.5,-.462);let mo=length(o.m.xy-vec2f(mx,-.012-.55*(mx+.5)));I*=1.-.85*exp(-mo*mo*26000.);
-  let ed=(o.m.xy-vec2f(-.407,.012))/.027;let er=length(ed);if(er<1.3){let y0=mix(.02,.80,smoothstep(.50,.68,er)*(1.-smoothstep(.95,1.3,er)*.8))+.95*exp(-dot(ed-vec2f(-.20,.24),ed-vec2f(-.20,.24))*20.);let k=smoothstep(1.,1.3,er);I=mix(y0,I,k);a=max(a,.85*(1.-k));tx=mix(vec4f(1.,0.,0.,1.),tx,k);}}
+  let ed=(o.m.xy-vec2f(-.407,.012))/.020;let er=length(ed);if(er<1.3){let y0=mix(.02,clamp(I*.75+.05,.24,.42),smoothstep(.62,.90,er))+.34*exp(-dot(ed-vec2f(-.22,.28),ed-vec2f(-.22,.28))*24.);let k=smoothstep(1.,1.3,er);I=mix(y0,I,k);a=max(a,.85*(1.-k));tx=mix(vec4f(1.,0.,0.,1.),tx,k);}}
  // it is a hologram: fine lines that climb, a brighter one that passes from head to tail, a breath of unrest
  I*=mix(.80,.91,near)+mix(.28,.13,near)*smoothstep(.25,.75,abs(fract(o.s.y/5.2-t*.9)*2.-1.));{let sw=o.q.x-fract(t*.11+f.a.w)*2.2+.4;I+=exp(-sw*sw*900.)*.16*tx.a*(1.-fw);}I*=.95+.05*sin(t*43.+f.a.w*50.);
  // torn: squares drop out, those round the hole burn

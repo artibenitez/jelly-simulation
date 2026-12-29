@@ -417,7 +417,7 @@ function coats(s0=1964){const d=new Uint8Array(COAT*COAT*4),Z=BODY*64;let s=s0;c
  const far=(P,x,y,w,o)=>{let m=9;for(const[a,b,c,h]of P)m=Math.min(m,Math.hypot((x-a)/c,(y-b)/h));return m>1+w*.55||m<.9-w*.55?m:m+rough(x*17+o,y*6+o*.7)*w};
  // small functions, each called for every dot, so that the browser makes them fast at once: the bare head; one dot of a coat; a fin; one row
  const F=[0,0,0],face=(x,v,r,g,b)=>{const cheek=v>.42&&x>.2&&x<.27?Math.exp(-(((x-.232-.10*(v-.62)**2)*BODY/2.8)**2))*ss(.42,.58,v)*ss(.97,.78,v):0,nose=x<.1?Math.exp(-(((x-.072)*BODY/2.6)**2+((v-.29)*64/1.5)**2)):0,lip=x<.06?Math.exp(-(((v-.56-(x-.01)*2.4)*64/1.5)**2))*ss(.058,.035,x):0;r*=(1-.22*cheek)*(1-.55*nose)*(1-.55*lip);if(x>.2)r+=.05*Math.exp(-(((x-.28)/.035)**2+((v-.55)/.2)**2));b+=.22*cheek
-     const eye=Math.hypot((x-.13)*BODY/8.2,(v-.39)*64/4.9);if(eye<1.25){const pupil=1-ss(.50,.62,eye),ring=ss(.50,.64,eye)*ss(1,.86,eye),socket=ss(1.25,1,eye)*ss(.84,1,eye);r=mix(mix(r*(1-.45*socket),.74,ring),.02,pupil);g*=1-Math.max(pupil,ring);b=Math.max(b*(1-pupil),socket*.5);if(Math.hypot((x-.125)*BODY/2.2,(v-.36)*64/1.3)<1)r=1}
+     const eye=Math.hypot((x-.13)*BODY/8.2,(v-.39)*64/4.9);if(eye<1.25){const pupil=1-ss(.50,.62,eye),ring=ss(.50,.64,eye)*ss(1,.86,eye),socket=ss(1.25,1,eye)*ss(.84,1,eye);r=mix(mix(r*(1-.25*socket),r*.8,ring),.03,pupil);g*=1-Math.max(pupil,ring);b=Math.max(b*(1-pupil),socket*.5);if(Math.hypot((x-.125)*BODY/2.2,(v-.36)*64/1.3)<1)r=.4}
   F[0]=r;F[1]=g;F[2]=b};
  const dot=(k,i,j,v,round,pale,L,red,ink,o)=>{const p=j*BODY+i,x=(i+.5)/BODY,n=FINE[j*BODY+(i*(k&1?1:-1)+BODY+k*61)%BODY],gx=nape[j],head=1-ss(gx-.004,gx+.005,x),gl=Math.abs((x-gx)*BODY-.6),gill=gl<5?Math.exp(-((gl/1.9)**2))*ss(.14,.30,v)*ss(1,.80,v)*.72:0;
     const id=ID[p],q=head<.5&&id>=0?L[id]:null,end=ss(.995,.955,x),deep=(1-.45*pale)*end; // deep: how clearly a scale stands out
@@ -1009,9 +1009,9 @@ fn axes(i:u32,s:f32)->A{let o=spine(i,s);let t=normalize(spine(i,min(s+.04,1.))-
   I=li*(.05+.13*fc+.78*top*top+.14*top+sun*max(-N.y,0.)*.42+glow*(.06+.40*max(dot(N,lm/max(ll,1.)),0.)))+tx.b*(.03+.40*rim)+rim*.46+li*near*(.05+.15*fc)*(1.+.35*head)+pow(max(dot(reflect(-vd,N),normalize(vec3f(-.35,-.85,-.40))),0.),18.)*.55;
   let end=1.-.55*smoothstep(.90,1.,o.q.x);I*=end;a=tx.a*.72*end;a*=mix(1.,smoothstep(0.,.55,fc),lens); // right at the lens the outline melts
   let hold=1.-.35*o.fin.x;I=mix(I,tf.r*tf.a*(.98+.25*glow)*hold+.06*tf.a+rim*.10,fw);a=mix(a,tf.a*.50,fw);tx=mix(tx,tf,fw);
-  // on the shape itself: the slit of the mouth, and the eye, a dark bead in a bright ring with one glint
+  // on the shape itself: the slit of the mouth, and the eye, small and dark, its rim no brighter than the head around it, one faint glint
   let mx=clamp(o.m.x,-.5,-.462);let mo=length(o.m.xy-vec2f(mx,-.012-.55*(mx+.5)));I*=1.-.85*exp(-mo*mo*26000.);
-  let ed=(o.m.xy-vec2f(-.407,.012))/.027;let er=length(ed);if(er<1.3){let y0=mix(.02,.80,smoothstep(.50,.68,er)*(1.-smoothstep(.95,1.3,er)*.8))+.95*exp(-dot(ed-vec2f(-.20,.24),ed-vec2f(-.20,.24))*20.);let k=smoothstep(1.,1.3,er);I=mix(y0,I,k);a=max(a,.85*(1.-k));tx=mix(vec4f(1.,0.,0.,1.),tx,k);}}
+  let ed=(o.m.xy-vec2f(-.407,.012))/.020;let er=length(ed);if(er<1.3){let y0=mix(.02,clamp(I*.75+.05,.24,.42),smoothstep(.62,.90,er))+.34*exp(-dot(ed-vec2f(-.22,.28),ed-vec2f(-.22,.28))*24.);let k=smoothstep(1.,1.3,er);I=mix(y0,I,k);a=max(a,.85*(1.-k));tx=mix(vec4f(1.,0.,0.,1.),tx,k);}}
  // it is a hologram: fine lines that climb, a brighter one that passes from head to tail, a breath of unrest
  I*=mix(.80,.91,near)+mix(.28,.13,near)*smoothstep(.25,.75,abs(fract(o.s.y/5.2-t*.9)*2.-1.));{let sw=o.q.x-fract(t*.11+f.a.w)*2.2+.4;I+=exp(-sw*sw*900.)*.16*tx.a*(1.-fw);}I*=.95+.05*sin(t*43.+f.a.w*50.);
  // torn: squares drop out, those round the hole burn

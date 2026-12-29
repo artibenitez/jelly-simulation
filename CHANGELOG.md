@@ -3,6 +3,7 @@
 ## Studio, not released: real koi (2026-12-29)
 - The koi have the carp's shape announced in 1.4.0; by a mistake that release still drew the old one.
 - Eight coats after real varieties, painted scale by scale: large on the shoulder, small towards the tail, a pored side line, bare heads, red that is soft in front and sharp behind. Two of a kind differ.
+- Calmer eyes: a quarter smaller, dark, with a quiet rim in place of the bright ring.
 
 ## 1.4.0, the window, the deep box and the koi (2026-12-29)
 - A very deep box, four times its shorter side. Hoops float free and always face you, at any distance, in phrases from near to far. Throws are twice as strong. The hoop glows when letting go would score.
