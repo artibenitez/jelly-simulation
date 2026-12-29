@@ -1,7 +1,7 @@
 // ---------- koi: holograms of fish. They swim about, in and out through the walls as if there were none, and know nothing of the marble, of the hoop or of you. Where the marble goes through one, its picture tears and knits together again; the fish swims on
 // Drawn by 70-webgpu.js from: p, 8 joints of the spine, nose first, evenly spaced, the last at the root of the tail fin; len, girth (half its height), kind (its coat), seed; fade, how present it is; blur, how torn; hit, where, carried along with the body;
 // dir, which way it swims; roll, how far it leans into a turn (radians, small)
-const KOI=[],KH=1/120,KOIS={n:7,len:[62,112],heal:1.35}; // how many; how long, in points of the world (the marble is 62 across); seconds a tear takes to close
+const KOI=[],KH=1/120,KOIS={n:7,len:[62,112],heal:2}; // how many; how long, in points of the world (the marble is 62 across); seconds a tear takes to close
 let kTime=0,kNext=9,kLast=null,kDice=1+Math.floor(performance.now()*1000)%2147483000; // a dice of their own: the koi never change where a hoop comes
 const kr=(a=0,b=1)=>{kDice=kDice*16807%2147483647;return a+(b-a)*kDice/2147483647},turnTo=x=>Math.atan2(Math.sin(x),Math.cos(x));
 function koiNew(f,how){const len=kr(...KOIS.len);
