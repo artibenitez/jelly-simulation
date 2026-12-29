@@ -12,5 +12,5 @@ export function load(root,{w=424,h=424,seed=7,calm=false,game=false}={}){
  const J=()=>g.__jelly(),fire=(k,o)=>{for(const f of on[k]||[])f({preventDefault(){},timeStamp:now,pointerId:1,pointerType:'mouse',button:0,buttons:1,clientX:0,clientY:0,...o})};
  const sim={g,J,hits,made,b:g.__in.b,ev:g.__in.ev,get now(){return now},wait:ms=>{now+=ms},fire,frame(dt){now+=dt;const q=raf;raf=[];for(const f of q)f(now)},run(ms,hz=60,each){const d=1000/hz,n=Math.round(ms/d);for(let i=0;i<n;i++){each&&each(i*d,i);sim.frame(d)}},
   down:(x,y,id=1,o={})=>fire('pointerdown',{clientX:x,clientY:y,pointerId:id,...o}),move:(x,y,id=1,o={})=>fire('pointermove',{clientX:x,clientY:y,pointerId:id,...o}),up:(id=1,o={})=>fire('pointerup',{pointerId:id,buttons:0,...o}),cancel:(id=1,o={})=>fire('pointercancel',{pointerId:id,...o}),
-  key:(key,shiftKey=false)=>fire('keydown',{key,shiftKey}),hide(){g.document.hidden=true;for(const f of doc.visibilitychange)f();g.document.hidden=false}};
+  resize(a,b){w=a;h=b;g.__in.ev('size()')},key:(key,shiftKey=false)=>fire('keydown',{key,shiftKey}),hide(){g.document.hidden=true;for(const f of doc.visibilitychange)f();g.document.hidden=false}};
  return new Promise(r=>setImmediate(()=>{sim.frame(16);sim.frame(16);r(sim)}))}
