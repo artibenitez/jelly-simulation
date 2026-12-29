@@ -725,7 +725,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  // the hoop, walked along the line of sight before the jelly is laid over it: th how far, ho how much of this dot it covers, hI its light, hG its glow
  var th=1e9;var ho=0.;var hI=0.;var hG=0.;if(u.HF.w>.02){let rn=normalize(rd);let k0=length(rd);let mid=(u.HC.xyz+u.HF.xyz)*.5;let br=max(length(u.HC.xyz-mid),length(u.HF.xyz-mid))+u.HC.w+u.HA.w+30.;let oc=mid-eye;let tc=dot(oc,rn);let mm=dot(oc,oc)-tc*tc;
   if(mm<br*br){let hw=sqrt(br*br-mm);var s=max(tc-hw,1.);var dm=1e3;var sm=s;for(var i=0;i<34;i++){let q=hoo(eye+rn*s);if(q<dm){dm=q;sm=s;}if(q<.25||s>tc+hw){break;}s+=max(q*.92,.4);}
-   let px=max(sm/k0,.2);ho=1.-smoothstep(-.2,1.1,dm/px);hG=exp(-max(dm,0.)/px*.075)*(.07+.55*u.HT.w);
+   let px=max(sm/k0,.2);ho=1.-smoothstep(-.2,1.1,dm/px);hG=exp(-max(dm,0.)/px*.075)*(.07+.24*u.HT.w);
    if(ho>.01){th=sm/k0;let x=eye+rn*sm;let e=vec2f(.6,0.);let n=normalize(vec3f(hoo(x+e.xyy)-hoo(x-e.xyy),hoo(x+e.yxy)-hoo(x-e.yxy),hoo(x+e.yyx)-hoo(x-e.yyx))+1e-5);let ed=1.-abs(n.z);let lm=u.wb.xyz-x;let ll=length(lm);
     hI=.10+.62*ed*ed+pow(max(dot(n,normalize(vec3f(-.45,-.75,-.55))),0.),10.)*.95+.16*max(-n.y,0.)+max(dot(n,lm/ll),0.)*.9*exp(-max(ll-u.wb.w,0.)*.012)+u.HT.w*.75;}}}
  var I=0.;var C=.3;var T=.85*exp(-max(d-rs,0.)/(rs*1.1));var veil=0.;var G=0.;

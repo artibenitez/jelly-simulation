@@ -3,8 +3,10 @@
 ## Studio, not released: the window (2026-12-29)
 - Turning the box is gone: the view is a window. While the marble is held, no other finger or palm counts.
 - The clock of the whole world runs 1.3 times as fast. Weight, thickness and paths are the same, only sooner. The score clears as the next hoop comes.
-- A finer tube: dots a third smaller on sharp screens, a new mask to fit them, about a quarter more bloom.
-- A cleaner picture: no small grid, no contour lines, one rim line, hardly any dust. The hoop that faces you is brighter.
+- The game, by Paul: the room is a worn, tiled hall with two ceiling lamps, light baked onto the walls, a floor that still shines, fog, dust and contour lines; the marble mirrors the room, fast throws leave ghosts, a full ring flares.
+- The tube, by George, after John's reading (sources in the band's notes): finer dots, a three-stripe mask, a beam that widens where it is bright, halation, colours that part a little in the corners, a slight bulge, and on the glass a dim window, dust and a smudge.
+- The hand, by Ringo: a finger reaches through the bulge and lands on what is seen under it, in every corner.
+- The flash of a score no longer drowns the ring.
 
 ## 1.3.0, hold, aim, throw (2026-12-29)
 - The motion is rebuilt from six plain rules; they are written at the top of `src/40-physics.js` and tested by `tools/hands.mjs`.
