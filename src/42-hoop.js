@@ -1,7 +1,7 @@
 // ---------- the hoop: a rigid glass ring that floats in the jelly, always square to you, near or far. Clean through it, from either side, scores
 const RIM={ring:2.1,tube:.17,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips
 let hoop=null,score=0,wait=.9,lastZ=-9999,over=0,rimmed=-9,scoreOn=0,going=0,dim=1;
-const SCORE={age:9,clean:0,broke:true},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
+const SCORE={age:9,clean:0,broke:true,n:0,worth:2},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
 const HEFT={pull:150,thick:.60,form:.00055}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
 // anywhere in the box: k is how deep, 0 near to 1 far; the farther, the harder. Never at the depth of the last one, never on top of the marble
 const SPOT={near:260,far:BACK-150},deepOf=z=>clamp((z-SPOT.near)/(SPOT.far-SPOT.near),0,1);
@@ -14,7 +14,7 @@ function spawn(k,tries=0){const Q=RIM.ring*R,T=RIM.tube*R,m=M+Q+T+R*.6,rnd=(a,b)
 function carry(ow,oh){if(!hoop)return;const{c,Q,T}=hoop,m=M+Q+T+R*.6;[[ow,W],[oh,H]].forEach(([o,n],i)=>c[i]=m+(c[i]-m)*(n-2*m)/(o-2*m));over=side();going=0}
 // a pop in the jelly where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
 // the score as a hologram: where the glass broke, moved in just far enough to be read whole, facing you and swinging a little. Gives its middle, its right and up, and how far it is unfolded
-const HOLO={at:[0,0,0],from:.16,len:1.23,flip:.42,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+2':String(score); // first what it was worth, then what you have; folded up again as the next hoop lights
+const HOLO={at:[0,0,0],from:.16,len:1.23,flip:.42,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+'+SCORE.worth:String(score); // first what it was worth, then what you have; folded up again as the next hoop lights
 function hologram(){const a=SCORE.age-HOLO.from;if(!scoreOn||a<0||a>HOLO.len||!SCORE.broke)return null;const V=view(),n=board().length*4-1,p=project(HOLO.at),k=1/p.s,cell=Math.min(W*.62/n,H*.05,20),hw2=n*cell/2+14,hh2=cell*2.5+14;
  const sx=clamp(p.x,M+hw2,W-M-hw2),sy=clamp(p.y-24*Math.min(1,a*3),M+hh2+8,H-M-hh2-50),q=[0,1,2].map(i=>V.eye[i]+(V.fwd[i]*V.focal+V.right[i]*(sx-W/2)+V.up[i]*(sy-H/2))*k),g=calm?0:-1.05*Math.exp(-a*4.2)+.34*Math.sin(a*2.3),c=Math.cos(g),s=Math.sin(g);
  const open=Math.min(1,a/.13),shut=clamp((HOLO.len-a)/.22,0,1)*clamp(Math.abs(a-HOLO.flip)/.09,0,1);return{at:q,right:V.right.map((x,i)=>x*c+V.fwd[i]*s),up:V.up,cell:cell*k,open:open*open*(3-2*open)*shut,a}}
@@ -26,11 +26,12 @@ const side=()=>hoop?(b.x-hoop.c[0])*hoop.axis[0]+(b.y-hoop.c[1])*hoop.axis[1]+(b
 function bar(q,T,held){const d=[b.x-q[0],b.y-q[1],b.z-q[2]],l=Math.hypot(...d),m=R+T;if(l>=m||l<1e-6)return false;const n=d.map(x=>x/l);b.x=q[0]+n[0]*m;b.y=q[1]+n[1]*m;b.z=q[2]+n[2]*m;
  const vn=b.vx*n[0]+b.vy*n[1]+b.vz*n[2];if(vn<0){const e=held?.2:-vn<70?0:RIM.e,j=-(1+e)*vn,t=[b.vx-vn*n[0],b.vy-vn*n[1],b.vz-vn*n[2]],tl=Math.hypot(...t),f=tl>1?Math.min(RIM.mu*j,tl*2/7)/tl:0; // 2/7: a solid ball that stops sliding and starts to roll
   b.vx+=n[0]*j-t[0]*f;b.vy+=n[1]*j-t[1]*f;b.vz+=n[2]*j-t[2]*f;if(-vn>45){hoop.hit=Math.max(hoop.hit,force(-vn));hoop.v+=force(-vn)*2;hit('rim',-vn,-n[0],-n[1],-n[2])}}rimmed=t;return true}
-function hoopStep(h,held){if(!hoop||hoop.grow<.6)return;const{c,axis,Q,T}=hoop,d=[b.x-c[0],b.y-c[1],b.z-c[2]],up=dot3(d,axis),r=d.map((x,i)=>x-axis[i]*up),l=Math.hypot(...r);
+function hoopStep(h,held){if(held)b.curve=0;else if(b.curve)for(const g of fing.values())if(g.on)b.curve=0;if(!hoop||hoop.grow<.6)return;const{c,axis,Q,T}=hoop,d=[b.x-c[0],b.y-c[1],b.z-c[2]],up=dot3(d,axis),r=d.map((x,i)=>x-axis[i]*up),l=Math.hypot(...r);
  if(l>1e-4)bar(c.map((x,i)=>x+r[i]/l*Q),T,held); // on the axis every point of the ring is equally far, and none can touch
  // the score: let go of by every hand, its middle passes the ring's plane inside the ring, either way, and it comes clear on the other side
  const now=side(),was=over;over=now;if(held){going=0;return}if(was*now<=0&&was!==now&&l<Q&&Math.abs(now-was)<R)going=Math.sign(now-was);else if(going&&now*going<-R*.1)going=0;if(going&&now*going>R*.3&&!hoop.won){hoop.way=going;win()}}
-function win(){score+=2;tally();going=0;scoreOn=1;hoop.won=true;Object.assign(SCORE,{age:0,clean:t-rimmed<1.2?0:1,broke:false});cheer(SCORE.clean);if(navigator.vibrate)try{navigator.vibrate(SCORE.clean?[18,90,40]:[14,60,26])}catch(e){}}
+const CURVE=.35; // a throw that left the hand with this much spin, and scores before anything of yours touches it again, is a curveball: 3 points
+function win(){SCORE.worth=Math.abs(b.curve||0)>=CURVE?3:2;score+=SCORE.worth;SCORE.n++;b.curve=0;tally();going=0;scoreOn=1;hoop.won=true;Object.assign(SCORE,{age:0,clean:t-rimmed<1.2?0:1,broke:false});cheer(SCORE.clean);if(navigator.vibrate)try{navigator.vibrate(SCORE.clean?[18,90,40]:[14,60,26])}catch(e){}}
 // time itself, after Masahiro Sakurai's hit stop: a score all but stops the world, then the glass breaks and time runs again, slowly at first. A dead still picture looks like a fault, so the ring shivers and the light swells
 const STOP={hold:[.09,.13],ease:.40,slow:.15,creep:.02};
 function tempo(real){SCORE.age+=real;WAVE.age+=real;if(SCORE.broke&&SCORE.age>1)return 1;const hold=calm?.03:STOP.hold[SCORE.clean],a=SCORE.age;if(a<hold)return calm?1:STOP.creep;
