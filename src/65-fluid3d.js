@@ -3,6 +3,8 @@
 // f.vol: xyz = velocity in points/s, w = light. Sample at ((p.xy-box.xy)/(box.zw-box.xy), p.z/depth). Everything in world points; n points from the marble to what it hit.
 // Below about 42 steps a second the springiness is softened: a stiffer one flips back and forth for ever (tested).
 // At most two steps per submitted encoder (the settings live in two small buffers).
+// Cost, counted by hand: 42 dispatches; per cell 10 reads to carry, 18 to push, 4x8 to thicken, 7 to gather, 4x11 to smooth, 34 between grids and to size them, 14 to free = 159;
+// with the two small grids about 170 x 40,960 cells = 7.0 million reads a step (the flat jelly: about 1.2 million). Not timed on any phone.
 function makeFluid3D(dev,{dims=[32,64,20],...tune}={}){
  const T0={nu:14,G:300,lam:.7,yield:.5,slip:.35,fade:1.05,warm:.95,cap:3000,mac:1,visc:4,cycles:1,pre:2,post:2,bottom:6},K={...T0,...tune};
  const [NX,NY,NZ]=dims,L=[0,1,2].map(l=>dims.map(n=>n>>l)),off=[0];if(dims.some(n=>n%4))throw Error('fluid3d: sizes must be multiples of 4');

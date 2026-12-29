@@ -98,6 +98,12 @@ def main():
             o=go([dict(dt=dt)]*2,['vol','stretch']);E.append((ke(o['vol']),pe(o['stretch'],min(300,n*n/6))))
         E=np.array(E);tot=E.sum(1);up=max(0,(tot[1:]/tot[:-1]).max()-1);upk=max(0,(E[1:,0]/np.maximum.accumulate(E[:-1,0])).max()-1)
         check(f'energy 1/{n}',up<.002 and upk<.02,f'largest rise motion+stretch {up*100:.2f}%, motion alone over its past peak {upk*100:.2f}%; left after 0.25/0.5/1.5 s: '+' '.join('%.3f'%(tot[round(x*n/2)]/tot[0]) for x in(.25,.5,1.5))+f'; motion:stretch at start {E[0,0]/E[0,1]:.2f}')
+    # 2b. the same with the marble lying still in a corner, after it slid in and after it was dropped through the glass
+    for n in(120,60,30):
+        dt=1/n;fresh();x,y=W-M-R,H-M-R;go(seq(dt,.3,lambda t:dict(marble=ball(x-300*(.3-t),y,105-800*(.3-t),300,0,800))),['vol']);still=dict(dt=dt,marble=ball(x,y,105));E=[]
+        for i in range(round(1/dt/2)):
+            o=go([still]*2,['vol','stretch']);E.append(ke(o['vol'])+pe(o['stretch'],min(300,n*n/6)))
+        E=np.array(E);up=max(0,(E[1:]/E[:-1]).max()-1);check(f'still marble 1/{n}',up<.002 and E[-1]<.1*E[0],f'largest rise {up*100:.2f}%, left after 1 s {E[-1]/E[0]*100:.1f}%, top {np.abs(o["vol"][...,:3]).max():.1f} pt/s')
     # 3. recoil: push, let go, watch the jelly where it was pushed
     for n in(120,60,30):
         dt=1/n;tr={}
