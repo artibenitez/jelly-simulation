@@ -1,5 +1,5 @@
 // ---------- the hoop: a rigid glass ring on a short arm, on the back wall or one of the four sides. It stands exactly square to its wall. Clean through it, from either side, scores
-const RIM={ring:2.2,flat:3.1,tube:.17,gap:.16,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips
+const RIM={ring:2.1,flat:2.95,tube:.17,gap:.16,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips
 let hoop=null,score=0,wait=.9,lastWall=-1,over=0,rimmed=-9,scoreOn=0,going=0,dim=1;
 const SCORE={age:9,clean:0,broke:true},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
 const HEFT={pull:150,thick:.60,form:.00022}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast

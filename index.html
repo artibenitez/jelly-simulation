@@ -59,13 +59,14 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 
 /* ===== 10-state.js ===== */
 const $=i=>document.getElementById(i),c=$('c'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),M=20,N=64,F=24;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),M=12,N=64,F=24;
 let gl=null,gpu=null; // one of these draws: WebGPU where the phone has it, WebGL otherwise
 const EYE=430; // depth of the viewer, in front of the glass
 // game mode: hoops to score through, and a marble with more weight. Without it, the jelly and the marble alone. The box is the same
 let game=true;try{const g=localStorage.getItem('marble-game');if(g)game=g==='on'}catch(e){}if(window.__game!==undefined)game=window.__game;
-const BACK=640,REST=140; // the back wall, and the depth where the marble lies
-let W=0,H=0,R=50,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:REST,vz:0,lift:0},q=[1,0,0,0],fing=new Map(),last={},flash=0,glitch=0,swap=-9,pal=0,seed=1;
+// the box is a cube, 400 each way, in a square picture of SIDE. The screen only zooms it (45-size.js), so it is the same game on a phone and on a wall
+const SIDE=424,BACK=SIDE-2*M,REST=140; // the back wall, and the depth where the marble lies
+let W=0,H=0,R=27,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:REST,vz:0,lift:0},q=[1,0,0,0],fing=new Map(),last={},flash=0,glitch=0,swap=-9,pal=0,seed=1;
 const wall=[0,1,2,3].map(()=>({d:new Float32Array(N),w:new Float32Array(N)}));
 const PAL=[[[.40,.52,1],[.17,.20,.80]]]; // ultramarine and lavender; one palette, no colour jumps
 let colA=[...PAL[0][0]],colB=[...PAL[0][1]];
@@ -183,7 +184,7 @@ function coast(h,held){if(held)return;
 // 4. The hand. The finger is a magnet on the glass: the marble comes to the inside of the glass right under it. The longer the hold, the stronger the throw
 // 5. A throw flies along your line of sight: to what the finger points at, straight on the screen. A flick turns it that way
 // 6. A tap is a poke: it bounces away from the finger, straight through its middle from the spot that was touched, and off whatever it lies against. Nothing is random
-const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],POKE=680,TIP=3,CHARGE=1.25,THROW={min:260,max:2300,curve:1.5},WALL={back:.94,eats:26};
+const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],POKE=680,TIP=3,CHARGE=1.25,THROW={min:240,max:1800,curve:1.5},WALL={back:.94,eats:26};
 Object.assign(b,{power:0,hold:0,far:0});
 const glass=(a,s)=>s>0?(a<2?M:0):[W-M,H-M,BACK][a],sideNo=(a,s)=>a*2+(s>0?0:1),limit=(a,s)=>glass(a,s)+s*R; // a: axis, s: which way is in; how far the marble's middle may go there
 function push3(u,v){const{right:r,up:p}=view();b.vx+=r[0]*u+p[0]*v;b.vy+=r[1]*u+p[1]*v;b.vz+=r[2]*u+p[2]*v} // a push in the plane that faces you
@@ -237,7 +238,7 @@ function jelly(h){if(!gpu)for(let i=0;i<P.length;i++){const p=P[i],mote=i<NM;if(
 
 /* ===== 42-hoop.js ===== */
 // ---------- the hoop: a rigid glass ring on a short arm, on the back wall or one of the four sides. It stands exactly square to its wall. Clean through it, from either side, scores
-const RIM={ring:2.2,flat:3.1,tube:.17,gap:.16,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips
+const RIM={ring:2.1,flat:2.95,tube:.17,gap:.16,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips
 let hoop=null,score=0,wait=.9,lastWall=-1,over=0,rimmed=-9,scoreOn=0,going=0,dim=1;
 const SCORE={age:9,clean:0,broke:true},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
 const HEFT={pull:150,thick:.60,form:.00022}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
@@ -287,11 +288,14 @@ function hoopFrame(real,dt){if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)re
  dim+=((hoop||!score||!game?1:.30)-dim)*(1-Math.exp(-real*(hoop?9:5)))} // the room holds its breath until the next one is there
 
 /* ===== 45-size.js ===== */
-// ---------- sizes: a fine CRT grid (about one dot per point), a slightly larger grid for lettering, and a scene scale that adapts
+// ---------- sizes: the cube as large as the shorter side of the screen allows, in the middle; a fine CRT grid (about one dot per point), a slightly larger grid for lettering, and a scene scale that adapts
 let lw=1,lh=1,dpr=1,cs=1,cell=1,hs=1.5,hw=1,hh=1,sscale=.84;const hc=document.createElement('canvas'),hx=hc.getContext('2d');
-function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;const ow=W,oh=H;W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,3);
- const z=clamp(Math.sqrt(W*H)/546,1,1.6);cell=Math.max(1,Math.round(z*dpr));cs=cell/dpr;lw=Math.ceil(W/cs);lh=Math.ceil(H/cs);c.width=lw*cell;c.height=lh*cell;hs=Math.max(1,Math.round(1.5*z*dpr))/dpr;hw=Math.ceil(W/hs);hh=Math.ceil(H/hs);hc.width=hw;hc.height=hh;R=clamp(Math.min(W,H)*.098,29,58);
- if(!born){b.x=W*.5;b.y=H-M-R;for(const p of P){p.x=M+p.hx*(W-2*M);p.y=M+p.hy*(H-2*M)}born=true}else{b.x*=W/ow;b.y*=H/oh}}
+let zoom=1,offX=0,offY=0; // screen points per point of the world, and where the square picture starts
+function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;dpr=Math.min(devicePixelRatio||1,3);const room=Math.min(r.width,r.height),z=clamp(room/440,1,1.6);
+ cell=Math.max(1,Math.round(z*dpr));lw=lh=Math.max(64,Math.floor(room*dpr/cell+.01));const side=lw*cell/dpr;W=H=SIDE;zoom=side/SIDE;cs=SIDE/lw;c.width=c.height=lw*cell; // whole dots, so that the grid stays even
+ offX=Math.round((r.width-side)/2*dpr)/dpr;offY=Math.round((r.height-side)/2*dpr)/dpr;c.style.padding=`${offY}px ${r.width-side-offX}px ${r.height-side-offY}px ${offX}px`; // the empty rim still feels fingers, to turn the box
+ hs=Math.max(1,Math.round(1.5*z*dpr))/dpr/zoom;hw=hh=Math.ceil(SIDE/hs);hc.width=hw;hc.height=hh;
+ if(!born){b.x=W*.5;b.y=H-M-R;for(const p of P){p.x=M+p.hx*(W-2*M);p.y=M+p.hy*(H-2*M)}born=true}}
 
 /* ===== 50-overlay.js ===== */
 // ---------- overlay: only the first hint; nothing else is written on the glass
@@ -865,7 +869,7 @@ function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}cons
 /* ===== 90-input.js ===== */
 
 // ---------- fingers, keys. One finger is the hand; two fingers, or one that starts outside the drawn box, turn it
-const at=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},hide=()=>hid=true;
+const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left-offX)/zoom,(e.clientY-r.top-offY)/zoom]},hide=()=>hid=true;
 const GRACE=45,MOVED=12,YOUNG=160; // the hand starts at once, but for GRACE ms a touch that has not moved MOVED points does not bat the marble, and for YOUNG ms a grab can still become a turn
 const turning=new Map();let sweep=[],solo=false; // sweep: how the box was dragged lately, for the coast
 const onMarble=(x,y)=>{const m=seen();return Math.hypot(m.x-x,m.y-y)<Math.max(22,m.r+5)};

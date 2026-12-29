@@ -1,11 +1,12 @@
 const $=i=>document.getElementById(i),c=$('c'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),M=20,N=64,F=24;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),M=12,N=64,F=24;
 let gl=null,gpu=null; // one of these draws: WebGPU where the phone has it, WebGL otherwise
 const EYE=430; // depth of the viewer, in front of the glass
 // game mode: hoops to score through, and a marble with more weight. Without it, the jelly and the marble alone. The box is the same
 let game=true;try{const g=localStorage.getItem('marble-game');if(g)game=g==='on'}catch(e){}if(window.__game!==undefined)game=window.__game;
-const BACK=640,REST=140; // the back wall, and the depth where the marble lies
-let W=0,H=0,R=50,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:REST,vz:0,lift:0},q=[1,0,0,0],fing=new Map(),last={},flash=0,glitch=0,swap=-9,pal=0,seed=1;
+// the box is a cube, 400 each way, in a square picture of SIDE. The screen only zooms it (45-size.js), so it is the same game on a phone and on a wall
+const SIDE=424,BACK=SIDE-2*M,REST=140; // the back wall, and the depth where the marble lies
+let W=0,H=0,R=27,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:REST,vz:0,lift:0},q=[1,0,0,0],fing=new Map(),last={},flash=0,glitch=0,swap=-9,pal=0,seed=1;
 const wall=[0,1,2,3].map(()=>({d:new Float32Array(N),w:new Float32Array(N)}));
 const PAL=[[[.40,.52,1],[.17,.20,.80]]]; // ultramarine and lavender; one palette, no colour jumps
 let colA=[...PAL[0][0]],colB=[...PAL[0][1]];

@@ -1,6 +1,6 @@
 
 // ---------- fingers, keys. One finger is the hand; two fingers, or one that starts outside the drawn box, turn it
-const at=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},hide=()=>hid=true;
+const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left-offX)/zoom,(e.clientY-r.top-offY)/zoom]},hide=()=>hid=true;
 const GRACE=45,MOVED=12,YOUNG=160; // the hand starts at once, but for GRACE ms a touch that has not moved MOVED points does not bat the marble, and for YOUNG ms a grab can still become a turn
 const turning=new Map();let sweep=[],solo=false; // sweep: how the box was dragged lately, for the coast
 const onMarble=(x,y)=>{const m=seen();return Math.hypot(m.x-x,m.y-y)<Math.max(22,m.r+5)};

@@ -1,6 +1,6 @@
 // Plays the toy without a picture: real source, fake page, exact clock. Used by camera.mjs and feel.mjs
 import fs from 'fs';import vm from 'vm';
-export function load(root,{w=393,h=760,seed=7,calm=false,game=false}={}){
+export function load(root,{w=424,h=424,seed=7,calm=false,game=false}={}){
  let now=1000,raf=[],s=seed;const on={},doc={},win={},hits=[];
  const el=()=>({style:{},append(){},setAttribute(){},addEventListener(){},getContext:()=>ctx,setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:w,height:h})}),ctx=new Proxy({},{get:()=>()=>{},set:()=>true});
  const canvas={...el(),addEventListener:(k,f)=>(on[k]??=[]).push(f)},made=[];
