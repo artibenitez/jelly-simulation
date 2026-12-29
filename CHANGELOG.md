@@ -1,5 +1,11 @@
 # Changelog
 
+## Studio, not released: the window (2026-12-29)
+- Turning the box is gone: the view is a window. While the marble is held, no other finger or palm counts.
+- The clock of the whole world runs 1.3 times as fast. Weight, thickness and paths are the same, only sooner. The score clears as the next hoop comes.
+- A finer tube: dots a third smaller on sharp screens, a new mask to fit them, about a quarter more bloom.
+- A cleaner picture: no small grid, no contour lines, one rim line, hardly any dust. The hoop that faces you is brighter.
+
 ## 1.3.0, hold, aim, throw (2026-12-29)
 - The motion is rebuilt from six plain rules; they are written at the top of `src/40-physics.js` and tested by `tools/hands.mjs`.
 - Hold: the finger is a magnet on the glass, and a ring of light round the marble fills with power. Let go: it flies along your line of sight to what you point at, straight on the screen. A flick turns the throw. Tap: a poke, it bounces away from the spot you touched.

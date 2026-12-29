@@ -94,7 +94,7 @@ fn tank(o:vec3f,d:vec3f,w:f32)->vec2f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-
  let L=u.wb.xyz-h;let dl=length(L);let lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
  // whole squares of about 50 that meet in every corner; the first ones behind the glass stay dark, or they would frame the window over and over
  let rm=vec3f(u.S-2.*M,u.ZD.x);let gp=vec3f(h.xy-M,h.z)*50.*round(rm/50.)/rm;var gg=gp.xy;if(!back){gg=select(gp.xz,gp.zy,abs(n.x)>abs(n.y));}let gr=max(ln(gg.x,50.,w),ln(gg.y,50.,w));
- var I=gr*(.085+lit*.82)*exp(-h.z*.0022*(380./max(u.ZD.x,380.)))*smoothstep(20.,135.,h.z)+lit*.072;
+ var I=gr*(.115+lit*.82)*exp(-h.z*.0022*(380./max(u.ZD.x,380.)))*smoothstep(20.,135.,h.z)+lit*.072;
  // the far square, where the four sides meet the back: it says how deep the room is
  let sm=max(select(u.ZD.x-h.z,-sdb(h.xy),back),0.);I+=exp(-sm*.45)*(.18+lit*.5)+exp(-sm*.07)*(.04+lit*.12);
  // on the floor: a thin ring where the marble would land (not while it is at the glass, where it says nothing), and one under the hoop. The eye needs both to judge depth
@@ -221,7 +221,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   ua.set([b.x,b.y,b.z,R],392);ua.set([...marA,0,...marB,0],428);
   ua[476]=game?Math.min(1,.35+(holder!==null?.65:0)+Math.hypot(b.vx,b.vy,b.vz)/900):0;ua[477]=hoop&&!hoop.won?Math.min(1,hoop.grow):0;ua[478]=holder!==null&&b.power>0?b.power:0;ua[479]=ringAt();ua[460]=BACK;ua[461]=hw;ua[462]=hh;{const o=hologram();if(o){ua.set([...o.at,o.open,...o.right,o.cell/HOLO.z,...o.up,o.a],464)}ua[463]=scoreOn>.02?1:0}
   // the hoop. 436: centre, ring; 440: axis, tube; 444: arm from, shown; 448: arm to, light. The wave of a pop. 452: centre, age; 456: axis, strength; 431: its ring; 435: bits of glass to throw now
-  if(hoop){const g=clamp(hoop.grow,0,1.15),sh=hoop.won&&!calm?Math.max(0,1-SCORE.age/.14)*3.2:0,j=[0,1,2].map(()=>(Math.random()-.5)*2*sh);ua.set([...hoop.c.map((x,i)=>x+j[i]),hoop.Q*(.25+.75*g),...hoop.axis,hoop.T*Math.min(1,g*1.4),...hoop.from,g,...hoop.to.map((x,i)=>x+j[i]),hoop.hit*.7+(hoop.lit||0)*.34+(hoop.won?.5+SCORE.age*5:Math.max(0,1-WAVE.age*2.4)*.6)],436)}
+  if(hoop){const g=clamp(hoop.grow,0,1.15),sh=hoop.won&&!calm?Math.max(0,1-SCORE.age/.14)*3.2:0,j=[0,1,2].map(()=>(Math.random()-.5)*2*sh);ua.set([...hoop.c.map((x,i)=>x+j[i]),hoop.Q*(.25+.75*g),...hoop.axis,hoop.T*Math.min(1,g*1.4),...hoop.from,g,...hoop.to.map((x,i)=>x+j[i]),hoop.hit*.7+(hoop.lit||0)*.34+(hoop.axis[1]?0:.22)+(hoop.won?.5+SCORE.age*5:Math.max(0,1-WAVE.age*2.4)*.6)],436)}
   if(WAVE.age<1.8){ua.set([...WAVE.at,Math.max(WAVE.age,.0001),...WAVE.axis,WAVE.amp],452);ua[431]=WAVE.Q;ua[435]=WAVE.shards;WAVE.shards=0}
   const go=Math.hypot(b.vx,b.vy,b.vz);inkDue=go>140?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
   dev.queue.writeBuffer(ub,0,ua);if(hintOn>.02||scoreOn>.02||inked){dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);inked=hintOn>.02||scoreOn>.02} // copying is slow on phones: only while there is lettering, and once more to clear it

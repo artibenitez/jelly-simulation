@@ -52,4 +52,4 @@ function hoopFrame(real,dt){if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)re
  if(hoop){hoop.hit*=Math.exp(-real*7);{const d=[b.x-hoop.c[0],b.y-hoop.c[1],b.z-hoop.c[2]],on=holder!==null&&!hoop.won&&hoop.axis[1]===1&&d[1]<0&&Math.hypot(d[0],d[2])<hoop.Q-hoop.T-R*.3;hoop.lit=(hoop.lit||0)+((on?1:0)-(hoop.lit||0))*(1-Math.exp(-real*12))} // it glows a little when a drop would go through
   if(!hoop.won){hoop.v+=((1-hoop.grow)*260-hoop.v*15)*dt;hoop.grow=clamp(hoop.grow+hoop.v*dt,0,1.2)}}
  else if(game&&hid&&W&&(wait-=dt)<=0){spawn();appear()}
- dim+=((hoop||!score||!game?1:.30)-dim)*(1-Math.exp(-real*(hoop?9:5)))} // the room holds its breath until the next one is there
+ dim+=((hoop||!score||!game?1:.45)-dim)*(1-Math.exp(-real*(hoop?9:5)))} // the room holds its breath until the next one is there
