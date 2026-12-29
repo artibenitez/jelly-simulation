@@ -118,10 +118,10 @@ fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec3f{let gz=vec2f(8.4,6.);let gg=g+vec2f
   let qb=q0-B.xy;w-=u.V*min(1.,1900./max(length(u.V),1.))*.030*exp(-dot(qb,qb)/(B.z*B.z*4.5))*calmly;
   var nn=vec2f(0.);if(face&&e<60.){nn=nrm(en.xy);}let p1=p+scr(w)*mix(1.,.45,tu);
   let z=tank(u.eye,normalize(dir(p1-scr(nn)*exp(-e*.075)*9.)),1.25,tu);I=z.x;C=z.y; // the thick rim bends the room behind, gently; the gel itself is not bent
-  // the jelly: four planes facing the viewer, evenly spread through the box. One rides at the marble's depth and takes the others with it; a plane that leaves at the back comes in again at the front, faded out at both ends
-  if(VOL){let r1=dir(p1);let ext=ZB*.5*u.fwd.z+(S.x*.5-M)*abs(u.fwd.x)+(S.y*.5-M)*abs(u.fwd.y);let lo=ZB*.5-ext;let gp=ext*.5;let sm=clamp(vz(u.wb.xyz),lo+ext*.16,lo+ext*1.76);let jm=floor((sm-lo)/gp);let d0=dot(vec3f(S*.5,ZB*.5)-u.eye,u.fwd)-ZB*.5;let km=(d0+sm)/u.focal;
-   for(var j=3;j>=0;j--){let s=sm+(f32(j)-jm)*gp;let k=(d0+s)/u.focal;let X=u.eye+r1*k;if(X.z<0.||X.z>ZB||(k>tm&&r2<.85)||sdw(X.xy,rest())>18.){continue;}
-    let kn=(f32(j)-jm+4.)%4.;let z=jel3((p1-S*.5)*k/km,X,km,kn);let q=smoothstep(0.,.16,(s-lo)/(2.*ext))*smoothstep(1.,.88,(s-lo)/(2.*ext))*min(exp(-max(s,-60.)*.0026)*1.3,1.1)*smoothstep(1.,14.,e+20.*tu);
+  // the jelly: planes facing the viewer, a quarter of the box apart. One rides at the marble's depth and takes the others with it; they fade in and out at both ends. More planes when turned, but a line meets about four at most
+  if(VOL){let r1=dir(p1);let ext=ZB*.5*u.fwd.z+(S.x*.5-M)*abs(u.fwd.x)+(S.y*.5-M)*abs(u.fwd.y);let lo=ZB*.5-ext;let gp=ZB*.25;let sm=clamp(vz(u.wb.xyz),lo+ext*.16,lo+ext*1.76);let j0=i32(ceil((lo-sm)/gp));let d0=dot(vec3f(S*.5,ZB*.5)-u.eye,u.fwd)-ZB*.5;let km=(d0+sm)/u.focal;
+   for(var j=i32(floor((lo+2.*ext-sm)/gp));j>=j0;j--){let s=sm+f32(j)*gp;let k=(d0+s)/u.focal;let X=u.eye+r1*k;if(X.z<0.||X.z>ZB||(k>tm&&r2<.85)||sdw(X.xy,rest())>18.){continue;}
+    let z=jel3((p1-S*.5)*k/km,X,km,f32(j));let q=smoothstep(0.,40.,s-lo)*smoothstep(0.,30.,lo+2.*ext-s)*min(exp(-max(s,-60.)*.0026)*1.3,1.1)*smoothstep(1.,14.,e+20.*tu);
     let c=z.y*min(q,1.);let v=z.x*q;I=max(I*(1.-c*.8),v);C=mix(C,z.z,c);if(k<tm){veil=max(veil,v);}}
   }else{
   // flat: strokes at three depths, the bright one at the marble's own. Unturned all three fall on each other, so one is enough
