@@ -1,16 +1,16 @@
-"""usage: scorecam.py OUTDIR [wall 0-4] [yaw,pitch]  Drops the marble through a hoop and photographs the score by an exact clock: before, the stop, the break, the dark, the new hoop. Saves all.png"""
+"""usage: scorecam.py OUTDIR [wall 0-4]  Drops the marble through a hoop and photographs the score by an exact clock: before, the stop, the break, the dark, the new hoop. Saves all.png"""
 import sys,pathlib,tempfile
 here=pathlib.Path(__file__).resolve().parent;src=(here/'capture.py').read_text();head=src[:src.index("    g.wait_for_timeout(15000)")]
-out=sys.argv[1];wall=sys.argv[2] if len(sys.argv)>2 else '4';ang=(sys.argv[3] if len(sys.argv)>3 else '0,0').split(',')
+out=sys.argv[1];wall=sys.argv[2] if len(sys.argv)>2 else '4'
 t=tempfile.mkdtemp();h=(here.parent/'index.html').read_text();i=h.rindex('window.__jelly=');(pathlib.Path(t)/'index.html').write_text(h[:i]+'window.__ev=s=>eval(s);'+h[i:])
 sys.argv=['x','gpu',out,t]
 exec(compile(head+f'''
-    WALL={wall};ANG=[{ang[0]},{ang[1]}]
+    WALL={wall}
 '''+'''
     ev=lambda s:g.evaluate('s=>__ev(s)',s)
     g.wait_for_timeout(3000);g.evaluate("window.requestAnimationFrame=()=>0");g.wait_for_timeout(1500)
     ev("window.NOW=performance.now()+1000;window.go=async n=>{for(let i=0;i<n;i++){NOW+=1000/60;await gpu.dev.queue.onSubmittedWorkDone();await new Promise(r=>setTimeout(r,1));frame(NOW)}await gpu.dev.queue.onSubmittedWorkDone()};prev=NOW;0")
-    ev(f"hid=true;Object.assign(cam,{{yaw:{ANG[0]},pitch:{ANG[1]}}});hoop=null;spawn({WALL});appear();0");ims=[]
+    ev(f"hid=true;hoop=null;spawn({WALL});appear();0");ims=[]
     def shot(n,frames):
         ev(f"go({frames})");ev("window.__cap=null;0")
         d=g.evaluate("""()=>new Promise(r=>{window.__cap=o=>{let s='';for(let i=0;i<o.d.length;i+=32768)s+=String.fromCharCode(...o.d.subarray(i,i+32768));r({w:o.w,h:o.h,row:o.row,bgra:o.bgra,d:btoa(s)})};__ev('go(1)')})""")
