@@ -4,8 +4,8 @@
 // 3. Walls are flat (only their look is curved) and give back a little less than they get, less still when it comes slowly: the jelly squeezed out between them eats a slow hit whole (Joseph et al. 2001, restitution against Stokes number)
 // 4. The hand. The finger is a magnet on the glass: the marble comes to the inside of the glass right under it. The longer the hold, the stronger the throw
 // 5. A throw flies along your line of sight: to what the finger points at, straight on the screen. A flick turns it that way
-// 6. A tap presses it down, so it bounces. Nothing is random
-const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],HOP=440,TIP=3,CHARGE=1.25,THROW={min:260,max:2300,curve:1.5},WALL={back:.94,eats:26};
+// 6. A tap is a poke: it bounces away from the finger, straight through its middle from the spot that was touched, and off whatever it lies against. Nothing is random
+const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],POKE=680,TIP=3,CHARGE=1.25,THROW={min:260,max:2300,curve:1.5},WALL={back:.94,eats:26};
 Object.assign(b,{power:0,hold:0,far:0});
 const glass=(a,s)=>s>0?(a<2?M:0):[W-M,H-M,BACK][a],sideNo=(a,s)=>a*2+(s>0?0:1),limit=(a,s)=>glass(a,s)+s*R; // a: axis, s: which way is in; how far the marble's middle may go there
 function push3(u,v){const{right:r,up:p}=view();b.vx+=r[0]*u+p[0]*v;b.vy+=r[1]*u+p[1]*v;b.vz+=r[2]*u+p[2]*v} // a push in the plane that faces you
@@ -18,8 +18,9 @@ function under(tx,ty){const{o,d}=rayAt(tx,ty),w=view().fwd;let best=null,err=1e9
  const l=Math.hypot(...d);return{at:best||[b.x,b.y,b.z],ray:d.map(x=>x/l),side}}
 // letting go of the marble: v is the finger's speed
 function letGo([x,y],f){const s=Math.hypot(x,y),V=view();
- if(f.tap){const d=down(V.up),at=[b.x,b.y,b.z],k=[0,1,2].reduce((m,j)=>Math.abs(d[j])>Math.abs(d[m])?j:m,1),n=d[k]>0?-1:1,L=limit(k,n),low=(at[k]-L)*n<R*.35; // on the floor it hops; in the air it is struck down, and the floor sends it back
-  [b.vx,b.vy,b.vz]=f.was;b[VX[k]]=low?n*HOP:-n*HOP*1.25;b.sv-=low?5:3;if(low){b[AX[k]]=L;hit(KIND[sideNo(k,n)],HOP*.55,k===0?-n:0,k===1?-n:0)}return}
+ if(f.tap){const[ox,oy]=f.spot,{ray}=under(f.log[0][1],f.log[0][2]),c=Math.sqrt(Math.max(0,1-ox*ox-oy*oy)),n=[0,1,2].map(i=>ray[i]*c-V.right[i]*ox-V.up[i]*oy),l=Math.hypot(...n)||1; // the marble is a ball: the spot tells which way its surface faces
+  [b.vx,b.vy,b.vz]=n.map((x,i)=>x/l*POKE+f.was[i]*.25);for(let a=0;a<3;a++)for(const s of[1,-1])if((b[AX[a]]-limit(a,s))*s<2&&b[VX[a]]*s<0)b[VX[a]]*=-WALL.back;
+  hit('stick',POKE*.7,n[0]/l,n[1]/l);b.sv-=3;return}
  // the strength is the meter's, or a fast flick's own; the way is the line of sight, turned by the flick, up to 50 degrees
  const q=Math.max(b.shot,Math.min(1,s/2600)*.8),v=THROW.min+q**THROW.curve*(THROW.max-THROW.min),t=Math.min(1.1,s/900)*.8,{ray}=under(f.tx,f.ty),n=s>1?Math.sin(t)*v/s:0,c=Math.cos(t)*v;
  b.vx=ray[0]*c;b.vy=ray[1]*c;b.vz=ray[2]*c;push3(x*n,y*n);whoosh(q)}

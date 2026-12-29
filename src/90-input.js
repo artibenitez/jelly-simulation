@@ -6,6 +6,7 @@ const turning=new Map();let sweep=[],solo=false; // sweep: how the box was dragg
 const onMarble=(x,y)=>{const m=seen();return Math.hypot(m.x-x,m.y-y)<Math.max(22,m.r+5)};
 function hand(id,o){const L=o.log,z=L[L.length-1],a=[...L].reverse().find(p=>z[0]-p[0]>=16)||z,V=view(),d=[b.x-V.eye[0],b.y-V.eye[1],b.z-V.eye[2]],un=dot3(d,V.fwd)/V.focal;
  const f={x:0,y:0,z:0,u:0,v:0,px:a[1],py:a[2],tx:z[1],ty:z[2],vx:0,vy:0,ou:dot3(d,V.right)-(L[0][1]-W/2)*un,ov:dot3(d,V.up)-(L[0][2]-H/2)*un,up:false,born:o.born,near:o.near,far:false,fresh:o.touch,was:[b.vx,b.vy,b.vz],log:L};
+ {const m=seen(),x=(L[0][1]-m.x)/m.r,y=(L[0][2]-m.y)/m.r,k=Math.min(1,.92/(Math.hypot(x,y)||1));f.spot=[x*k,y*k]} // where on its surface it was touched, -1 to 1
  const l=Math.hypot(f.ou,f.ov),m=Math.max(22/seen().r,1+5/seen().r)*R;if(l>m){f.ou*=m/l;f.ov*=m/l}fing.set(id,f);if(holder===null&&(o.near||onMarble(z[1],z[2])))holder=id;return f}
 function turner(id,p){fing.delete(id);if(holder===id)holder=null;if(!turning.size){upright();sweep=[];cam.vy=cam.vp=0;cam.to=null}turning.set(id,p)}
 function settle(){const n=performance.now();for(const f of fing.values())if(f.fresh&&n-f.born>=GRACE)f.fresh=false}
