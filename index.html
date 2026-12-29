@@ -257,6 +257,8 @@ function spawn(w,tries=0){if(w===undefined)do{w=Math.floor(Math.random()*(lastWa
  if(Math.hypot(b.x-c[0],b.y-c[1],b.z-c[2])<Q+2.2*R&&tries<20)return spawn(tries<12?w:undefined,tries+1);lastWall=w;
  const from=[...c],to=[...c];from[a]=glass(a,s);to[a]-=s*Q; // the arm: straight out of the wall to the nearest point of the ring
  hoop={c,axis,Q,T,a,s,w,from,to,grow:0,v:0,glow:0,hit:0};over=side();going=0;rimmed=-9;pop(.62,260,.75)}
+// the room changes shape: the hoop goes with its wall and keeps its place along it, as far as it fits
+function carry(ow,oh){if(!hoop)return;const{c,from,to,a,s,Q,T}=hoop;[[ow,W,Q+T+2.15*R],[oh,H,Q+T+R*.5]].forEach(([o,n,m],i)=>{const lo=M+m,hi=n-M-m,x=i===a?(s>0?c[i]:n-o+c[i]):lo>hi?(c[i]<o/2?M+Q+T+RIM.gap*R:n-M-Q-T-RIM.gap*R):clamp(n/2+(c[i]-o/2)*(n-2*M)/(o-2*M),lo,hi),d=x-c[i];c[i]+=d;from[i]+=d;to[i]+=d});over=side();going=0}
 // a pop in the jelly where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
 // the score as a hologram: where the glass broke, moved in just far enough to be read whole, facing you and swinging a little. Gives its middle, its right and up, and how far it is unfolded
 const HOLO={at:[0,0,0],from:.16,len:1.6,flip:.55,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+2':String(score); // first what it was worth, then what you have
@@ -298,10 +300,10 @@ let lw=1,lh=1,dpr=1,cs=1,cell=1,hs=1.5,hw=1,hh=1,sscale=.84;const hc=document.cr
 let zoom=1,offX=0,offY=0; // screen points per point of the world, and where the picture starts
 function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;dpr=Math.min(devicePixelRatio||1,3);const was=[zoom,offX,offY],ow=W,oh=H,z=clamp(Math.sqrt(r.width*r.height)/546,1,1.6);
  cell=Math.max(1,Math.round(z*dpr));lw=Math.max(64,Math.floor(r.width*dpr/cell+.01));lh=Math.max(64,Math.floor(r.height*dpr/cell+.01));const sw=lw*cell/dpr,sh=lh*cell/dpr;zoom=Math.min(sw,sh)/SIDE;W=sw/zoom;H=sh/zoom;cs=cell/dpr/zoom;c.width=lw*cell;c.height=lh*cell; // whole dots, so that the grid stays even
- offX=Math.round((r.width-sw)/2*dpr)/dpr;offY=Math.round((r.height-sh)/2*dpr)/dpr;c.style.padding=`${offY}px ${r.width-sw-offX}px ${r.height-sh-offY}px ${offX}px`; // at most a few points
+ offX=Math.round((r.width-sw)/2*dpr)/dpr;offY=Math.round((r.height-sh)/2*dpr)/dpr;const strip=Math.max(0,(window.innerHeight||0)-r.bottom);c.style.height=r.height+strip+'px';c.style.padding=`${offY}px ${r.width-sw-offX}px ${r.height-sh-offY+strip}px ${offX}px`; // a few points at most, and below them the strip of the controls: it draws nothing, but between the buttons a finger can turn the box from there
  refit(...was);hs=Math.max(1,Math.round(1.5*z*dpr))/dpr/zoom;hw=Math.ceil(W/hs);hh=Math.ceil(H/hs);hc.width=hw;hc.height=hh;
  if(!born){b.x=W*.5;b.y=H-M-R;for(const p of P){p.x=M+p.hx*(W-2*M);p.y=M+p.hy*(H-2*M)}born=true}
- else if(Math.abs(W-ow)+Math.abs(H-oh)>.5){b.x=clamp(M+(b.x-M)*(W-2*M)/(ow-2*M),M+R,W-M-R);b.y=clamp(M+(b.y-M)*(H-2*M)/(oh-2*M),M+R,H-M-R);if(hoop&&!hoop.won){hoop=null;wait=.5}}} // another shape of screen: the room changes shape, and a hoop finds itself a new place
+ else if(Math.abs(W-ow)+Math.abs(H-oh)>.5){const L=M+R;b.x=clamp(L+(b.x-L)*(W-2*L)/(ow-2*L),L,W-L);b.y=clamp(L+(b.y-L)*(H-2*L)/(oh-2*L),L,H-L);carry(ow,oh)}} // another shape of screen: the room changes shape, and what is in it keeps its place in it
 
 /* ===== 50-overlay.js ===== */
 // ---------- overlay: only the first hint; nothing else is written on the glass
