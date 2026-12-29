@@ -127,15 +127,21 @@ function sound(kind,f,pan,deep=0){if(!on||!ac)return;if(ac.state!=='running'){mi
  [[1,1,.22],[2.32,.6,.13],[4.25,.35,.07],[6.6,.2,.04]].forEach(([r,k,l],i)=>tone(g*r,g*r*.995,l*(.5+f*.8),v*k*(w?.2:.34)*Math.pow(f+.08,i*.55),to));
  const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noise;z.type='bandpass';z.frequency.value=700+f*5200;z.Q.value=.8;a.gain.setValueAtTime(f*f*.6+.008,T);a.gain.exponentialRampToValueAtTime(.0001,T+.014+f*.03);s.connect(z).connect(a).connect(to);s.start(T);s.stop(T+.06)}
 // the hoop. cheer: the moment of the score, a held breath and a knock from below; crack: the glass goes, with a chord that climbs as you score; appear: a bubble pops into the jelly
-function voice(){if(!on||!ac||ac.state!=='running')return null;const T=ac.currentTime,o=ac.createGain();o.gain.value=1;o.connect(out);return{T,tone(f0,f1,len,vol,at=0,up=.002){const a=T+at,w=ac.createOscillator(),g=ac.createGain();w.frequency.setValueAtTime(f0,a);w.frequency.exponentialRampToValueAtTime(f1,a+len*.6);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(vol,a+up);g.gain.exponentialRampToValueAtTime(.0001,a+len);w.connect(g).connect(o);w.start(a);w.stop(a+len+.02)},
+function voice(pan=0){if(!on||!ac||ac.state!=='running')return null;const T=ac.currentTime,o=ac.createGain();o.gain.value=1;if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);o.connect(p).connect(out)}else o.connect(out);return{T,tone(f0,f1,len,vol,at=0,up=.002){const a=T+at,w=ac.createOscillator(),g=ac.createGain();w.frequency.setValueAtTime(f0,a);w.frequency.exponentialRampToValueAtTime(f1,a+len*.6);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(vol,a+up);g.gain.exponentialRampToValueAtTime(.0001,a+len);w.connect(g).connect(o);w.start(a);w.stop(a+len+.02)},
  air(h0,h1,len,vol,at=0,up=.004){const a=T+at,s=ac.createBufferSource(),z=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.loop=true;z.type='bandpass';z.Q.value=1;z.frequency.setValueAtTime(h0,a);z.frequency.exponentialRampToValueAtTime(h1,a+len);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(vol,a+up);g.gain.exponentialRampToValueAtTime(.0001,a+len);s.connect(z).connect(g).connect(o);s.start(a);s.stop(a+len+.02)}}}
 const SCALE=[0,2,4,7,9],root=n=>520*2**(SCALE[n%5]/12); // the note the nth score is built on
 function cheer(){const v=voice();if(!v)return;v.tone(170,62,.20,.5);v.tone(1400,1390,.10,.10)}
-function crack(){const v=voice();if(!v)return;const g=root(score/2-1);v.tone(88,40,.42,.55);v.air(5200,900,.26,.22);
- [[1,.20,0],[1.5,.13,.045],[2,.11,.09],[3,.05,.12]].slice(0,SCORE.clean?4:2).forEach(([k,l,at])=>{v.tone(g*k,g*k*.998,.75,l,at,.004);v.tone(g*k*1.004,g*k,.6,l*.5,at,.004)});
+// far: 0 a hoop right here, 1 one at the very back. A far one rings longer, over a low octave, and its top note comes back twice out of the deep
+function crack(far=0){const v=voice();if(!v)return;const g=root(score/2-1);v.tone(88,40,.42,.55);if(far>.15){v.tone(g/2,g/2*.998,.9+far*.5,.10*far,.02,.02);for(const[at,l]of[[.24,.055],[.48,.026]])v.tone(g*2,g*1.996,.5,l*far,at,.012)}v.air(5200,900,.26,.22);
+ [[1,.20,0],[1.5,.13,.045],[2,.11,.09],[3,.05,.12]].slice(0,SCORE.clean?4:2).forEach(([k,l,at])=>{v.tone(g*k,g*k*.998,.75+far*.3,l,at,.004);v.tone(g*k*1.004,g*k,.6+far*.3,l*.5,at,.004)});
  for(let i=0;i<9;i++){const f=2300+Math.random()*4200;v.tone(f,f*.99,.05+Math.random()*.12,.018+Math.random()*.03,.01+Math.random()*.32,.001)}}
 function appear(){const v=voice();if(!v)return;v.tone(130,420,.13,.20,0,.05);v.tone(840,830,.32,.06,.07,.004);v.tone(1950,1940,.2,.03,.075,.003);v.air(300,1500,.12,.05,0,.05)}
 function crackle(){const v=voice();if(!v)return;v.air(4200,900,.16,.09);for(let i=0;i<6;i++){const f=2400+Math.random()*3800;v.tone(f,f*.99,.05+Math.random()*.1,.012+Math.random()*.02,Math.random()*.16,.001)}}
+// the koi are light, so nothing knocks. koi: one is torn, f 0..1 how hard: its two voices slip apart, a few grains scatter, and they slide home as it knits together. slip: a new one glides past your ear, hardly there. pan -1..1
+let koiAt=-9;
+function koi(f=1,pan=0){const v=voice(pan);if(!v||v.T-koiAt<.14)return;koiAt=v.T;const g=root(score/2)*2,l=.018+.030*clamp(f,0,1);v.tone(g,g*.90,.30,l,0,.012);v.tone(g*1.006,g*1.09,.30,l*.7,0,.012);v.air(3600,1100,.24,l*.8,0,.03);
+ for(let i=0;i<5;i++)v.tone(g*(1.5+Math.random()*1.6),g*1.4,.05+Math.random()*.05,l*.35,.03+Math.random()*.24,.004);v.tone(g*.91,g,.62,l*.75,.30,.16);v.tone(g*1.08,g*1.003,.62,l*.5,.30,.16)}
+function slip(pan=0){const v=voice(pan);if(!v)return;v.air(260,620,.85,.020,0,.38);v.air(700,240,.9,.012,.4,.2);v.tone(196,165,1.0,.012,.05,.4)}
 // the switch and the dial are things: a click, and the small tick of a detent
 function click(on){const v=voice();if(!v)return;v.tone(on?310:240,on?210:150,.035,.16);v.air(2600,1800,.02,.12);v.tone(on?2900:2300,on?2850:2250,.018,.05,.012)}
 function detent(){const v=voice();if(!v)return;v.air(3400,2600,.010,.05);v.tone(1700,1500,.012,.018)}
@@ -221,9 +227,11 @@ let hoop=null,score=0,wait=.9,lastZ=-9999,over=0,rimmed=-9,scoreOn=0,going=0,dim
 const SCORE={age:9,clean:0,broke:true},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
 const HEFT={pull:150,thick:.60,form:.00055}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
 // anywhere in the box: k is how deep, 0 near to 1 far; the farther, the harder. Never at the depth of the last one, never on top of the marble
-const SPOT={near:260,far:BACK-150};
-function spawn(k,tries=0){const Q=RIM.ring*R,T=RIM.tube*R,m=M+Q+T+R*.6,rnd=(a,b)=>a+Math.random()*(b-a),z=k===undefined?rnd(SPOT.near,SPOT.far):SPOT.near+(SPOT.far-SPOT.near)*k,c=[rnd(m,W-m),rnd(m,H-m),z];
- if(tries<20&&(k===undefined&&Math.abs(z-lastZ)<220||Math.hypot(b.x-c[0],b.y-c[1],b.z-z)<Q+2.2*R))return spawn(k,tries+1);lastZ=z;
+const SPOT={near:260,far:BACK-150},deepOf=z=>clamp((z-SPOT.near)/(SPOT.far-SPOT.near),0,1);
+// the depths come in phrases of four: one close, one farther, one far, one farther still, and home again. Each step is a stretch, not a point
+const PHRASE=[[0,.28],[.18,.52],[.42,.76],[.66,1]];let verse=0;
+function spawn(k,tries=0){const Q=RIM.ring*R,T=RIM.tube*R,m=M+Q+T+R*.6,rnd=(a,b)=>a+Math.random()*(b-a),z=SPOT.near+(SPOT.far-SPOT.near)*(k===undefined?rnd(...PHRASE[verse%4]):k),c=[rnd(m,W-m),rnd(m,H-m),z];
+ if(tries<60&&(k===undefined&&Math.abs(z-lastZ)<220||Math.hypot(b.x-c[0],b.y-c[1],b.z-z)<Q+2.2*R))return spawn(k,tries+1);lastZ=z;if(k===undefined)verse++;
  hoop={c,axis:[0,0,1],Q,T,grow:0,v:0,glow:0,hit:0};over=side();going=0;rimmed=-9;pop(.62,260,.75)}
 // the room changes shape: the hoop keeps its place in it
 function carry(ow,oh){if(!hoop)return;const{c,Q,T}=hoop,m=M+Q+T+R*.6;[[ow,W],[oh,H]].forEach(([o,n],i)=>c[i]=m+(c[i]-m)*(n-2*m)/(o-2*m));over=side();going=0}
@@ -249,9 +257,9 @@ function win(){score+=2;tally();going=0;scoreOn=1;hoop.won=true;Object.assign(SC
 // time itself, after Masahiro Sakurai's hit stop: a score all but stops the world, then the glass breaks and time runs again, slowly at first. A dead still picture looks like a fault, so the ring shivers and the light swells
 const STOP={hold:[.09,.13],ease:.40,slow:.15,creep:.02};
 function tempo(real){SCORE.age+=real;WAVE.age+=real;if(SCORE.broke&&SCORE.age>1)return 1;const hold=calm?.03:STOP.hold[SCORE.clean],a=SCORE.age;if(a<hold)return calm?1:STOP.creep;
- if(!SCORE.broke){SCORE.broke=true;if(!hoop)return 1;pop(1,calm?0:SCORE.clean?1500:950,SCORE.clean?1.25:.9);crack();HOLO.at=[...hoop.c];hoop=null;wait=1.15}
+ if(!SCORE.broke){SCORE.broke=true;if(!hoop)return 1;pop(1,calm?0:SCORE.clean?1500:950,SCORE.clean?1.25:.9);const far=deepOf(hoop.c[2]);crack(far);HOLO.at=[...hoop.c];hoop=null;wait=1.05+far*.45}
  if(calm)return 1;const k=(a-hold)/STOP.ease;return k<1?STOP.slow+(1-STOP.slow)*k*k*(3-2*k):1}
-function setGame(on){game=on;try{localStorage.setItem('marble-game',on?'on':'off')}catch(e){}hide();if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}else wait=.55;tally()}
+function setGame(on){game=on;try{localStorage.setItem('marble-game',on?'on':'off')}catch(e){}hide();verse=0;if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}else wait=.55;tally()}
 let tally=()=>{}; // tells the switch and VoiceOver; see 86-mode.js
 function hoopFrame(real,dt){if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)return;
  if(hoop){hoop.hit*=Math.exp(-real*7);

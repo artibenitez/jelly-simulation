@@ -4,9 +4,11 @@ let hoop=null,score=0,wait=.9,lastZ=-9999,over=0,rimmed=-9,scoreOn=0,going=0,dim
 const SCORE={age:9,clean:0,broke:true},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
 const HEFT={pull:150,thick:.60,form:.00055}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
 // anywhere in the box: k is how deep, 0 near to 1 far; the farther, the harder. Never at the depth of the last one, never on top of the marble
-const SPOT={near:260,far:BACK-150};
-function spawn(k,tries=0){const Q=RIM.ring*R,T=RIM.tube*R,m=M+Q+T+R*.6,rnd=(a,b)=>a+Math.random()*(b-a),z=k===undefined?rnd(SPOT.near,SPOT.far):SPOT.near+(SPOT.far-SPOT.near)*k,c=[rnd(m,W-m),rnd(m,H-m),z];
- if(tries<20&&(k===undefined&&Math.abs(z-lastZ)<220||Math.hypot(b.x-c[0],b.y-c[1],b.z-z)<Q+2.2*R))return spawn(k,tries+1);lastZ=z;
+const SPOT={near:260,far:BACK-150},deepOf=z=>clamp((z-SPOT.near)/(SPOT.far-SPOT.near),0,1);
+// the depths come in phrases of four: one close, one farther, one far, one farther still, and home again. Each step is a stretch, not a point
+const PHRASE=[[0,.28],[.18,.52],[.42,.76],[.66,1]];let verse=0;
+function spawn(k,tries=0){const Q=RIM.ring*R,T=RIM.tube*R,m=M+Q+T+R*.6,rnd=(a,b)=>a+Math.random()*(b-a),z=SPOT.near+(SPOT.far-SPOT.near)*(k===undefined?rnd(...PHRASE[verse%4]):k),c=[rnd(m,W-m),rnd(m,H-m),z];
+ if(tries<60&&(k===undefined&&Math.abs(z-lastZ)<220||Math.hypot(b.x-c[0],b.y-c[1],b.z-z)<Q+2.2*R))return spawn(k,tries+1);lastZ=z;if(k===undefined)verse++;
  hoop={c,axis:[0,0,1],Q,T,grow:0,v:0,glow:0,hit:0};over=side();going=0;rimmed=-9;pop(.62,260,.75)}
 // the room changes shape: the hoop keeps its place in it
 function carry(ow,oh){if(!hoop)return;const{c,Q,T}=hoop,m=M+Q+T+R*.6;[[ow,W],[oh,H]].forEach(([o,n],i)=>c[i]=m+(c[i]-m)*(n-2*m)/(o-2*m));over=side();going=0}
@@ -32,9 +34,9 @@ function win(){score+=2;tally();going=0;scoreOn=1;hoop.won=true;Object.assign(SC
 // time itself, after Masahiro Sakurai's hit stop: a score all but stops the world, then the glass breaks and time runs again, slowly at first. A dead still picture looks like a fault, so the ring shivers and the light swells
 const STOP={hold:[.09,.13],ease:.40,slow:.15,creep:.02};
 function tempo(real){SCORE.age+=real;WAVE.age+=real;if(SCORE.broke&&SCORE.age>1)return 1;const hold=calm?.03:STOP.hold[SCORE.clean],a=SCORE.age;if(a<hold)return calm?1:STOP.creep;
- if(!SCORE.broke){SCORE.broke=true;if(!hoop)return 1;pop(1,calm?0:SCORE.clean?1500:950,SCORE.clean?1.25:.9);crack();HOLO.at=[...hoop.c];hoop=null;wait=1.15}
+ if(!SCORE.broke){SCORE.broke=true;if(!hoop)return 1;pop(1,calm?0:SCORE.clean?1500:950,SCORE.clean?1.25:.9);const far=deepOf(hoop.c[2]);crack(far);HOLO.at=[...hoop.c];hoop=null;wait=1.05+far*.45}
  if(calm)return 1;const k=(a-hold)/STOP.ease;return k<1?STOP.slow+(1-STOP.slow)*k*k*(3-2*k):1}
-function setGame(on){game=on;try{localStorage.setItem('marble-game',on?'on':'off')}catch(e){}hide();if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}else wait=.55;tally()}
+function setGame(on){game=on;try{localStorage.setItem('marble-game',on?'on':'off')}catch(e){}hide();verse=0;if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}else wait=.55;tally()}
 let tally=()=>{}; // tells the switch and VoiceOver; see 86-mode.js
 function hoopFrame(real,dt){if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)return;
  if(hoop){hoop.hit*=Math.exp(-real*7);
