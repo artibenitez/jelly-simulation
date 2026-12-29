@@ -1,24 +1,24 @@
 
 // ---------- fingers, keys. One finger on the marble is the hand, and while it holds, no other finger counts. Without a hand on it, every finger pushes
-const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left-offX)/zoom,(e.clientY-r.top-offY)/zoom]},hide=()=>hid=true;
-const GRACE=45,MOVED=()=>12/zoom; // the hand starts at once, but for GRACE ms a touch that has not moved 12 points does not bat the marble. A hand is as big on every screen: what it can hit, how still it is and how hard it flicks count in points of the screen, not of the world
-const reach=r=>Math.max(22/zoom,r+5/zoom);
-const onMarble=(x,y)=>{const m=seen();return Math.hypot(m.x-x,m.y-y)<reach(m.r)};
+// where a finger is: the point of the picture that is seen under it, then the point of the screen itself
+const at=e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return[...seenAt(x,y),x,y]},hide=()=>hid=true;
+const GRACE=45,MOVED=12; // the hand starts at once, but for GRACE ms a touch that has not moved 12 points does not bat the marble. A hand is as big on every screen: what it can hit, how still it is and how hard it flicks count in points of the screen, not of the world
+const onMarble=(sx,sy)=>{const m=seen(),[x,y]=shown(m.x,m.y);return Math.hypot(x-sx,y-sy)<Math.max(22,m.r*zoom+5)};
 // the power ring: close round the marble for a mouse, but clear of a fingertip, which hides about 35 points around it. It opens out of the marble as the power comes
 const TIPS=42;function ringAt(){const r=seen().r+9,f=fing.get(holder);if(!f||!f.touch)return r;const k=Math.min(1,b.power*6);return r+Math.max(0,TIPS/zoom-r)*k*(2-k)}
 function hand(id,o){const L=o.log,z=L[L.length-1],a=[...L].reverse().find(p=>z[0]-p[0]>=16)||z;
  const f={x:0,y:0,z:0,u:0,v:0,px:a[1],py:a[2],tx:z[1],ty:z[2],vx:0,vy:0,up:false,born:o.born,near:o.near,far:false,touch:o.touch,fresh:o.touch,was:[b.vx,b.vy,b.vz],log:L};
  {const m=seen(),x=(L[0][1]-m.x)/m.r,y=(L[0][2]-m.y)/m.r,k=Math.min(1,.92/(Math.hypot(x,y)||1));f.spot=[x*k,y*k]} // where on its surface it was touched, -1 to 1
- fing.set(id,f);if(holder===null&&(o.near||onMarble(z[1],z[2]))){holder=id;for(const k of[...fing.keys()])if(k!==id)fing.delete(k)}} // a palm that lay there already lets go of the marble, for good
+ fing.set(id,f);if(holder===null&&(o.near||onMarble(z[3],z[4]))){holder=id;for(const k of[...fing.keys()])if(k!==id)fing.delete(k)}} // a palm that lay there already lets go of the marble, for good
 function settle(){const n=performance.now();for(const f of fing.values())if(f.fresh&&n-f.born>=GRACE)f.fresh=false}
 const held=()=>holder!==null&&fing.has(holder)&&!fing.get(holder).up,drop=id=>{fing.delete(id);if(holder===id)holder=null},clear=()=>{fing.clear();holder=null};
-c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();hide();const id=e.pointerId,[x,y]=at(e),now=performance.now();drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
+c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();hide();const id=e.pointerId,p=at(e),now=performance.now();drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
  try{c.setPointerCapture(id)}catch(_){}
- hand(id,{born:now,touch,near:onMarble(x,y),log:[[e.timeStamp,x,y]]})});
-c.addEventListener('pointermove',e=>{const id=e.pointerId,[x,y]=at(e),f=fing.get(id);
- if(!f||f.up)return;f.tx=x;f.ty=y;if(Math.hypot(x-f.log[0][1],y-f.log[0][2])>MOVED()){f.fresh=false;f.far=true}f.log.push([e.timeStamp,x,y]);if(f.log.length>12)f.log.shift();if(e.pointerType==='mouse'&&!(e.buttons&1))end(e)});
+ hand(id,{born:now,touch,near:onMarble(p[2],p[3]),log:[[e.timeStamp,...p]]})});
+c.addEventListener('pointermove',e=>{const id=e.pointerId,p=at(e),f=fing.get(id);
+ if(!f||f.up)return;[f.tx,f.ty]=p;if(Math.hypot(p[2]-f.log[0][3],p[3]-f.log[0][4])>MOVED){f.fresh=false;f.far=true}f.log.push([e.timeStamp,...p]);if(f.log.length>12)f.log.shift();if(e.pointerType==='mouse'&&!(e.buttons&1))end(e)});
 const end=e=>{const id=e.pointerId;const f=fing.get(id);
- if(f&&!f.up){f.up=true;f.shot=b.shot||0; /* what the ring showed when the finger left */ const L=f.log,z=L[L.length-1];f.tap=id===holder&&f.near&&performance.now()-f.born<200&&!f.far;const a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000;f.go=e.timeStamp-z[0]<80&&d>.004?[(z[1]-a[1])/d*zoom,(z[2]-a[2])/d*zoom]:[0,0]}wake()};c.addEventListener('pointerup',end);
+ if(f&&!f.up){f.up=true;f.shot=b.shot||0; /* what the ring showed when the finger left */ const L=f.log,z=L[L.length-1];f.tap=id===holder&&f.near&&performance.now()-f.born<200&&!f.far;const a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000,x=z[1]-a[1],y=z[2]-a[2],k=Math.hypot(z[3]-a[3],z[4]-a[4])/(Math.hypot(x,y)||1)/d;f.go=e.timeStamp-z[0]<80&&d>.004?[x*k,y*k]:[0,0]; /* the way it goes in the picture, as fast as on the screen */}wake()};c.addEventListener('pointerup',end);
 // a touch taken away by the phone is not a throw: whatever it held is simply let go
 c.addEventListener('pointercancel',e=>drop(e.pointerId));c.addEventListener('lostpointercapture',e=>{const f=fing.get(e.pointerId);if(!f||!f.up)drop(e.pointerId)});
 addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('gesturestart',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
