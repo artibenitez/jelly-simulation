@@ -6,7 +6,7 @@ function wake(){if(!on)return;try{if(!ac){ac=new(window.AudioContext||window.web
  const top=ac.createWaveShaper(),n=4097,cv=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*4,a=Math.abs(x);cv[i]=a<KNEE?x:Math.sign(x)*(KNEE+(.97-KNEE)*Math.tanh((a-KNEE)/(.97-KNEE)))}top.curve=cv;const pre=ac.createGain();pre.gain.value=.25;
  out.connect(m).connect(pre).connect(top).connect(ac.destination);
  noise=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state!=='running')ac.resume().then(()=>{const h=missed;missed=null;if(h&&performance.now()-h[0]<120)sound(...h[1])}).catch(()=>{})}catch(e){}}
-// kind: w* walls, stick a finger, zb the back wall, zo out of the jelly, zf back in. deep: 0 where the marble lies or nearer, 1 at the back wall
+// kind: w* walls and zg the front glass from inside, stick a finger, zb the back wall, zo out of the jelly, zf back in. deep: 0 where the marble lies or nearer, 1 at the back wall
 function sound(kind,f,pan,deep=0){if(!on||!ac)return;if(ac.state!=='running'){missed=[performance.now(),[kind,f,pan,deep]];return}
  const T=ac.currentTime,p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain(),lv=ac.createGain();if(p.pan)p.pan.value=pan;
  // a hit close behind others steps back, so a marble caught between finger and wall does not rattle; a hit on its own is untouched
