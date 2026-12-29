@@ -37,7 +37,7 @@ vec2 tank(vec3 o,vec3 d,float w){vec2 lo=vec2(${M}.),hi=S-${M}.;o.xy=clamp(o.xy,
  if(T==zb){g=h.xy-S*.5;n=vec3(0,0,-1);}else if(T==e.x){g=vec2(h.z,h.y-S.y*.5);n=vec3(-sign(d.x),0,0);}else{g=vec2(h.x-S.x*.5,h.z);n=vec3(0,-sign(d.y),0);}
  float zs=CAM/(CAM+bz);vec2 wd=S*.5+(B.xy-S*.5)/zs;vec3 L=vec3(wd,bz)-h;float dl=length(L),lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
  vec3 rm=vec3(S-2.*${M}.,ZB),sq=50.*floor(rm/50.+.5)/rm,gp=vec3(h.xy-${M}.,h.z)*sq;vec2 gg=T==zb?gp.xy:T==e.x?gp.zy:gp.xz;float gr=max(ln(gg.x,50.,w),ln(gg.y,50.,w)),mi=max(ln(gg.x,12.5,w*.7),ln(gg.y,12.5,w*.7));
- float fade=exp(-h.z*.0022),mo=smoothstep(4.,70.,h.z);gr*=mo;mi*=mo;I=gr*(.065+lit*.80)*fade+mi*lit*.10+lit*.075;
+ float fade=exp(-h.z*.0022*380./ZB),mo=smoothstep(4.,70.,h.z);gr*=mo;mi*=mo;I=gr*(.065+lit*.80)*fade+mi*lit*.10+lit*.075;
  {float sm=T==zb?max(-sdb(h.xy),0.):ZB-h.z;I+=exp(-sm*.45)*(.18+lit*.5)+exp(-sm*.07)*(.04+lit*.12);} // the far square, as in 70-webgpu.js
  if(T==zb){ // pressure map on the back wall: the marble is the storm
   vec2 r=h.xy-wd;float bd=length(r);float an=atan(r.y,r.x);
