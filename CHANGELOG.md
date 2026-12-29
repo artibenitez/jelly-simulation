@@ -1,6 +1,6 @@
 # Changelog
 
-## Studio, not released: real koi (2026-12-29)
+## 1.4.1, real koi (2026-12-29)
 - The koi have the carp's shape announced in 1.4.0; by a mistake that release still drew the old one.
 - Eight coats after real varieties, painted scale by scale: large on the shoulder, small towards the tail, a pored side line, bare heads, red that is soft in front and sharp behind. Two of a kind differ.
 - Calmer eyes: a quarter smaller, dark, with a quiet rim in place of the bright ring.
