@@ -988,15 +988,15 @@ fn axes(i:u32,s:f32)->A{let o=spine(i,s);let t=normalize(spine(i,min(s+.04,1.))-
  var Q=o.q;var cube=1.;var gone=0.;if(bl>.003){let B=2.+2.*smoothstep(.1,.7,bl);let id=floor(o.s/B);let c=(id+.5)*B-o.s;Q=o.q+qx*c.x/max(abs(sx),1e-4)*sign(sx)+qy*c.y/max(abs(sy),1e-4)*sign(sy);let tick=floor(u.t*11.);let h=hs(id+vec2f(tick*3.7,tick*1.9+f.a.w*31.));cube=mix(1.,.70+.75*h*h,min(bl*1.6,1.));gone=step(h,bl*bl*.10+o.wound*.22);}let e=ey();let vd=normalize(e-o.w);let N=normalize(o.n);let fc=dot(N,vd);if(fc<0.){discard;}let fw=smoothstep(.02,.16,o.fin.x);let t=u.t;
  let near=smoothstep(.42,.95,CAM/(CAM+o.w.z));let lens=smoothstep(-150.,-330.,o.w.z);let kd=floor(f.a.z+.5);
  // torn, the coat runs: three looks at it, drawn apart along the body
- let tz=vec2f(496.,64.);let lod=clamp(.5*log2(max(dot(qx*tz,qx*tz),dot(qy*tz,qy*tz))+1e-6)-.35+bl*1.2,0.,4.);var tx=fur(kd,Q,lod);
+ let tz=vec2f(496.,64.);let lod=clamp(.5*log2(max(dot(qx*tz,qx*tz),dot(qy*tz,qy*tz))+1e-6)-.80+bl*1.6,0.,4.);var tx=fur(kd,Q,lod);
  if(bl>.01||lens>.01){let d=bl*.075+lens*.035;tx=(tx+fur(kd,Q+vec2f(d,0.),lod)+fur(kd,Q-vec2f(d,0.),lod))/3.;}
  let fz=vec2f(16.,64.);let tf=web(kd,o.fin,clamp(.5*log2(max(dot(gx*fz,gx*fz),dot(gy*fz,gy*fz))+1e-6)-.5,0.,2.5));
  let lm=u.wb.xyz-o.w;let ll=length(lm);let glow=exp(-max(ll-u.wb.w,0.)*.011);
  var I=0.;var a=0.;
  {let rim=pow(1.-min(fc,1.),2.6);let top=max(dot(N,normalize(vec3f(-.35,-.85,-.40))),0.);
   let sun=pow(.5+.5*sin(o.w.x*.055+2.1*sin(o.w.z*.031+t*.7)+1.7*sin(o.w.y*.043-t*.5)),7.); // light through moving water, on their backs
-  let head=1.-smoothstep(.29,.36,o.q.x);let li=tx.r*sqrt(tx.r)*(1.-min(mix(.35,.95,near)*tx.b,.66)); // scales and gill: a dark net on the light
-  I=li*(.05+.13*fc+.78*top*top+.14*top+sun*max(-N.y,0.)*.42+glow*(.06+.40*max(dot(N,lm/max(ll,1.)),0.)))+tx.b*(.03+.40*rim)+rim*.46+li*near*(.05+.18*fc)*(1.+.35*head)+pow(max(dot(reflect(-vd,N),normalize(vec3f(-.35,-.85,-.40))),0.),18.)*.55;
+  let head=1.-smoothstep(.29,.36,o.q.x);let li=tx.r*sqrt(tx.r)*(1.-min(mix(.45,1.15,near)*tx.b,.70)); // scales and gill: a dark net on the light
+  I=li*(.05+.13*fc+.78*top*top+.14*top+sun*max(-N.y,0.)*.42+glow*(.06+.40*max(dot(N,lm/max(ll,1.)),0.)))+tx.b*(.03+.40*rim)+rim*.46+li*near*(.05+.15*fc)*(1.+.35*head)+pow(max(dot(reflect(-vd,N),normalize(vec3f(-.35,-.85,-.40))),0.),18.)*.55;
   let end=1.-.55*smoothstep(.90,1.,o.q.x);I*=end;a=tx.a*.72*end;a*=mix(1.,smoothstep(0.,.55,fc),lens); // right at the lens the outline melts
   let hold=1.-.35*o.fin.x;I=mix(I,tf.r*tf.a*(.98+.25*glow)*hold+.06*tf.a+rim*.10,fw);a=mix(a,tf.a*.50,fw);tx=mix(tx,tf,fw);
   // on the shape itself: the slit of the mouth, and the eye, a dark bead in a bright ring with one glint
