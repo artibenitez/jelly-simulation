@@ -5,7 +5,7 @@
 // 4. The hand. The finger is a magnet on the glass: the marble comes to the inside of the glass right under it. The longer the hold, the stronger the throw
 // 5. A throw flies along your line of sight: to what the finger points at, straight on the screen. A flick turns it that way
 // 6. A tap is a poke: it bounces away from the finger, straight through its middle from the spot that was touched, and off whatever it lies against. Nothing is random
-const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],POKE=680,TIP=3,CHARGE=1.25,THROW={min:240,max:1800,curve:1.5},WALL={back:.94,eats:26};
+const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],POKE=480,TIP=3,CHARGE=1.25,THROW={min:500,max:2000},WALL={back:.80,eats:26};
 Object.assign(b,{power:0,hold:0,far:0});
 const glass=(a,s)=>s>0?(a<2?M:0):[W-M,H-M,BACK][a],sideNo=(a,s)=>a*2+(s>0?0:1),limit=(a,s)=>glass(a,s)+s*R; // a: axis, s: which way is in; how far the marble's middle may go there
 function push3(u,v){const{right:r,up:p}=view();b.vx+=r[0]*u+p[0]*v;b.vy+=r[1]*u+p[1]*v;b.vz+=r[2]*u+p[2]*v} // a push in the plane that faces you
@@ -20,9 +20,9 @@ function under(tx,ty){const{o,d}=rayAt(tx,ty),w=view().fwd;let best=null,err=1e9
 function letGo([x,y],f){const s=Math.hypot(x,y),V=view();
  if(f.tap){const[ox,oy]=f.spot,{ray}=under(f.log[0][1],f.log[0][2]),c=Math.sqrt(Math.max(0,1-ox*ox-oy*oy)),n=[0,1,2].map(i=>ray[i]*c-V.right[i]*ox-V.up[i]*oy),l=Math.hypot(...n)||1; // the marble is a ball: the spot tells which way its surface faces
   [b.vx,b.vy,b.vz]=n.map((x,i)=>x/l*POKE+f.was[i]*.25);for(let a=0;a<3;a++)for(const s of[1,-1])if((b[AX[a]]-limit(a,s))*s<2&&b[VX[a]]*s<0)b[VX[a]]*=-WALL.back;
-  hit('stick',POKE*.7,n[0]/l,n[1]/l);b.sv-=3;return}
- // the strength is the meter's, or a fast flick's own; the way is the line of sight, turned by the flick, up to 50 degrees
- const q=Math.max(b.shot,Math.min(1,s/2600)*.8),v=THROW.min+q**THROW.curve*(THROW.max-THROW.min),t=Math.min(1.1,s/900)*.8,{ray}=under(f.tx,f.ty),n=s>1?Math.sin(t)*v/s:0,c=Math.cos(t)*v;
+  hit('stick',476,n[0]/l,n[1]/l);b.sv-=3;return}
+ // the strength is the meter's, or a fast flick's own. Every notch of the ring is the same step up, about a fifth faster, and the weakest throw still beats a poke; the way is the line of sight, turned by the flick, up to 50 degrees
+ const q=Math.max(f.shot,Math.min(1,s/2600)*.8),v=THROW.min*(THROW.max/THROW.min)**q,t=Math.min(1.1,s/900)*.8,{ray}=under(f.tx,f.ty),n=s>1?Math.sin(t)*v/s:0,c=Math.cos(t)*v;
  b.vx=ray[0]*c;b.vy=ray[1]*c;b.vz=ray[2]*c;push3(x*n,y*n);whoosh(q)}
 let touching=0;
 function step(h,k){const V=view(),{eye:E,right:r,up:p,fwd:w}=V,dot=(a,x,y,z)=>a[0]*x+a[1]*y+a[2]*z,on=(a)=>dot(a,b.x-E[0],b.y-E[1],b.z-E[2]);
@@ -32,7 +32,7 @@ function step(h,k){const V=view(),{eye:E,right:r,up:p,fwd:w}=V,dot=(a,x,y,z)=>a[
  if(f){ // held: a moment's grace, so that a tap stays a tap; then towards the glass, and under the finger at once
   b.hold+=h;const pull=clamp((b.hold-(f.far?.02:.14))*9,0,1),{at,ray,side}=under(f.px+(f.tx-f.px)*k,f.py+(f.ty-f.py)*k),d=[at[0]-b.x,at[1]-b.y,at[2]-b.z],deep=dot3(d,ray),K=pull*(1-Math.exp(-13*h)),S=pull*(1-Math.exp(-48*h)),m=d.map((x,i)=>ray[i]*deep*K+(x-ray[i]*deep)*S);
   b.x+=m[0];b.y+=m[1];b.z+=m[2];const l=Math.hypot(...m)/h,z=l>5200?5200/l:1;[b.vx,b.vy,b.vz]=m.map(x=>x/h*z);const far=Math.hypot(...d);b.far=Math.max(b.far,far);if(far<2&&b.far>40){hit(KIND[side],Math.min(900,b.far*2.2),side===0?-1:side===1?1:0,side===2?-1:side===3?1:0);b.far=0}
-  if(b.hold>.2){const was=b.power;b.power=Math.min(1,(b.hold-.2)/CHARGE);const n=Math.floor(b.power*8);if(n>Math.floor(was*8)){charge(n);if(n===8&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}}b.shot=b.power}
+  if(b.hold>.2){const was=b.power;b.power=Math.min(1,(b.hold-.2)/CHARGE);const n=Math.floor(b.power*8);if(n>Math.floor(was*8)){charge(n);if(n===8&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}}if(!f.up)b.shot=b.power}
  else{b.hold=b.power=b.far=0;const G=down(p),v=[b.vx,b.vy,b.vz],u=[0,0,0];
   for(const g of fing.values()){const sp=Math.hypot(g.vx,g.vy),reach=R*3.2,d=Math.hypot(on(r)-g.u,on(p)-g.v);if(sp>20&&d<reach){const q=(1-d/reach)**2*Math.min(1,900/sp);for(let i=0;i<3;i++)u[i]+=(r[i]*g.vx+p[i]*g.vy)*q}} // the jelly around it, stirred
   const rel=v.map((x,i)=>x-u[i]),keep=Math.exp(-(HEFT.thick+HEFT.form*Math.hypot(...rel))*h);[b.vx,b.vy,b.vz]=rel.map((x,i)=>u[i]+x*keep+HEFT.pull*G[i]*h);const sp=Math.hypot(b.vx,b.vy,b.vz);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp;b.vz*=5200/sp}

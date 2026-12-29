@@ -30,7 +30,7 @@ c.addEventListener('pointermove',e=>{const id=e.pointerId,[x,y]=at(e),p=turning.
  if(!f||f.up)return;f.tx=x;f.ty=y;if(Math.hypot(x-f.log[0][1],y-f.log[0][2])>MOVED){f.fresh=false;f.far=true}f.log.push([e.timeStamp,x,y]);if(f.log.length>12)f.log.shift();if(e.pointerType==='mouse'&&!(e.buttons&1))end(e)});
 const end=e=>{const id=e.pointerId;const f=fing.get(id);
  if(turning.delete(id)&&!turning.size){const n=e.timeStamp,S=sweep.filter(s=>n-s[0]<=90),T=S.length>1?(S[S.length-1][0]-S[0][0])/1000:0;if(T>.012&&n-S[S.length-1][0]<60){let y=0,p=0;for(const s of S.slice(1)){y+=s[1];p+=s[2]}cam.vy=clamp(y/T,-6,6);cam.vp=clamp(p/T,-6,6)}sweep=[]}
- if(f&&!f.up){f.up=true;const L=f.log,z=L[L.length-1];f.tap=id===holder&&f.near&&performance.now()-f.born<200&&!f.far;const a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000;f.go=e.timeStamp-z[0]<80&&d>.004?[(z[1]-a[1])/d,(z[2]-a[2])/d]:[0,0]}wake()};c.addEventListener('pointerup',end);
+ if(f&&!f.up){f.up=true;f.shot=b.shot||0; /* what the ring showed when the finger left */ const L=f.log,z=L[L.length-1];f.tap=id===holder&&f.near&&performance.now()-f.born<200&&!f.far;const a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000;f.go=e.timeStamp-z[0]<80&&d>.004?[(z[1]-a[1])/d,(z[2]-a[2])/d]:[0,0]}wake()};c.addEventListener('pointerup',end);
 // a touch taken away by the phone is not a throw: whatever it held is simply let go
 c.addEventListener('pointercancel',e=>drop(e.pointerId));c.addEventListener('lostpointercapture',e=>{const f=fing.get(e.pointerId);if(!f||!f.up)drop(e.pointerId)});
 addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('gesturestart',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
