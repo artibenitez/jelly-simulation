@@ -11,18 +11,18 @@ function hand(id,o){const L=o.log,z=L[L.length-1],a=[...L].reverse().find(p=>z[0
  {const m=seen(),x=(L[0][1]-m.x)/m.r,y=(L[0][2]-m.y)/m.r,k=Math.min(1,.92/(Math.hypot(x,y)||1));f.spot=[x*k,y*k]} // where on its surface it was touched, -1 to 1
  fing.set(id,f);if(holder===null&&(o.near||onMarble(z[3],z[4]))){holder=id;for(const k of[...fing.keys()])if(k!==id)fing.delete(k)}} // a palm that lay there already lets go of the marble, for good
 function settle(){const n=performance.now();for(const f of fing.values())if(f.fresh&&n-f.born>=GRACE)f.fresh=false}
-const held=()=>holder!==null&&fing.has(holder)&&!fing.get(holder).up,drop=id=>{fing.delete(id);if(holder===id)holder=null},clear=()=>{fing.clear();holder=null};
+const held=()=>holder!==null&&fing.has(holder)&&!fing.get(holder).up,drop=id=>{fing.delete(id);if(holder===id){holder=null;b.spin=0}},clear=()=>{if(holder!==null)b.spin=0;fing.clear();holder=null};
 c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();hide();const id=e.pointerId,p=at(e),now=performance.now();drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
  try{c.setPointerCapture(id)}catch(_){}
  hand(id,{born:now,touch,near:onMarble(p[2],p[3]),log:[[e.timeStamp,...p]]})});
 c.addEventListener('pointermove',e=>{const id=e.pointerId,p=at(e),f=fing.get(id);
- if(!f||f.up)return;[f.tx,f.ty]=p;if(Math.hypot(p[2]-f.log[0][3],p[3]-f.log[0][4])>MOVED){f.fresh=false;f.far=true}f.log.push([e.timeStamp,...p]);if(f.log.length>12)f.log.shift();if(e.pointerType==='mouse'&&!(e.buttons&1))end(e)});
+ if(!f||f.up)return;[f.tx,f.ty]=p;if(Math.hypot(p[2]-f.log[0][3],p[3]-f.log[0][4])>MOVED){f.fresh=false;f.far=true}if(id===holder)wind(f,p[2],p[3]);f.log.push([e.timeStamp,...p]);if(f.log.length>12)f.log.shift();if(e.pointerType==='mouse'&&!(e.buttons&1))end(e)});
 const end=e=>{const id=e.pointerId;const f=fing.get(id);
  if(f&&!f.up){f.up=true;f.shot=b.shot||0; /* what the ring showed when the finger left */ const L=f.log,z=L[L.length-1];f.tap=id===holder&&f.near&&performance.now()-f.born<200&&!f.far;const a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000,x=z[1]-a[1],y=z[2]-a[2],k=Math.hypot(z[3]-a[3],z[4]-a[4])/(Math.hypot(x,y)||1)/d;f.go=e.timeStamp-z[0]<80&&d>.004?[x*k,y*k]:[0,0]; /* the way it goes in the picture, as fast as on the screen */}wake()};c.addEventListener('pointerup',end);
 // a touch taken away by the phone is not a throw: whatever it held is simply let go
 c.addEventListener('pointercancel',e=>drop(e.pointerId));c.addEventListener('lostpointercapture',e=>{const f=fing.get(e.pointerId);if(!f||!f.up)drop(e.pointerId)});
 addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('gesturestart',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-const nudge=(x,y)=>{push3(x*620,y*620)};
+const nudge=(x,y)=>{b.spin=b.curve=0;push3(x*620,y*620)};
 c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();wake();hide();nudge(...k)}});
 // for the band only: four fingers at once (not while the marble is held: that is a palm), or the F key, shows how the machine is doing; again hides it
 {let box=null;const show=()=>{if(box){box.remove();box=null;return}box=document.createElement('pre');box.style.cssText='position:absolute;left:50%;top:6%;transform:translateX(-50%);margin:0;padding:8px 10px;background:#000a;color:#9fb0ff;font:12px/1.4 ui-monospace,monospace;pointer-events:none;z-index:9';$('stage').append(box);
