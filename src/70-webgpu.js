@@ -192,7 +192,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  const bind=(p,id,r)=>{let g=groups.get(id);if(!g)groups.set(id,g=dev.createBindGroup({layout:p.getBindGroupLayout(0),entries:r.map(([b,x])=>({binding:b,resource:x}))}));return g};
  const U0=[0,{buffer:ub}];
  let inked=false,busy=0,owed=0,inkAt=0,inkDue=0; // never queue frames faster than the chip can draw them
- return{dev,hits:[],draw(dt){if(dead||!W)return;owed+=dt;this.busy=busy;if(busy>2)return;dt=owed;owed=0;alloc();if(f3){f3.real=dt;if(f3.fit(W-2*M,H-2*M,BACK)){J3=f3.vol.createView();groups.clear()}}const hits=this.hits.splice(0,4);this.hits.length=0;dt=Math.min(dt,.034);
+ return{dev,hits:[],draw(dt){if(dead||!W)return;owed+=dt;this.busy=busy;if(busy>2)return;stats.drawn++;dt=owed;owed=0;alloc();if(f3){f3.real=dt;if(f3.fit(W-2*M,H-2*M,BACK)){J3=f3.vol.createView();groups.clear()}}const hits=this.hits.splice(0,4);this.hits.length=0;dt=Math.min(dt,.034);
   const[a,x,y,z]=q,m_=lie(),vw=viewNow(),mz=dt3([b.x-vw.eye[0],b.y-vw.eye[1],b.z-vw.eye[2]],vw.fwd)/vw.focal;
   // a finger on the glass, carried to the plane through the marble that faces the viewer, then into the jelly field. Unturned: itself
   const into=(sx,sy)=>{const p=[0,1,2].map(i=>vw.eye[i]+(vw.fwd[i]*vw.focal+vw.right[i]*(sx-W/2)+vw.up[i]*(sy-H/2))*mz),s=EYE/Math.max(EYE+p[2],100);return[W/2+(p[0]-W/2)*s,H/2+(p[1]-H/2)*s]};

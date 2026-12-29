@@ -1,6 +1,6 @@
 // ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the scene's sharpness, then the jelly's effort, last its volume
 // [scene scale, thrift]; it starts on the second rung and climbs when there is clear room; thrift 1: fewer pressure sweeps, 2: jelly steps every second frame, 3: the flat jelly of release 1.0
-const RUNGS=[[1,0],[.84,0],[.7,0],[.59,0],[.5,0],[.5,1],[.5,2],[.5,3]],stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0};
+const RUNGS=[[1,0],[.84,0],[.7,0],[.59,0],[.5,0],[.5,1],[.5,2],[.5,3]],stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
 let thrift=0,rung=1,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awake=0,rest=0,chipN=0,chipS=0;
 function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?7:4);if(n===rung)return;rung=n;[sscale,thrift]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
 window.__rung=rungTo; // for the tools
@@ -26,5 +26,5 @@ function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}cons
  const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);jelly(dt);
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-dt*4));
- if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt);timeChip()}else draw(dt)}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go)}}}
+ if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt);timeChip()}else{draw(dt);stats.drawn++}}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go)}}}
 
