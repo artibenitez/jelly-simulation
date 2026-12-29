@@ -307,8 +307,8 @@ function koiMind(f,h){const scared=f.shy>=SHY.after;
  const c=Math.cos(f.pitch);f.dir=[c*Math.sin(f.yaw),Math.sin(f.pitch),c*Math.cos(f.yaw)];for(let a=0;a<3;a++)f.at[a]+=f.dir[a]*f.v*h;f.roll+=(clamp(f.w*.28,-.45,.45)-f.roll)*(1-Math.exp(-5*h));
  koiBody(f);
  // no part of it through a wall, tail fin and all: the glass is open to one that comes in, and only at the opening
- const P=f.cur,size=[W,H,BACK],out=[0,0,0];let inside=true;for(let i=0;i<=8;i++){const q=[0,1,2].map(a=>i<8?P[i*3+a]:P[21+a]+(P[21+a]-P[18+a])*1.7),pad=[f.girth*.6+6,f.girth*(i<8?1.1:.7)+6];if(q[2]<20)inside=false;
-  for(let a=0;a<3;a++){const wide=a<2&&q[2]<0?-q[2]*1.1:0,lo=a<2?M+pad[a]-wide:f.mode==='in'?-1e9:14,hi=size[a]-(a<2?M+pad[a]-wide:14),x=q[a]<lo?lo-q[a]:q[a]>hi?hi-q[a]:0;if(Math.abs(x)>Math.abs(out[a]))out[a]=x}}
+ const P=f.cur,out=[0,0,0],tail=a=>P[21+a]+(P[21+a]-P[18+a])*1.7;let inside=true;for(let i=0;i<=8;i++){const z=i<8?P[i*3+2]:tail(2),wide=z<0?-z*1.1:0;if(z<20)inside=false;
+  for(let a=0;a<3;a++){const q=i<8?P[i*3+a]:tail(a),pad=a===2?14:M+6+f.girth*(a===0?.6:i<8?1.1:.7)-wide,lo=a===2&&f.mode==='in'?-1e9:pad,hi=(a===0?W:a===1?H:BACK)-pad,x=q<lo?lo-q:q>hi?hi-q:0;if(Math.abs(x)>Math.abs(out[a]))out[a]=x}}
  for(let a=0;a<3;a++)if(out[a]){f.at[a]+=out[a];for(let i=0;i<8;i++)P[i*3+a]+=out[a]}
  if(f.mode==='in'&&inside){f.mode='swim';koiGoal(f)}
  const dark=f.mode==='out'?clamp((BACK-150-P[2])/380,0,1):1;f.fade+=clamp(dark-f.fade,-h*.9,h*(f.mode==='in'?4:.9));return f.mode==='out'&&f.fade<=0}
@@ -317,14 +317,14 @@ function koiTick(h){kTime+=h;
   const dice=kDice;kDice=f.dice;const gone=koiMind(f,h);f.dice=kDice;kDice=dice; // each has a dice of its own, so what happens to one changes nothing for the rest
   if(gone){f.fade=0;f.blur=0;f.shy=-1;f.rest=kr(.5,3)}}
  // now and then the one that is deepest goes off into the dark, and another comes from where you are
- if((kNext-=h)<0){const c=KOI.filter(f=>f.mode==='swim'&&f.shy<0&&!(f.rest>0));if(c.length>3&&c.length===KOI.length){const f=c.reduce((a,x)=>x.at[2]>a.at[2]?x:a);f.mode='out';f.goal=[W/2+kr(-60,60),H/2+kr(-80,80),BACK+400];f.goalT=99}kNext=kr(16,30)}}
+ if((kNext-=h)<0){const c=KOI.filter(f=>f.mode==='swim'&&f.shy<0&&!(f.rest>0));if(c.length>3&&c.length===KOI.length){const f=c.reduce((a,x)=>x.at[2]>a.at[2]?x:a);f.mode='out';f.goal=[W/2+kr(-60,60),H/2+kr(-80,80),BACK+400];f.goalT=99}kNext=kr(22,42)}}
 // the nearest that the marble's way through this frame, a to c, comes to one bone of the spine, p to q: how far, and where along the bone (two straight pieces, closest points)
 function koiNear(a,c,p,q){const u=[0,1,2].map(i=>c[i]-a[i]),v=[0,1,2].map(i=>q[i]-p[i]),w=[0,1,2].map(i=>a[i]-p[i]),A=dot3(u,u),B=dot3(u,v),C=dot3(v,v),D=dot3(u,w),E=dot3(v,w),n=A*C-B*B;let s=n>1e-6?clamp((B*E-C*D)/n,0,1):0,k=clamp((B*s+E)/C,0,1);if(A>1e-9)s=clamp((B*k-D)/A,0,1);return[Math.hypot(...w.map((x,i)=>x+u[i]*s-v[i]*k)),k]}
 function koiStep(dt){if(!W)return;if(!KOI.length)for(let i=0;i<5;i++)KOI.push(i<4?koiNew({},'swim'):{...koiNew({},'swim'),rest:3.5}); // the fifth comes in past you
  koiStep.left=(koiStep.left||0)+dt;let n=0;while(koiStep.left>=KH&&n++<12){koiStep.left-=KH;koiTick(KH)}const k=clamp(koiStep.left/KH,0,1);
  const m=[b.x,b.y,b.z],from=kLast&&Math.hypot(m[0]-kLast[0],m[1]-kLast[1],m[2]-kLast[2])<6500*dt+40?kLast:m;kLast=m;
  for(const f of KOI){for(let i=0;i<24;i++)f.p[i]=f.old[i]+(f.cur[i]-f.old[i])*k;if(f.rest>0){f.fade=0;continue}
-  let best=1e9,u=0;if(f.fade>.25){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.55;if(e<best){best=e;u=i+k}}} // well into it, not only at its skin
+  let best=1e9,u=0;if(f.fade>.25&&Math.hypot(m[0]-f.at[0],m[1]-f.at[1],m[2]-f.at[2])<f.len+R*2+Math.hypot(m[0]-from[0],m[1]-from[1],m[2]-from[2])){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.55;if(e<best){best=e;u=i+k}}} // well into it, not only at its skin
   if(best<0){f.hitU=u;f.blur=1;if(f.armed){f.armed=false;f.hurt=m;if(f.shy<0||f.shy>SHY.after+.5)f.shy=0;if(typeof koi==='function')koi(clamp(Math.hypot(b.vx,b.vy,b.vz)/2400,.15,1))}}
   else{f.blur=Math.max(0,f.blur-dt/SHY.heal);if(f.blur<.5)f.armed=true}
   const i=Math.min(6,Math.floor(f.hitU)),q=f.hitU-i;for(let a=0;a<3;a++)f.hit[a]=f.p[i*3+a]*(1-q)+f.p[i*3+3+a]*q}}
