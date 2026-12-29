@@ -1,7 +1,7 @@
 // ---------- WebGPU: a real fluid, thousands of motes and the picture, all on the graphics chip
 // ink: specks that the moving marble gathers on its front and sheds at both sides, as two thin lines in the room. The rest of the 20000 are dust
 const INK=8000;
-const WG_HEAD=`struct U{S:vec2f,t:f32,dt:f32,B:vec3f,fl:f32,Q:vec2f,V:vec2f,O0:vec4f,O1:vec4f,O2:vec4f,A:vec3f,gz:f32,C:vec3f,sd:f32,Z:vec2f,ce:f32,dk:f32,held:f32,calm:f32,nh:f32,pad:f32,G:array<vec4f,4>,GV:array<vec4f,4>,J:array<vec4f,4>,H:array<vec4f,8>,D:array<vec4f,64>,eye:vec3f,focal:f32,right:vec3f,_a:f32,up:vec3f,_b:f32,fwd:vec3f,_c:f32,wb:vec4f,GS:array<vec4f,4>,JW:array<vec4f,4>,MA:vec4f,MC:vec4f,HC:vec4f,HA:vec4f,HF:vec4f,HT:vec4f,WV:vec4f,WA:vec4f,ZD:vec4f,O:vec4f,OR:vec4f,OU:vec4f};
+const WG_HEAD=`struct U{S:vec2f,t:f32,dt:f32,B:vec3f,fl:f32,Q:vec2f,V:vec2f,O0:vec4f,O1:vec4f,O2:vec4f,A:vec3f,gz:f32,C:vec3f,sd:f32,Z:vec2f,ce:f32,dk:f32,held:f32,calm:f32,nh:f32,pad:f32,G:array<vec4f,4>,GV:array<vec4f,4>,J:array<vec4f,4>,H:array<vec4f,8>,D:array<vec4f,64>,eye:vec3f,focal:f32,right:vec3f,_a:f32,up:vec3f,_b:f32,fwd:vec3f,_c:f32,wb:vec4f,GS:array<vec4f,4>,JW:array<vec4f,4>,MA:vec4f,MC:vec4f,HC:vec4f,HA:vec4f,HF:vec4f,HT:vec4f,WV:vec4f,WA:vec4f,ZD:vec4f,O:vec4f,OR:vec4f,OU:vec4f,X:vec4f};
 @group(0) @binding(0) var<uniform> u:U;const M=${M}.;const CAM=${EYE}.;const INK=${INK}u;
 fn hs(p:vec2f)->f32{return fract(sin(dot(p,vec2f(41.3,289.1)))*43758.5);}
 fn ns(p:vec2f)->f32{let i=floor(p);var f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2f(1,0)),f.x),mix(hs(i+vec2f(0,1)),hs(i+vec2f(1,1)),f.x),f.y);}
@@ -95,7 +95,12 @@ fn side(o:vec2f,d0:vec2f,w:vec4f,s:f32)->vec3f{let d=select(d0,vec2f(1e-4),abs(d
 fn tank(o:vec3f,d:vec3f,w:f32,tu:f32)->vec2f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-o.z)/max(d.z,1e-4),d.z>0.);var e=side(o.xy,d.xy,rest(),1.);if(u.pad>.5){e=side(o.xy,d.xy,wl(o.xy+d.xy*min(e.x,zb)),1.);}
  let back=zb<=e.x;let nf=back&&d.z<=0.;let fb=1.-smoothstep(-.35,.35,u.fwd.z);if(nf&&fb<=0.){return vec2f(.04,.3);}let h=o+d*min(e.x,zb);var I=0.;var c=.3;var g=h.xy-u.S*.5;var n=vec3f(0.,0.,select(-1.,1.,nf));if(!back){n=vec3f(-e.yz,0.);g=select(vec2f(g.x,h.z),vec2f(h.z,g.y),abs(n.x)>abs(n.y));}
  let L=u.wb.xyz-h;let dl=length(L);let lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
- let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let gr=max(ln(g.x,44.,w),ln(g.y,44.,w));let mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022*(380./max(u.ZD.x,380.)))*mo+mi*lit*.10*mo+lit*.072;
+ let mo=mix(smoothstep(4.,70.,h.z),1.,fb);let rm=vec3f(u.S-2.*M,u.ZD.x);let gp=vec3f(h.xy-M,h.z)*50.*round(rm/50.)/rm;var gg=gp.xy;if(!back){gg=select(gp.xz,gp.zy,abs(n.x)>abs(n.y));}let gr=max(ln(gg.x,50.,w),ln(gg.y,50.,w));let mi=max(ln(gg.x,12.5,w*.7),ln(gg.y,12.5,w*.7));I=gr*(.060+lit*.82)*exp(-max(vz(h),-60.)*.0022*(380./max(u.ZD.x,380.)))*mo+mi*lit*.10*mo+lit*.072;
+ // the far square: where the four sides meet the back. Whole squares of about 50 that meet in every corner, and this seam, let the eye count the room
+ let sm=max(select(u.ZD.x-h.z,-sdb(h.xy),back),0.);I+=(exp(-sm*.45)*(.18+lit*.5)+exp(-sm*.07)*(.04+lit*.12))*(1.-fb)*(1.-.7*tu);
+ // on the floor: where the marble would land, and where the hoop stands. The eye needs both to judge depth
+ if(u.X.x>0.&&n.y<-.5){let q=h.xz-u.wb.xz;let d=length(q);let R=u.wb.w;I+=u.X.x*(exp(-abs(d-R*.95)*.42)*.42+exp(-d*d/(R*R)*1.4)*.16);
+  let e=h.xz-u.HC.xz;let hr=select(length(vec2f(max(abs(e.x)-u.HC.w,0.),e.y)),abs(length(e)-u.HC.w),abs(u.HA.y)>.5);I+=u.X.y*exp(-hr*.34)*.26;}
  I+=shell(h)*(.16+gr*.5);I+=tu*(gr*.045*mo+.022+.032*max(dot(n,vec3f(-.35,-.80,-.48)),0.)+.13*exp(-max(select(min(u.ZD.x-h.z,h.z+(1.-fb)*400.),-sdb(h.xy),back),0.)*.10));
  if(back){let r=h.xy-u.wb.xy;let bd=length(r);let an=atan2(r.y,r.x);
   let pr=nz(h.xy*.0085+vec2f(u.t*.05,-u.t*.03))*3.4+nz(h.xy*.021-vec2f(u.t*.04))*1.1+4.6*exp(-bd*bd/(u.B.z*u.B.z*7.))+.16*sin(an*3.+bd*.045-u.t*2.)*exp(-bd*.008);
@@ -177,6 +182,9 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
   let bg=tank(u.wb.xyz+ex*R,bk,1.7,tu);let nv=vec3f(q,-cs);let key=normalize(vec3f(-.5,-.72,-.62));let lam=max(dot(nv,key),0.);let rm=pow(1.-cs,2.6);let dz=clamp(vz(u.wb.xyz),-u.ZD.x*.6,u.ZD.x)/u.ZD.x; // the lamp stays with the viewer, the room turns
   var E=bg.x*.55*(1.-rm)+.05+lam*lam*.42+exp(-r2*5.5)*.13+rm*(.18+.50*max(dot(normalize(q+.001),vec2f(-.5,-.8)),0.))+smoothstep(.985,.996,dot(nv,normalize(vec3f(-.40,-.54,-.74))))*1.1;
   E=(E+max(u.HT.w-.5,0.)*.35)*(1.-.45*dz);let A=smoothstep(1.,.95,sqrt(r2))*(1.-ho*step(th,tm));I=mix(I,max(E,veil*max(dz,0.)*.9),A);C=mix(C,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);T=mix(T,1.,A);}
+ // the power ring round the marble: X.w its radius (90-input.js), and the wider it opens the finer and quieter it is, so the light stays the same; it fills clockwise from the top, and burns when it is full
+ if(u.X.z>0.){let full=step(.999,u.X.z);let wide=min(1.,(rs+9.)/u.X.w);let rr=u.X.w+full*sin(u.t*26.)*1.2;let band=1.-smoothstep(1.9*wide,3.1*wide,abs(d-rr));let an=fract(atan2(pm.x,-pm.y)/6.28318+1.);let on=1.-smoothstep(u.X.z-.004,u.X.z+.004,an);
+  let tick=step(.10,abs(fract(an*8.+.5)-.5)*2.);let m=band*wide*(.13+on*(.55+.35*u.X.z+.5*full))*mix(.35,1.,tick);let halo=exp(-abs(d-rr)*.16)*on*wide*wide*wide*(.10+.22*full);I=max(I*(1.-band*.7),m)+halo;T=max(T,max(band,min(halo*3.,1.)));C=mix(C,mix(.35,0.,u.X.z),band);}
  let hol=holo(rd,p.y);I=I*(1.-.6*min(hol,1.))+hol;T=max(T,min(hol*2.,1.));C=mix(C,.12,min(hol*2.,1.));
  return vec4f(max(I+G,0.),clamp(C,0.,1.),clamp(T,0.,1.),1.);}`,
 grade:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var X:texture_2d<f32>;@group(0) @binding(3) var Pv:texture_2d<f32>;
@@ -199,7 +207,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  const add={color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'one',dstFactor:'one'}};
  const [advect,diverge,press,project,motes,dots,scene,grade,blurX,blurY,tube]=await Promise.all([comp('advect'),comp('diverge'),comp('press'),comp('project'),comp('motes'),rend('dots',F16,{b:add,p:'triangle-strip'}),rend('scene',F16),rend('grade',F16),rend('blur',F16,{c:{dx:1.1,dy:0}}),rend('blur',F16,{c:{dx:0,dy:1.1}}),rend('tube',fmt)]);
  const ctx=c.getContext('webgpu');if(!ctx)throw Error('no canvas');ctx.configure({device:dev,format:fmt,alphaMode:'opaque'});
- const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),near=dev.createSampler(),rep=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'}),ua=new Float32Array(119*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
+ const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),near=dev.createSampler(),rep=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'}),ua=new Float32Array(120*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
  // 256 x 256 random heights, whole numbers of 1/1024 so that half floats hold them exactly
  const nt=dev.createTexture({size:[256,256],format:'r16float',usage:TU.TEXTURE_BINDING|TU.COPY_DST}),half=x=>{if(!x)return 0;const e=Math.floor(Math.log2(x));return(e+15<<10)|Math.round((x/2**e-1)*1024)};dev.queue.writeTexture({texture:nt},Uint16Array.from({length:65536},()=>half(Math.floor(Math.random()*1024)/1024)),{bytesPerRow:512},[256,256]);const NZ=nt.createView();
  // the jelly itself: the volume of 65-fluid3d.js. window.__flat=1 brings back the flat one of release 1.0, for looking at the two side by side; its two programs are only built when asked for
@@ -222,11 +230,11 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   let i=0;for(const[id,f]of fing)if(i<4){const g=into(f.tx,f.ty),o=into(f.tx-f.vx/60,f.ty-f.vy/60);ua.set([...g,id!==holder?F:0,0],40+i*4);ua.set([(g[0]-o[0])*60,(g[1]-o[1])*60,F,1],56+i*4);ua.set([f.tx,f.ty,id!==holder?F:0,0],396+i*4);i++}
   rip.forEach((o,j)=>{if(o.a<1.6){ua.set([o.x,o.y,o.a,o.f],72+j*4);ua.set([o.wx,o.wy,o.wz,0],412+j*4)}});hits.forEach((h,j)=>{ua.set([h.x,h.y,h.f,h.n,h.nx,h.ny,spark,h.w?1:.35],88+j*8);spark=(spark+h.n)%4096});for(let n=0;n<N;n++)for(let k=0;k<4;k++)ua[120+n*4+k]=wall[k].d[n];
   ua.set([...vw.eye,vw.focal,...vw.right,0,...vw.up,0,...vw.fwd,0,b.x,b.y,b.z,R],376);ua.set([...marA,0,...marB,0],428);
-  ua[460]=BACK;ua[461]=hw;ua[462]=hh;{const o=hologram();if(o){ua.set([...o.at,o.open,...o.right,o.cell/HOLO.z,...o.up,o.a],464)}ua[463]=scoreOn>.02?1:0}
+  ua[476]=game?Math.min(1,.35+(holder!==null?.65:0)+Math.hypot(b.vx,b.vy,b.vz)/900):0;ua[477]=hoop&&!hoop.won?Math.min(1,hoop.grow):0;ua[478]=holder!==null&&b.power>0?b.power:0;ua[479]=ringAt();ua[460]=BACK;ua[461]=hw;ua[462]=hh;{const o=hologram();if(o){ua.set([...o.at,o.open,...o.right,o.cell/HOLO.z,...o.up,o.a],464)}ua[463]=scoreOn>.02?1:0}
   // the hoop. 436: centre, ring; 440: axis, tube; 444: arm from, shown; 448: arm to, light. The wave of a pop. 452: centre, age; 456: axis, strength; 431: its ring; 435: bits of glass to throw now
-  if(hoop){const g=clamp(hoop.grow,0,1.15),sh=hoop.won&&!calm?Math.max(0,1-SCORE.age/.14)*3.2:0,j=[0,1,2].map(()=>(Math.random()-.5)*2*sh);ua.set([...hoop.c.map((x,i)=>x+j[i]),hoop.Q*(.25+.75*g),...hoop.axis,hoop.T*Math.min(1,g*1.4),...hoop.from,g,...hoop.to.map((x,i)=>x+j[i]),hoop.hit*.7+(hoop.won?.5+SCORE.age*5:Math.max(0,1-WAVE.age*2.4)*.6)],436)}
+  if(hoop){const g=clamp(hoop.grow,0,1.15),sh=hoop.won&&!calm?Math.max(0,1-SCORE.age/.14)*3.2:0,j=[0,1,2].map(()=>(Math.random()-.5)*2*sh);ua.set([...hoop.c.map((x,i)=>x+j[i]),hoop.Q*(.25+.75*g),...hoop.axis,hoop.T*Math.min(1,g*1.4),...hoop.from,g,...hoop.to.map((x,i)=>x+j[i]),hoop.hit*.7+(hoop.lit||0)*.34+(hoop.won?.5+SCORE.age*5:Math.max(0,1-WAVE.age*2.4)*.6)],436)}
   if(WAVE.age<1.8){ua.set([...WAVE.at,Math.max(WAVE.age,.0001),...WAVE.axis,WAVE.amp],452);ua[431]=WAVE.Q;ua[435]=WAVE.shards;WAVE.shards=0}
-  const go=Math.hypot(b.vx,b.vy,b.vz);inkDue=go>140&&depth()>-R*.3?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
+  const go=Math.hypot(b.vx,b.vy,b.vz);inkDue=go>140?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
   dev.queue.writeBuffer(ub,0,ua);if(hintOn>.02||scoreOn>.02||inked){dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);inked=hintOn>.02||scoreOn>.02} // copying is slow on phones: only while there is lettering, and once more to clear it
   
   const vol=f3&&!window.__flat,en=dev.createCommandEncoder();

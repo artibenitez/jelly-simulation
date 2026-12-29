@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0, hold, aim, throw (2026-12-29)
+- The motion is rebuilt from six plain rules; they are written at the top of `src/40-physics.js` and tested by `tools/hands.mjs`.
+- Hold: the finger is a magnet on the glass, and a ring of light round the marble fills with power. Let go: it flies along your line of sight to what you point at, straight on the screen. A flick turns the throw. Tap: a poke, it bounces away from the spot you touched.
+- One thick jelly and one light weight, the same in every direction, everywhere in the box, with or without hoops. No random kicks. Slow hits do not bounce, as in real thick fluid.
+- Touches match the marble's drawn surface.
+- Hoops that face you are smaller, flat ones wider. Rings of light on the floor show where the marble and the hoop are.
+- The arena fills the screen, whatever its shape. Its depth is always 1.81 times its shorter side, and width, height and depth zoom together.
+- Smaller marble, slightly smaller hoops, more room.
+- John: every hold beats a tap, each notch of the ring is one even step, fast throws feel the jelly more, walls give back less, a tap off the floor hops higher.
+- Paul: hoops that face you shrink with depth, the charge ticks climb a scale, no wall loses its turn. Hoops lying flat come less often; the ones on the back wall hang nearer and below the eye, so that you see into them.
+- George: whole squares on every wall, meeting in the corners, and a quiet line around the back wall.
+- Ringo: the power ring opens around a finger, taps and flicks are the same on every screen, turning the phone while holding is safe, a hoop stays when the window changes shape, and the strip between the buttons turns the box.
+
 ## 1.2.0 (2026-12-29): hoops
 - The box is much deeper, the marble a little smaller, and the controls sit in a strip below the tank.
 - Game mode, a switch in the lower left. A rigid glass hoop stands square to the back wall or any of the four sides. Clean through it, from either side, is two points; the count starts again when the page is loaded. In the game the marble has weight, and the harder it is flicked the farther in it flies.

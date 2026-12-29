@@ -24,8 +24,9 @@ function sound(kind,f,pan,deep=0){if(!on||!ac)return;if(ac.state!=='running'){mi
 // the hoop. cheer: the moment of the score, a held breath and a knock from below; crack: the glass goes, with a chord that climbs as you score; appear: a bubble pops into the jelly
 function voice(){if(!on||!ac||ac.state!=='running')return null;const T=ac.currentTime,o=ac.createGain();o.gain.value=1;o.connect(out);return{T,tone(f0,f1,len,vol,at=0,up=.002){const a=T+at,w=ac.createOscillator(),g=ac.createGain();w.frequency.setValueAtTime(f0,a);w.frequency.exponentialRampToValueAtTime(f1,a+len*.6);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(vol,a+up);g.gain.exponentialRampToValueAtTime(.0001,a+len);w.connect(g).connect(o);w.start(a);w.stop(a+len+.02)},
  air(h0,h1,len,vol,at=0,up=.004){const a=T+at,s=ac.createBufferSource(),z=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.loop=true;z.type='bandpass';z.Q.value=1;z.frequency.setValueAtTime(h0,a);z.frequency.exponentialRampToValueAtTime(h1,a+len);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(vol,a+up);g.gain.exponentialRampToValueAtTime(.0001,a+len);s.connect(z).connect(g).connect(o);s.start(a);s.stop(a+len+.02)}}}
+const SCALE=[0,2,4,7,9],root=n=>520*2**(SCALE[n%5]/12); // the note the nth score is built on
 function cheer(){const v=voice();if(!v)return;v.tone(170,62,.20,.5);v.tone(1400,1390,.10,.10)}
-function crack(){const v=voice();if(!v)return;const s=[0,2,4,7,9][(score/2-1)%5],g=520*2**(s/12);v.tone(88,40,.42,.55);v.air(5200,900,.26,.22);
+function crack(){const v=voice();if(!v)return;const g=root(score/2-1);v.tone(88,40,.42,.55);v.air(5200,900,.26,.22);
  [[1,.20,0],[1.5,.13,.045],[2,.11,.09],[3,.05,.12]].slice(0,SCORE.clean?4:2).forEach(([k,l,at])=>{v.tone(g*k,g*k*.998,.75,l,at,.004);v.tone(g*k*1.004,g*k,.6,l*.5,at,.004)});
  for(let i=0;i<9;i++){const f=2300+Math.random()*4200;v.tone(f,f*.99,.05+Math.random()*.12,.018+Math.random()*.03,.01+Math.random()*.32,.001)}}
 function appear(){const v=voice();if(!v)return;v.tone(130,420,.13,.20,0,.05);v.tone(840,830,.32,.06,.07,.004);v.tone(1950,1940,.2,.03,.075,.003);v.air(300,1500,.12,.05,0,.05)}
@@ -33,3 +34,6 @@ function crackle(){const v=voice();if(!v)return;v.air(4200,900,.16,.09);for(let 
 // the switch and the dial are things: a click, and the small tick of a detent
 function click(on){const v=voice();if(!v)return;v.tone(on?310:240,on?210:150,.035,.16);v.air(2600,1800,.02,.12);v.tone(on?2900:2300,on?2850:2250,.018,.05,.012)}
 function detent(){const v=voice();if(!v)return;v.air(3400,2600,.010,.05);v.tone(1700,1500,.012,.018)}
+// the power ring climbs the same five-note scale as the scores; full, it rings the fifth of the chord your next score will answer with. The throw is a breath as strong as it is, over before a quick one arrives
+function charge(k){const v=voice();if(!v)return;if(k<8){const f=260*2**(SCALE[k%5]/12+(k>4?1:0));v.tone(f,f*1.01,.06,.035+.006*k,0,.004)}else{const f=1.5*root(score/2);v.tone(f,f*.995,.35,.09);v.tone(f*2,f*1.99,.22,.04)}}
+function whoosh(q){const v=voice();if(!v)return;v.air(420+q*500,160,.15+q*.07,.05+q*.16);v.tone(150+q*70,70,.12+q*.06,.08+q*.2)}

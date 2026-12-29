@@ -1,55 +1,51 @@
-// ---------- physics
-// letting go is a throw: finger speed and then some, in the plane that faces you; let go standing still and it slams straight down into the jelly
-function push3(u,v){const{right:r,up:p}=view();b.vx+=r[0]*u+p[0]*v;b.vy+=r[1]*u+p[1]*v;b.vz+=r[2]*u+p[2]*v;return Math.abs(r[2]*u+p[2]*v)}
-// the marble comes out towards you, whichever side of the box you are looking through: that side is the gate. a: its axis, s: which way is in
-const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'];
-let gate={a:2,s:1};const pad=[0,0,0,0,0,0]; // pad: room left beside the box for a marble that was hanging outside when the gate changed; it closes softly
-const glass=(a,s)=>s>0?(a<2?M:0):[W-M,H-M,BACK][a],depth=()=>(b[AX[gate.a]]-glass(gate.a,gate.s))*gate.s,sideNo=(a,s)=>a*2+(s>0?0:1);
-// how far the marble's middle may go at one side. Outside the gate there are no walls on the side you look from, so it can hang under the finger; falling back, this narrows to the opening
-function limit(a,s,held,w){const g=glass(a,s);if(a===gate.a)return g+s*(s!==gate.s||(b.in&&!held)?R:held?OUT*1.6:-1e3);
- const o=2*Math.max(0,-depth())/Math.max(.3,w[gate.a]*gate.s)*w[a];return g+s*(R-Math.max(0,o*s)-pad[sideNo(a,s)])}
-// the gate is the side that the line from the marble to your eye meets first. A marble already outside keeps its gate until you have turned well past it
-function chooseGate(held,w){const now=w[gate.a]*gate.s;if(held&&depth()<0&&now>.35)return;let a=-1,best=now>.35?Math.max(depth(),0)/now*.87:1e9;
- for(let i=0;i<3;i++){const k=Math.abs(w[i]),z=w[i]>0?1:-1;if(k<=.35||i===gate.a&&z===gate.s)continue;const d=Math.max(0,(b[AX[i]]-glass(i,z))*z)/k;if(d<best){best=d;a=i}}if(a<0)return;const s=w[a]>0?1:-1;
- gate={a,s};pad.fill(0);if(held)for(let i=0;i<3;i++)for(const k of[1,-1])if(i!==a||k!==s)pad[sideNo(i,k)]=Math.max(0,(limit(i,k,held,w)-b[AX[i]])*k);b.from=Math.max(0,depth());b.in=depth()>=R-1e-6}
+// ---------- physics: a glass marble in a closed glass box of thick jelly. Six rules, and nothing else moves it
+// 1. Weight. The jelly bears most of it, so it sinks slowly: HEFT.pull, the same everywhere, towards the floor
+// 2. Drag, against the jelly around it: a = -(thick + form * speed) * speed. Stokes drag when it is slow, the push of the jelly in front when it is fast; alike in every direction. A moving finger stirs the jelly, and the jelly takes the marble along
+// 3. Walls are flat (only their look is curved) and give back a little less than they get, less still when it comes slowly: the jelly squeezed out between them eats a slow hit whole (Joseph et al. 2001, restitution against Stokes number)
+// 4. The hand. The finger is a magnet on the glass: the marble comes to the inside of the glass right under it. The longer the hold, the stronger the throw
+// 5. A throw flies along your line of sight: to what the finger points at, straight on the screen. A flick turns it that way
+// 6. A tap is a poke: it bounces away from the finger, straight through its middle from the spot that was touched, and off whatever it lies against. Nothing is random
+const SPRING=1.25;const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],POKE=480,TIP=3,CHARGE=1.25,THROW={min:500,max:2300},WALL={back:.80,eats:26};
+Object.assign(b,{power:0,hold:0,far:0});
+const glass=(a,s)=>s>0?(a<2?M:0):[W-M,H-M,BACK][a],sideNo=(a,s)=>a*2+(s>0?0:1),limit=(a,s)=>glass(a,s)+s*R; // a: axis, s: which way is in; how far the marble's middle may go there
+function push3(u,v){const{right:r,up:p}=view();b.vx+=r[0]*u+p[0]*v;b.vy+=r[1]*u+p[1]*v;b.vz+=r[2]*u+p[2]*v} // a push in the plane that faces you
+function softly(v){return 45+(v-45)*.327} // the front glass sounds half as hard as a wall
 // which way is down. Tipped a little, the box keeps its own floor; tipped far or turned over, the marble falls to whatever is lowest on the screen
 function down(u){const k=clamp((.83-u[1])/.38,0,1),t=k*k*(3-2*k),g=[u[0]*t,1-t+u[1]*t,u[2]*t],l=Math.hypot(...g)||1;return g.map(x=>x/l)}
-function letGo([x,y]){const{a,s:i}=gate,A=VX[a],s=Math.hypot(x,y),toy=!(game&&gpu),g=s>60?Math.min(5000,toy?s*1.7+350:s*HEFT.up+HEFT.up0)/s:0,z=Math.max(b[A]*i,0)+(toy?420+Math.min(900,s*.4):HEFT.in0+Math.min(2600,s*HEFT.in1));b.vx=b.vy=b.vz=0;push3(x*g,y*g);
- b.fz=Math.abs(b.vz);b[A]+=z*i;if(depth()<R&&b[A]*i<0){if(depth()>0){hit(KIND[sideNo(a,i)],a===2&&i>0?softly(-b[A]*i):-b[A]*i,a===0?-i:0,a===1?-i:0);b[A]*=-.8}else{b[A]=z*i;if(a===2)b.fz=0}} // it meets the glass; from outside, a throw cannot carry it off towards you
- if(!g){const e=Math.random()*6.28;if(a!==0)b.vx=Math.cos(e)*260;if(a!==1)b.vy=down(view().up)[1]<0?380:-380}}
-Object.assign(b,{fz:0,in:true,out:false,from:REST}); // fz: speed towards or away from the front that a throw gave it; in: wholly inside; from: how deep it lay when the hand took it
-// while the box turns, a held marble rides along so that it stays under its finger
-let rode=null;
-function carry(){const V=view(),O=rode;rode=V;if(!O||O===V||holder===null||O.w!==W||O.h!==H)return;const mid=[W/2,H/2,CZ],d=[b.x,b.y,b.z].map((x,i)=>x-O.eye[i]),a=dot3(d,O.fwd),k=a+dot3(mid.map((x,i)=>x-V.eye[i]),V.fwd)-dot3(mid.map((x,i)=>x-O.eye[i]),O.fwd),u=dot3(d,O.right)/a*k,v=dot3(d,O.up)/a*k;[b.x,b.y,b.z]=V.eye.map((x,i)=>x+V.fwd[i]*k+V.right[i]*u+V.up[i]*v)}
-// one side of the box. A fresh hit rings and bounces; a held marble pressed against it is silent and still, so nothing buzzes when pinned
-let touch=0,touching=0;
-function face(i,kind,v,e,nx,ny){const bit=1<<i,was=holder!==null&&touch&bit;touching|=bit;if(was)return 0;hit(kind,kind==='zg'?softly(v):v,nx,ny);return v*e}
-function softly(v){return 45+(v-45)*.327} // the front glass answers with half the force of a wall
-function step(h,k){// fingers touch the glass; they act on the plane through the marble that faces the viewer. fu,fv: finger on that plane; bu(),bv(): marble
- const V=view(),{eye:E,right:r,up:p,fwd:w}=V,G=down(p),on=(a,x,y,z)=>a[0]*x+a[1]*y+a[2]*z,bu=()=>on(r,b.x-E[0],b.y-E[1],b.z-E[2]),bv=()=>on(p,b.x-E[0],b.y-E[1],b.z-E[2]);
- const far=on(w,b.x-E[0],b.y-E[1],b.z-E[2]),un=far/V.focal;for(const f of fing.values()){const u=f.u=(f.px+(f.tx-f.px)*k-W/2)*un,v=f.v=(f.py+(f.ty-f.py)*k-H/2)*un;f.x=E[0]+w[0]*far+r[0]*u+p[0]*v;f.y=E[1]+w[1]*far+r[1]*u+p[1]*v;f.z=E[2]+w[2]*far+r[2]*u+p[2]*v}
- // depth. Held: the longer the hold, the further it comes out of the jelly, up to OUT, moving along the line of sight so it stays under the finger. Let go above the surface and it falls back in.
- const held=holder!==null&&fing.has(holder);touching=0;for(let i=0;i<6;i++)pad[i]=Math.max(0,pad[i]-1200*h);if(gpu&&(held||b.in))chooseGate(held,w);
- const ga=gate.a,gs=gate.s,gv=VX[ga],was=depth(),wi=Math.max(.3,w[ga]*gs),ez=held?.35:.8+.13*Math.min(1,b.fz/800),e=held?.35:.93;
- if(held){b.fz=0;if(!b.lift)b.from=ga===2&&gs>0?REST:Math.max(0,was);b.lift=Math.min(1,b.lift+h/1.5);const e=b.lift*b.lift*(3-2*b.lift),to=b.from+(OUT-b.from)*e*(.4+.6*wi),a=((to-was)*90/wi-on(w,b.vx,b.vy,b.vz)*17)*h;b.vx+=w[0]*a;b.vy+=w[1]*a;b.vz+=w[2]*a}
- else{b.lift=0;if(was<0&&(!(game&&gpu)||b[gv]*gs<HEFT.fall))b[gv]+=2600*h*gs;if(was>=0||ga!==2){const calmly=1/(1+Math.hypot(b.vx,b.vy,b.fz)/260);{const g=game&&gpu,k=g?calmly**3:1+1.6*calmly;b.vz+=((REST-b.z)*k*(g?1.5:1)*G[1]*G[1]-b.vz*(g?1.6*calmly**3:.35+2*calmly)+(g?HEFT.pull:150)*G[2])*h}}}
- // one side of the box. Where gravity presses it down it comes to rest instead of ticking, and rolling there is slower
- const wall1=(a,s)=>{const i=sideNo(a,s),L=limit(a,s,held,w),k=AX[a],v=VX[a];if((b[k]-L)*s>=0||!isFinite(L))return;b[k]=L;const u=-b[v]*s,floor=-G[a]*s>.3;if(a===ga&&s===gs&&!b.in){if(u>0)b[v]=0;return}
-  if(floor&&u<=55){b[v]=0;touching|=1<<i}else if(u>0)b[v]=s*face(i,KIND[i],u,a===2?ez:e,a===0?-s:0,a===1?-s:0);
-  if(floor)for(const o of[0,1])if(o!==a)b[VX[o]]*=Math.exp(-(b[v]===0?1.4:.1)*h)};
- // in or out through the gate. The glass is solid from inside once the marble is wholly in, unless a hand is lifting it out
- const through=()=>{let d=depth();if(was<0&&d>=0&&!held)hit('zf',b[gv]*gs,0,0);else if(!held&&d<0&&was>=0&&!b.in){b[AX[ga]]=glass(ga,gs);b[gv]=Math.abs(b[gv])*.7*gs;d=0}
-  if(held&&d<0&&!b.out){b.out=true;hit('zo',190,0,0)}else if(d>12)b.out=false;if(held||d>=R)b.in=d>=R-1e-6};
- b.vz=clamp(b.vz,-5200,5200);b.z+=b.vz*h;if(ga===2)through();wall1(2,1);wall1(2,-1);
- if(held){const f=fing.get(holder);push3(((f.u+f.ou-bu())*1500-on(r,b.vx,b.vy,b.vz)*56)*h,((f.v+f.ov-bv())*1500-on(p,b.vx,b.vy,b.vz)*56)*h)}else if(was>=0){const g=game&&gpu?HEFT.pull:150;b.vx+=g*G[0]*h;b.vy+=g*G[1]*h} // heavier than the jelly: it sinks slowly and lies on the bottom
- // the hand also pulls: jelly between finger and marble drags it along
- if(!held)for(const f of fing.values()){const d=Math.hypot(bu()-f.u,bv()-f.v),g=(R+F)*2.3;if(d<g&&d>R*.5){const k=(1-d/g)*(1-d/g),sp=Math.hypot(f.vx,f.vy);if(sp>20){const m=Math.min(1,k*26*h);b.fz+=push3((f.vx-on(r,b.vx,b.vy,b.vz))*m,(f.vy-on(p,b.vx,b.vy,b.vz))*m)}}}
-
- const g3=game&&gpu,sp=Math.hypot(b.vx,b.vy,g3?b.vz:b.fz),dr=Math.exp(-(depth()<0?.12:.16+34/(sp+70)+sp*.00005)*h);b.vx*=dr;b.vy*=dr;if(g3&&depth()>=0)b.vz*=dr;b.fz=Math.min(5200,b.fz*dr);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp}b.x+=b.vx*h;b.y+=b.vy*h;if(ga!==2)through();
- for(const[id,f]of fing){if(id===holder||f.fresh)continue;let du=bu()-f.u,dv=bv()-f.v,d=Math.hypot(du,dv);const old=f.on;f.on=d<R+F;if(f.on){if(d<.01){du=0;dv=-1;d=1}const nu=du/d,nv=dv/d,rv=(on(r,b.vx,b.vy,b.vz)-f.vx)*nu+(on(p,b.vx,b.vy,b.vz)-f.vy)*nv,m=R+F-(d===1&&dv===-1?0:d);
-  b.x+=(r[0]*nu+p[0]*nv)*m;b.y+=(r[1]*nu+p[1]*nv)*m;b.z+=(r[2]*nu+p[2]*nv)*m;if(rv<0){b.fz+=push3(-1.72*rv*nu,-1.72*rv*nv);if(!old)hit('stick',-rv,-r[0]*nu-p[0]*nv,-r[1]*nu-p[1]*nv)}}}
- hoopStep(h,held);b.z=clamp(b.z,limit(2,1,held,w),limit(2,-1,held,w));for(const a of[0,1]){wall1(a,1);wall1(a,-1)}
- touch=touching;
+// the point inside the glass that lies under a finger, for the side of the box it is over; and the line of sight through it
+function under(tx,ty){const{o,d}=rayAt(tx,ty),w=view().fwd;let best=null,err=1e9,side=5;for(let a=0;a<3;a++){if(Math.abs(w[a])<.12||Math.abs(d[a])<1e-6)continue;const s=w[a]>0?1:-1,L=limit(a,s),t=(L-o[a])/d[a];if(t<=0)continue;
+  const q=o.map((x,i)=>i===a?L:clamp(x+d[i]*t,limit(i,1),limit(i,-1))),p=project(q),e=Math.hypot(p.x-tx,p.y-ty);if(e<err-.01){err=e;best=q;side=sideNo(a,s)}}
+ const l=Math.hypot(...d);return{at:best||[b.x,b.y,b.z],ray:d.map(x=>x/l),side}}
+// letting go of the marble: v is the finger's speed, in points of the screen a second
+function letGo([x,y],f){const s=Math.hypot(x,y),V=view();
+ if(f.tap){const[ox,oy]=f.spot,{ray}=under(f.log[0][1],f.log[0][2]),c=Math.sqrt(Math.max(0,1-ox*ox-oy*oy)),n=[0,1,2].map(i=>ray[i]*c-V.right[i]*ox-V.up[i]*oy),l=Math.hypot(...n)||1; // the marble is a ball: the spot tells which way its surface faces
+  [b.vx,b.vy,b.vz]=n.map((x,i)=>x/l*POKE+f.was[i]*.25);for(let a=0;a<3;a++)for(const s of[1,-1])if((b[AX[a]]-limit(a,s))*s<2&&b[VX[a]]*s<0)b[VX[a]]*=-SPRING;{const v=Math.hypot(b.vx,b.vy,b.vz),m=Math.min(1,POKE/v);b.vx*=m;b.vy*=m;b.vz*=m} // a poke gets a livelier hop from what it lies on, but is never stronger than a throw
+  
+  hit('stick',476,n[0]/l,n[1]/l);b.sv-=3;return}
+ // the strength is the meter's, or a fast flick's own. Every notch of the ring is the same step up, about a fifth faster, and the weakest throw still beats a poke; the way is the line of sight, turned by the flick, up to 50 degrees
+ const q=Math.max(f.shot,Math.min(1,s/2600)*.8),v=THROW.min*(THROW.max/THROW.min)**q,t=Math.min(1.1,s/900)*.8,{ray}=under(f.tx,f.ty),n=s>1?Math.sin(t)*v/s:0,c=Math.cos(t)*v;
+ b.vx=ray[0]*c;b.vy=ray[1]*c;b.vz=ray[2]*c;push3(x*n,y*n);whoosh(q)}
+let touching=0;
+function step(h,k){const V=view(),{eye:E,right:r,up:p,fwd:w}=V,dot=(a,x,y,z)=>a[0]*x+a[1]*y+a[2]*z,on=(a)=>dot(a,b.x-E[0],b.y-E[1],b.z-E[2]);
+ // fingers touch the glass; they act on the plane through the marble that faces you. fu,fv: the finger there; bu,bv: the marble
+ const un=on(w)/V.focal;for(const f of fing.values()){f.u=(f.px+(f.tx-f.px)*k-W/2)*un;f.v=(f.py+(f.ty-f.py)*k-H/2)*un;f.x=b.x+r[0]*(f.u-on(r))+p[0]*(f.v-on(p));f.y=b.y+r[1]*(f.u-on(r))+p[1]*(f.v-on(p));f.z=b.z+r[2]*(f.u-on(r))+p[2]*(f.v-on(p))}
+ const f=holder!==null?fing.get(holder):null;
+ if(f){ // held: a moment's grace, so that a tap stays a tap; then towards the glass, and under the finger at once
+  b.hold+=h;const pull=clamp((b.hold-(f.far?.02:.14))*9,0,1),{at,ray,side}=under(f.px+(f.tx-f.px)*k,f.py+(f.ty-f.py)*k),d=[at[0]-b.x,at[1]-b.y,at[2]-b.z],deep=dot3(d,ray),K=pull*(1-Math.exp(-13*h)),S=pull*(1-Math.exp(-48*h)),m=d.map((x,i)=>ray[i]*deep*K+(x-ray[i]*deep)*S);
+  b.x+=m[0];b.y+=m[1];b.z+=m[2];const l=Math.hypot(...m)/h,z=l>5200?5200/l:1;[b.vx,b.vy,b.vz]=m.map(x=>x/h*z);const far=Math.hypot(...d);b.far=Math.max(b.far,far);if(far<2&&b.far>40){hit(KIND[side],Math.min(900,b.far*2.2),side===0?-1:side===1?1:0,side===2?-1:side===3?1:0);b.far=0}
+  if(b.hold>.2){const was=b.power;b.power=Math.min(1,(b.hold-.2)/CHARGE);const n=Math.floor(b.power*8);if(n>Math.floor(was*8)){charge(n);if(n===8&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}}if(!f.up)b.shot=b.power}
+ else{b.hold=b.power=b.far=0;const G=down(p),v=[b.vx,b.vy,b.vz],u=[0,0,0];
+  for(const g of fing.values()){const sp=Math.hypot(g.vx,g.vy),reach=R*3.2,d=Math.hypot(on(r)-g.u,on(p)-g.v);if(sp>20&&d<reach){const q=(1-d/reach)**2*Math.min(1,900/sp);for(let i=0;i<3;i++)u[i]+=(r[i]*g.vx+p[i]*g.vy)*q}} // the jelly around it, stirred
+  const rel=v.map((x,i)=>x-u[i]),keep=Math.exp(-(HEFT.thick+HEFT.form*Math.hypot(...rel))*h);[b.vx,b.vy,b.vz]=rel.map((x,i)=>u[i]+x*keep+HEFT.pull*G[i]*h);const sp=Math.hypot(b.vx,b.vy,b.vz);if(sp>5200){b.vx*=5200/sp;b.vy*=5200/sp;b.vz*=5200/sp}
+  b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h}
+ // a finger that meets its surface pushes it
+ for(const[id,g]of fing){if(id===holder||g.fresh)continue;let du=on(r)-g.u,dv=on(p)-g.v,d=Math.hypot(du,dv);const old=g.on;g.on=d<R+TIP;if(!g.on)continue;if(d<.01){du=0;dv=-1;d=1}const nu=du/d,nv=dv/d,m=R+TIP-Math.hypot(on(r)-g.u,on(p)-g.v),rv=(dot(r,b.vx,b.vy,b.vz)-g.vx)*nu+(dot(p,b.vx,b.vy,b.vz)-g.vy)*nv;
+  b.x+=(r[0]*nu+p[0]*nv)*m;b.y+=(r[1]*nu+p[1]*nv)*m;b.z+=(r[2]*nu+p[2]*nv)*m;if(rv<0){push3(-1.72*rv*nu,-1.72*rv*nv);if(!old)hit('stick',-rv,-r[0]*nu-p[0]*nv,-r[1]*nu-p[1]*nv)}}
+ hoopStep(h,!!f);
+ // the six walls
+ touching=0;for(let a=0;a<3;a++)for(const s of[1,-1]){const L=limit(a,s),x=AX[a],v=VX[a];if((b[x]-L)*s>0)continue;b[x]=L;touching|=1<<sideNo(a,s);const hard=-b[v]*s;if(f||hard<=0)continue;
+  if(hard<=WALL.eats){b[v]=0;for(const o of VX)if(o!==v)b[o]*=Math.exp(-1.1*h)} // it lies against the wall; rolling there is slower
+  else{const kind=KIND[sideNo(a,s)];hit(kind,kind==='zg'?softly(hard):hard,a===0?-s:0,a===1?-s:0);b[v]=s*(hard-WALL.eats)*WALL.back}}
  b.sv+=(-b.s*1100-b.sv*19)*h;b.s=clamp(b.s+b.sv*h,-.2,.13);
  // the marble turns as it travels
  const wx=-b.vy/R*.42+.10,wy=b.vx/R*.42+.16,[a,x,y,z]=q,hh=h/2;q=[a-(x*wx+y*wy)*hh,x+(a*wx-z*wy)*hh,y+(a*wy+z*wx)*hh,z+(x*wy-y*wx)*hh];const l=Math.hypot(...q);q=q.map(v=>v/l)}

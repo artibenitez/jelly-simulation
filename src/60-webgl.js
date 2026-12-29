@@ -25,7 +25,7 @@ function flow(dt){walls();const sp=Math.hypot(b.vx,b.vy);stir(lie().x,lie().y,b.
 // ---------- the picture: a lit 3D tank, a refracting glass marble, dither, phosphor, bloom, tube
 const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}',HEAD='precision highp float;varying vec2 v;';
 const SCENE=HEAD+`uniform vec2 S,Q,V;uniform vec3 B;uniform mat3 O;uniform sampler2D D,K,Y;uniform float t,fl,bz;uniform vec3 G[4];uniform vec4 J[4];
-const float ZB=250.,CAM=430.;
+const float ZB=${BACK}.,CAM=${EYE}.;
 float hs(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float dd(float a,float r){return (texture2D(D,vec2(clamp(a,0.,1.)*.984+.008,(r+.5)/4.)).r-.502)*64.;}
@@ -36,8 +36,9 @@ vec2 tank(vec3 o,vec3 d,float w){vec2 lo=vec2(${M}.),hi=S-${M}.;o.xy=clamp(o.xy,
  vec2 e=(mix(lo,hi,step(0.,d.xy))-o.xy)/(sign(d.xy)*max(abs(d.xy),1e-4));float zb=(ZB-o.z)/max(d.z,1e-3),T=min(min(e.x,e.y),zb);vec3 h=o+d*T;float I=0.,U=.3;vec2 g;vec3 n;
  if(T==zb){g=h.xy-S*.5;n=vec3(0,0,-1);}else if(T==e.x){g=vec2(h.z,h.y-S.y*.5);n=vec3(-sign(d.x),0,0);}else{g=vec2(h.x-S.x*.5,h.z);n=vec3(0,-sign(d.y),0);}
  float zs=CAM/(CAM+bz);vec2 wd=S*.5+(B.xy-S*.5)/zs;vec3 L=vec3(wd,bz)-h;float dl=length(L),lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
- float gr=max(ln(g.x,44.,w),ln(g.y,44.,w)),mi=max(ln(g.x,11.,w*.7),ln(g.y,11.,w*.7));
- float fade=exp(-h.z*.0022),mo=smoothstep(4.,70.,h.z);gr*=mo;mi*=mo;I=gr*(.065+lit*.80)*fade+mi*lit*.10+lit*.075;
+ vec3 rm=vec3(S-2.*${M}.,ZB),sq=50.*floor(rm/50.+.5)/rm,gp=vec3(h.xy-${M}.,h.z)*sq;vec2 gg=T==zb?gp.xy:T==e.x?gp.zy:gp.xz;float gr=max(ln(gg.x,50.,w),ln(gg.y,50.,w)),mi=max(ln(gg.x,12.5,w*.7),ln(gg.y,12.5,w*.7));
+ float fade=exp(-h.z*.0022*380./ZB),mo=smoothstep(4.,70.,h.z);gr*=mo;mi*=mo;I=gr*(.065+lit*.80)*fade+mi*lit*.10+lit*.075;
+ {float sm=T==zb?max(-sdb(h.xy),0.):ZB-h.z;I+=exp(-sm*.45)*(.18+lit*.5)+exp(-sm*.07)*(.04+lit*.12);} // the far square, as in 70-webgpu.js
  if(T==zb){ // pressure map on the back wall: the marble is the storm
   vec2 r=h.xy-wd;float bd=length(r);float an=atan(r.y,r.x);
   float pr=ns(h.xy*.0085+vec2(t*.05,-t*.03))*3.4+ns(h.xy*.021-vec2(t*.04))*1.1+4.6*exp(-bd*bd/(B.z*B.z*7.))+.16*sin(an*3.+bd*.045-t*2.)*exp(-bd*.008);

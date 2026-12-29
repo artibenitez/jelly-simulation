@@ -1,22 +1,26 @@
 // ---------- the hoop: a rigid glass ring on a short arm, on the back wall or one of the four sides. It stands exactly square to its wall. Clean through it, from either side, scores
-const RIM={ring:2.75,tube:.17,gap:.16,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips
+const RIM={ring:2.1,far:.15,tube:.17,gap:.16,e:.65,mu:.25}; // radii in marble radii; how much a hit on the rim gives back, and how much it grips; far: how much smaller a ring that faces you is at the back
+// the ones that lie flat, in a tall room and in a low one: how large, and between which depths the one on the back wall reaches out on its arm. In a low room you look along them, so they are larger and nearer; on a small screen held sideways a finger is coarse, so larger still
+const BASKET={tall:{ring:2.95,near:450,far:600},low:{ring:3.2,near:340,far:500},small:.5};
+function basket(){const k=clamp((H-600)/160,0,1),mix=n=>BASKET.low[n]+(BASKET.tall[n]-BASKET.low[n])*k,tiny=(1-k)*clamp((1-zoom)/.19,0,1);return{ring:mix('ring')+BASKET.small*tiny,near:mix('near'),far:mix('far'),under:1-.6*tiny}} // under: how often it hangs below your eye, where a throw sinks into it from above
 let hoop=null,score=0,wait=.9,lastWall=-1,over=0,rimmed=-9,scoreOn=0,going=0,dim=1;
 const SCORE={age:9,clean:0,broke:true},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
-// in the game the marble has weight, and the harder it is flicked the farther in it flies
-const HEFT={pull:600,in0:60,in1:.55,up:.6,up0:160,fall:260};
+const HEFT={pull:150,thick:.60,form:.00055}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
 const WALLS=[[0,1],[0,-1],[1,1],[1,-1],[2,-1]]; // left, right, top, bottom, back: axis, and which way is in
-function spawn(w,tries=0){const Q=RIM.ring*R,T=RIM.tube*R,off=Q+T+RIM.gap*R,rnd=(a,b)=>b>a?a+Math.random()*(b-a):(a+b)/2;
- if(w===undefined)do w=lastWall<0?4:Math.floor(Math.random()*5);while(w===lastWall);const[a,s]=WALLS[w];
+function spawn(w,tries=0){if(w===undefined)do{w=Math.floor(Math.random()*(lastWall<0?4:5));if(w===4&&Math.random()<.5)w=Math.floor(Math.random()*4)}while(w===lastWall);const[a,s]=WALLS[w];
+ // the hard one, on the back wall, comes half as often as the others, and never first
+ // which way it opens. From ceiling and floor it faces you. From the back wall it lies flat like a basket; from the sides either. One that faces you is easier to point at, so it is smaller
+ const B=basket(),flat=a===2||a===0&&Math.random()<.2,axis=flat?[0,1,0]:[0,0,1],Q0=(flat?B.ring:RIM.ring)*R,T=RIM.tube*R,off=Q0+T+RIM.gap*R,rnd=(a,b)=>b>a?a+Math.random()*(b-a):(a+b)/2;
  // anywhere from near to far: the farther, the harder. Beside it the marble always has room to pass
- const lo=[M+Q+T+2.15*R,M+Q+T+R*.5,REST+R],hi=[W-M-Q-T-2.15*R,H-M-Q-T-R*.5,BACK-off-R*.3],c=[0,1,2].map(i=>rnd(lo[i],hi[i]));c[a]=glass(a,s)+s*off;
+ const lo=[M+Q0+T+2.15*R,M+Q0+T+R*.5,REST+R],hi=[W-M-Q0-T-2.15*R,H-M-Q0-T-R*.5,BACK-off-R*.3],c=[0,1,2].map(i=>rnd(lo[i],hi[i]));const Q=flat?Q0:Q0*(1-RIM.far*clamp((c[2]-lo[2])/(hi[2]-lo[2]),0,1));c[a]=glass(a,s)+s*(off-Q0+Q);
  if(a!==0&&lo[0]>hi[0]){const h=Q+T+RIM.gap*R;c[0]=Math.random()<.5?M+h:W-M-h} // a narrow box: close to one side, so that the marble can get past on the other
- // which way it opens. From ceiling and floor it faces you. From the back wall it lies flat like a basket, above or below your eye so that you see into it; from the sides either
- const up=(c[1]-H/2)/(H/2),see=Math.abs(c[1]-H/2)*c[2]/(EYE+c[2]),flat=a===2||a===0&&see>H*.07&&Math.random()<.5,axis=flat?[0,1,0]:[0,0,1];
- if(a===2){const y=H/2-M-3*R;c[1]=H/2+(Math.random()<.65?-1:1)*rnd(y*.6,y)}
- // never on top of the marble
- if(Math.hypot(b.x-c[0],b.y-c[1],b.z-c[2])<Q+2.2*R&&tries<20)return spawn(undefined,tries+1);lastWall=w;
+ if(flat){const y=Math.min(H/2-M-3*R,275);c[1]=H/2+(Math.random()<B.under?1:-1)*rnd(y*.55,y);if(a===2)c[2]=rnd(B.near,B.far)} // well off your eye, so that you see into it
+ // never on top of the marble: another place on the same wall first, or the floor loses half of its turns to the others
+ if(Math.hypot(b.x-c[0],b.y-c[1],b.z-c[2])<Q+2.2*R&&tries<20)return spawn(tries<12?w:undefined,tries+1);lastWall=w;
  const from=[...c],to=[...c];from[a]=glass(a,s);to[a]-=s*Q; // the arm: straight out of the wall to the nearest point of the ring
  hoop={c,axis,Q,T,a,s,w,from,to,grow:0,v:0,glow:0,hit:0};over=side();going=0;rimmed=-9;pop(.62,260,.75)}
+// the room changes shape: the hoop goes with its wall and keeps its place along it, as far as it fits
+function carry(ow,oh){if(!hoop)return;const{c,from,to,a,s,Q,T}=hoop;[[ow,W,Q+T+2.15*R],[oh,H,Q+T+R*.5]].forEach(([o,n,m],i)=>{const lo=M+m,hi=n-M-m,x=i===a?(s>0?c[i]:n-o+c[i]):lo>hi?(c[i]<o/2?M+Q+T+RIM.gap*R:n-M-Q-T-RIM.gap*R):clamp(n/2+(c[i]-o/2)*(n-2*M)/(o-2*M),lo,hi),d=x-c[i];c[i]+=d;from[i]+=d;to[i]+=d});over=side();going=0}
 // a pop in the jelly where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
 // the score as a hologram: where the glass broke, moved in just far enough to be read whole, facing you and swinging a little. Gives its middle, its right and up, and how far it is unfolded
 const HOLO={at:[0,0,0],from:.16,len:1.6,flip:.55,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+2':String(score); // first what it was worth, then what you have
@@ -45,6 +49,7 @@ function tempo(real){SCORE.age+=real;WAVE.age+=real;if(SCORE.broke&&SCORE.age>1)
 function setGame(on){game=on;try{localStorage.setItem('marble-game',on?'on':'off')}catch(e){}hide();if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}else wait=.55;tally()}
 let tally=()=>{}; // tells the switch and VoiceOver; see 86-mode.js
 function hoopFrame(real,dt){if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)return;
- if(hoop){hoop.hit*=Math.exp(-real*7);if(!hoop.won){hoop.v+=((1-hoop.grow)*260-hoop.v*15)*dt;hoop.grow=clamp(hoop.grow+hoop.v*dt,0,1.2)}}
+ if(hoop){hoop.hit*=Math.exp(-real*7);{const d=[b.x-hoop.c[0],b.y-hoop.c[1],b.z-hoop.c[2]],on=holder!==null&&!hoop.won&&hoop.axis[1]===1&&d[1]<0&&Math.hypot(d[0],d[2])<hoop.Q-hoop.T-R*.3;hoop.lit=(hoop.lit||0)+((on?1:0)-(hoop.lit||0))*(1-Math.exp(-real*12))} // it glows a little when a drop would go through
+  if(!hoop.won){hoop.v+=((1-hoop.grow)*260-hoop.v*15)*dt;hoop.grow=clamp(hoop.grow+hoop.v*dt,0,1.2)}}
  else if(game&&hid&&W&&(wait-=dt)<=0){spawn();appear()}
  dim+=((hoop||!score||!game?1:.30)-dim)*(1-Math.exp(-real*(hoop?9:5)))} // the room holds its breath until the next one is there
