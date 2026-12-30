@@ -1500,7 +1500,7 @@ function rollTo(){const o=90*TURN.way,wheel=$('dial');
  TURN.x=leg.x;TURN.v=leg.v;TURN.k=clamp(leg.x,0,1)}
 function rolling(){if(!leg)return;requestAnimationFrame(rolling);const now=performance.now();
  if(wantStill){if(now-leg.since>400)takeStill(true);return} // nothing is being drawn: do not wait for ever
- heave(clamp((now-leg.at)/1000,0,.1)*.63/TURN.last);leg.at=now;const o=leg,e=HEAVY.ends,near=(x,v)=>Math.abs(x-o.to)<e&&Math.abs(v)<e*20;
+ heave(clamp((now-leg.at)/1000,0,.1)*.63/(calm?.24:TURN.last));leg.at=now;const o=leg,e=HEAVY.ends,near=(x,v)=>Math.abs(x-o.to)<e&&Math.abs(v)<e*20;
  if(o.s>=o.T&&near(o.x,o.v)&&near(o.y,o.u)){o.x=o.y=o.to;o.v=o.u=0;o.landing=true;rollTo();
   if(o.to)landing();else{TURN.show=o.from;flat(c);flat(ghost);picture(landing)}}else rollTo()} // turned back: the still lies on top until the live picture is of the old side again
 function landing(){leg=null;for(const e of[c,ghost,$('dial')])flat(e);dropStill(ghost);TURN.from=TURN.show;TURN.wheel=TURN.show==='wheel';$('dial').classList.toggle('on',TURN.wheel);TURN.busy=false;TURN.k=TURN.x=1;TURN.v=0;
