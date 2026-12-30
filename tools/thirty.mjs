@@ -6,7 +6,7 @@ const WHO={first:{aim:17,power:.20,see:.35,sag:.4,glow:false,rest:.45,way:9,quic
 export async function round(who,flick,seed,hz=60){const p=WHO[who],s=await load(root,{seed:seed*97+11,game:true,w,h,back}),dt=1000/hz;let sd=seed*7919+13;const u=()=>(sd=sd*16807%2147483647)/2147483647,g=()=>Math.sqrt(-2*Math.log(u()+1e-9))*Math.cos(6.283*u());
  s.ev('hid=true');s.run(400);s.ev('setGame(true)');const o={score:0,throws:0,made:0,third:[[0,0],[0,0],[0,0]],early:false,dead:0,ready:null,made0:0,glow:0,kept:0,lead:[]},st=()=>s.ev('({ph:ROUND.phase,left:ROUND.left,n:SCORE.n,h:hoop&&!hoop.won?project(hoop.c):null,hz:hoop&&hoop.c[2],grow:hoop?hoop.grow:0,pw:b.power,lit:holder!==null&&sure(),Z:zoom,ox:offX,oy:offY,z:b.z,PACE})');
  let mode='wait',at=0,t=0,ex=0,ey=0,want=1,from=null,eye=[],litT=0,shot=null,lastN=0,noHoop=0;const n0=s.ev('SCORE.n');
- for(;t<40;t+=dt/1000){s.frame(dt);const q=st(),m=s.J().seen,scr=a=>[a.x*q.Z+q.ox,a.y*q.Z+q.oy];if(q.ph==='intro'){if(q.h)o.early=true;continue}if(q.ph==='over')break;
+ for(;t<40;t+=dt/1000){s.frame(dt);const q=st(),m=s.J().seen,scr=a=>[a.x*q.Z+q.ox,a.y*q.Z+q.oy];if(q.ph==='intro'||q.ph==='count'){if(q.h)o.early=true;continue}if(q.ph==='over')break;
   if(q.ph==='play'){if(!q.h)o.dead+=dt/1000;if(o.ready===null&&q.grow>=.6)o.ready=30-q.left}
   eye.push([t,q.h&&q.grow>.5?scr(q.h):null,q.hz]);while(eye.length>2&&eye[1][0]<=t-p.see)eye.shift();const e=eye[0];
   if(q.n>n0+o.made){o.made++;if(shot){o.third[shot.k][1]++;if(shot.lit)o.kept++;shot=null}}
