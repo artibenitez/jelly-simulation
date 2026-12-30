@@ -1,8 +1,5 @@
 # Changelog
 
-## 2.0.2 (2026-12-30)
-- With the phone on its side the clock steps back during 3, 2, 1, so the figures no longer stand on it.
-
 ## 2.0.1 (2026-12-30)
 - GRAB, SPIN and FLICK stand in the dark between the big figure and the marble, larger, and touch neither on any screen; where there is no room the figure is smaller.
 - In the dark garden only the marble breathes. The crown and its lamp begin to ask once the light is there.

@@ -842,9 +842,9 @@ const FOOT=2.5*EYE/(EYE+90),teaches=()=>!played&&!ROOM.wheel;
 function lesson(){const m=project([W/2,H-M-R,REST]),h=clamp(H*.036*zoom,18,30)/zoom,gap=11/zoom,top=m.y-R*m.s-gap,c=Math.min(W*.215,H*.115,(top-h-gap-H/2)/FOOT);return{c,h,y:(H/2+c*FOOT+gap+top)/2}}
 const figureSize=()=>teaches()?lesson().c:Math.min(W*.215,H*.115);
 function countdown(){if(ROUND.phase!=='count'||!gpu)return[0,0];const k=clamp(ROUND.age%FIGURE/FIGURE,0,1),up=clamp(k/.55,0,1),go=clamp((k-.74)/.26,0,1),a=clamp(k/.10,0,1)*(1-go*go)*(1-hintOn);return[figure()+.98*a,calm?110:90+(BACK*.8-90)*(1-up)**3-400*go*go]}
-// the clock on the back wall: the figures, how bright, and the alarm, two flashes a second from 5.00 down (one, and softer, for those who asked for less motion). On a wide screen the 3, 2, 1 would stand on it, so there it steps back until the 1 has gone by
+// the clock on the back wall: the figures, how bright, and the alarm, two flashes a second from 5.00 down (one, and softer, for those who asked for less motion)
 function wallClock(){const p=ROUND.phase,n=Math.round(+clockText()*100),l=ROUND.left;if(p==='off'||!gpu)return{n:0,light:0,alarm:0};if(p==='intro')return{n,light:.42*clamp(ROUND.age/.4,0,1)*(1-hintOn),alarm:0};
- if(p==='over')return{n,light:0,alarm:0};if(p==='count')return{n,light:.42*(hw>hh*1.2?clamp(Math.max(1-ROUND.age/.2,(ROUND.age-COUNT+.26)/.26),0,1):1),alarm:0};if(p==='last')return{n,light:.85,alarm:.5};if(l>5)return{n,light:.42,alarm:0};
+ if(p==='over')return{n,light:0,alarm:0};if(p==='count')return{n,light:.42,alarm:0};if(p==='last')return{n,light:.85,alarm:.5};if(l>5)return{n,light:.42,alarm:0};
  const f=(.5+.5*Math.cos(6.28318*(5-l)*(calm?1:2)))**1.4,a=calm?.4+.25*f:.14+.86*f;return{n,light:.42+.63*a,alarm:a}}
 function overlay(){const say=saying(),key=[hw,hh,hintOn>.02&&scoreOn<=.02?hintOn.toFixed(2):'',scoreOn>.02?board():'',say?say+ROUND.phase:''].join('|');if(key===written&&gpu)return;written=key;hx.globalCompositeOperation='source-over';hx.fillStyle='#000';hx.fillRect(0,0,hw,hh);hx.globalCompositeOperation='lighter';
  if(opening()&&!say){const z=nameZ(),y=Math.max(1,z-1),m=hh*openY(),c=gpu?'w':'b',d=gpu?z*4.2:z*5.5;ink(c,gpu?1:hintOn);type(NAME,Math.round((hw-wide(NAME,z))/2),Math.round(m-d-z*2.5),z);if(!gpu){ink(c,hintOn*.8);type(HANDS,Math.round((hw-wide(HANDS,y))/2),Math.round(m+d-y*2.5),y)}}
