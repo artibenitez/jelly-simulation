@@ -13,33 +13,31 @@ function koiNew(f,how){const len=kS.len[0]+(kS.len[1]-kS.len[0])*(f.big??=kr())*
  if(how==='in'){const k=(EYE-300)/EYE,over=kr()<.35,s=kr()<.5?-1:1;f.at=over?[W/2+s*kr(10,70),H/2-H/2*k-30-kr(0,20),-300]:[W/2+s*(W/2*k+30+kr(0,25)),H/2+kr(-.18,.12)*H,-300];f.goal=[W/2-s*kr(10,80),H/2+kr(-.12,.18)*H,330];f.goalT=9;f.v=f.cruise*1.8;f.gaitT=5} // from behind your shoulder or over your head, close by, then in through the glass
  else{f.at=koiSpot(f,()=>[kr(M,W-M),kr(M+20,H-M-20),kr(...koiDeep(f))],o=>o.at);koiGoal(f)}
  const d=f.goal.map((g,i)=>g-f.at[i]);f.yaw=Math.atan2(d[0],d[2]);f.pitch=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.6,.6);f.lag.fill(f.yaw);f.tilt.fill(f.pitch);koiBody(f);f.old.set(f.cur);f.p.set(f.cur);return f}
-// ---------- the garden: what a finger is to a koi. It feels only how fast the fluid moves where it is: stirAt() (43-touch.js). Quiet draws it, haste drives it off
+// ---------- the garden: what a finger is to a koi. It feels only how fast the fluid moves where it is: stirAt() (48-stir.js). Quiet draws it, haste drives it off
 // bold, 0 to 1, is its own for the whole visit. A bold one comes at once and stays, flees only from a stronger push and is back sooner; a shy one never comes at all. Observed so of koi and other fish (research/koi-minds.md), though nobody has measured koi
-// guests: at most so many at the finger; shy: below this none comes; flee: how fast the fluid must move, for the shyest and for the boldest, points a second; bend: seconds of the first C; beat: of the strong strokes after it
-const MIND={guests:5,shy:.36,flee:[150,390],bend:.10,beat:[.35,.8],home:46};
-// the finger that is quiet, and has been for a while, nearest to this fish; one just lifted still counts for a moment
-function koiCall(f){let best=null,d=1e9;for(const o of TOUCH.values())if(o.slow>.5&&o.gone<1.4){const q=Math.hypot(o.x-f.at[0],o.y-f.at[1]);if(q<d){d=q;best=o}}return best}
+// guests: at most so many at the finger; shy: below this none comes; flee: the alarm that makes the shyest and the boldest bolt; bend: seconds of the first C; beat: of the strong strokes after it
+const MIND={guests:5,shy:.36,flee:[.06,.26],bend:.10,beat:[.35,.8],home:46};
 function koiFeel(f,h){f.wary=Math.max(0,(f.wary||0)-h);f.bored=Math.max(0,(f.bored||0)-h);
- const s=stirAt(...f.at),q=MIND.flee[0]+(MIND.flee[1]-MIND.flee[0])*f.bold;
- if(s>q&&!(f.bolt&&f.bolt.t<.6)){ // away from what moved it, a little to its own side, never towards your eye
-  let o=null,d=1e9;for(const p of TOUCH.values()){const e=Math.hypot(p.x-f.at[0],p.y-f.at[1]);if(p.v>60&&e<d){d=e;o=p}}const x=o?f.at[0]-o.x:kr(-1,1),y=o?f.at[1]-o.y:kr(-1,1),l=Math.hypot(x,y)||1,by=clamp((s/q-1)/1.6,.15,1);
-  f.bolt={t:0,by,beat:MIND.beat[0]+(MIND.beat[1]-MIND.beat[0])*by,yaw:Math.atan2(x/l+kr(-.25,.25),.35+f.at[2]/900+kr(0,.3)),pitch:clamp(y/l*.5,-.5,.5)};f.guest=null;f.wary=(8+22*(1-f.bold))*(.5+by);f.bored=0;return}
- if(s>q*.45&&!f.bolt&&f.gait!==1){f.gait=1;f.gaitT=kr(1,2)} // only noticed: it swims on a little brisker
- const c=koiCall(f);
- if(f.guest){f.guest.t+=h;if(!c&&!f.guest.left){f.guest.left=true;f.guest.stay=Math.min(f.guest.stay,f.guest.t+kr(.3,2.5))}if(c)f.guest.left=false;if(f.guest.t>f.guest.stay){f.guest=null;f.bored=kr(9,22);koiGoal(f)}else if(c)f.guest.o=c}
- else if(c&&f.mode==='swim'&&!f.wary&&!f.bored&&f.bold>MIND.shy&&c.slow>.6+(1-f.bold)*9+Math.max(0,f.at[2]-300)/500&&KOI.filter(o=>o.guest).length<MIND.guests)f.guest={o:c,t:0,stay:7+12*f.bold+kr(0,5),way:Math.atan2(f.at[1]-c.y,f.at[0]-c.x)}}
+ const S=stirAt(...f.at),s=S.alarm,q=MIND.flee[0]+(MIND.flee[1]-MIND.flee[0])*f.bold;
+ if(s>q&&!(f.bolt&&f.bolt.t<.6)){ // away from what moved the fluid, a little to its own side, never towards your eye
+  const x=S.at?f.at[0]-S.at[0]:kr(-1,1),y=S.at?f.at[1]-S.at[1]:kr(-1,1),l=Math.hypot(x,y)||1,by=clamp((s-q)/(1-q),.15,1);
+  f.bolt={t:0,by,beat:MIND.beat[0]+(MIND.beat[1]-MIND.beat[0])*by,yaw:Math.atan2(x/l+kr(-.25,.25),.35+f.at[2]/900+kr(0,.3)),pitch:clamp(y/l*.5,-.5,.5)};f.guest=null;f.tempt=0;f.wary=(8+22*(1-f.bold))*(.5+by);f.bored=0;return}
+ if(s>q*.4&&!f.bolt&&f.gait!==1){f.gait=1;f.gaitT=kr(1,2)} // only noticed: it swims on a little brisker
+ const call=S.alarm>.05?0:S.call,g=f.guest;f.tempt=clamp((f.tempt||0)+(call>.05?call*1.4:-.5)*h,0,9); // the longer a finger lies quiet, and the nearer, the more it is drawn
+ if(g){g.t+=h;if(call>.12){g.o=[...S.at];g.left=false}else if(!g.left){g.left=true;g.stay=Math.min(g.stay,g.t+kr(.3,2.5))}if(g.t>g.stay){f.guest=null;f.tempt=0;f.bored=kr(9,22);koiGoal(f)}}
+ else if(call>.05&&f.mode==='swim'&&!f.wary&&!f.bored&&f.bold>MIND.shy&&f.tempt>.45+(1-f.bold)*6&&KOI.filter(o=>o.guest).length<MIND.guests)f.guest={o:[...S.at],t:0,stay:7+12*f.bold+kr(0,5),way:Math.atan2(f.at[1]-S.at[1],f.at[0]-S.at[0])}}
 // a flight: the body bends into a C, head away; then strong strokes; then it glides, slower and slower. Returns true while it lasts
 function koiBolt(f,h){const o=f.bolt;o.t+=h;const e=turnTo(o.yaw-f.yaw),b=o.t<MIND.bend,k=b?1:.45;f.w+=(clamp(e*16,-15,15)*k-f.w)*(1-Math.exp(-(b?45:14)*h));f.yaw+=f.w*h;f.wp+=(clamp((o.pitch-f.pitch)*8,-5,5)*k-f.wp)*(1-Math.exp(-30*h));f.pitch+=f.wp*h;
  const go=o.t>MIND.bend*.6&&o.t<MIND.bend+o.beat,top=f.len**.5*(55+75*o.by);f.v+=((go?top:f.cruise)-f.v)*(1-Math.exp(-(go?11:1.5)*h));f.amp+=((go?.42:.05)-f.amp)*(1-Math.exp(-(go?14:5)*h));f.phase+=6.283*(go?Math.min(9,f.v/(.72*f.len)+2.5):.5)*h;
  if(o.t>MIND.bend+o.beat+.9){f.bolt=null;f.mode='swim';f.w=clamp(f.w,-1.3,1.3);koiGoal(f);return false}return true}
 // a guest: towards its own place round the finger, near the glass, slowly at the end; there it hangs, looks at the fingertip, noses up to it and draws back
-function koiVisit(f,h,d){const g=f.guest,o=g.o,all=KOI.filter(x=>x.guest).sort((a,b)=>a.guest.way-b.guest.way),n=all.length,i=all.indexOf(f),near=g.near=Math.hypot(o.x-f.at[0],o.y-f.at[1])<f.len*1.6+30&&f.at[2]<190;
+function koiVisit(f,h,d){const g=f.guest,o=g.o,all=KOI.filter(x=>x.guest).sort((a,b)=>a.guest.way-b.guest.way),n=all.length,i=all.indexOf(f),near=g.near=Math.hypot(o[0]-f.at[0],o[1]-f.at[1])<f.len*1.6+30&&f.at[2]<190;
  if(n>1){const a=all[(i+1)%n].guest.way-g.way+(i===n-1?6.283:0),b=g.way-all[(i+n-1)%n].guest.way+(i===0?6.283:0);g.way+=(a-b)*.5*h} // they make room for each other all round
- const nose=.5+.5*Math.sin(kTime*.9+f.seed*40),r=f.len*.36+10+22*(1-nose),z=MIND.home+26*f.seed+(i%2)*22,to=[o.x+Math.cos(g.way)*r,o.y+Math.sin(g.way)*r,z];
+ const nose=.5+.5*Math.sin(kTime*.9+f.seed*40),r=f.len*.36+10+22*(1-nose),z=MIND.home+26*f.seed+(i%2)*22,to=[o[0]+Math.cos(g.way)*r,o[1]+Math.sin(g.way)*r,z];
  if(!near){for(let a=0;a<3;a++)d[a]=to[a]-f.at[a];return Math.hypot(...d)}
  // near: it looks at the finger; its speed is what brings its middle to its place, on or back
  g.creep=clamp(((to[0]-f.at[0])*f.dir[0]+(to[1]-f.at[1])*f.dir[1]+(to[2]-f.at[2])*f.dir[2])*1.1,-14,f.cruise*.9);
- const s=1-Math.exp(-1.3*h);f.at[0]+=(to[0]-f.at[0])*s*.5;f.at[1]+=(to[1]-f.at[1])*s*.5;f.at[2]+=(to[2]-f.at[2])*s*.5;d[0]=o.x-f.at[0];d[1]=o.y-f.at[1];d[2]=clamp(18-f.at[2],-40,10);return Math.hypot(...d)}
+ const s=1-Math.exp(-1.3*h);f.at[0]+=(to[0]-f.at[0])*s*.5;f.at[1]+=(to[1]-f.at[1])*s*.5;f.at[2]+=(to[2]-f.at[2])*s*.5;d[0]=o[0]-f.at[0];d[1]=o[1]-f.at[1];d[2]=clamp(18-f.at[2],-40,10);return Math.hypot(...d)}
 // the coat that is worn least just now, so that all eight are to be seen
 function koiCoat(f){const n=Array(8).fill(0);for(const o of KOI)if(o!==f&&o.at)n[o.kind]++;const least=Math.min(...n),c=[];n.forEach((x,i)=>x===least&&c.push(i));return c[Math.floor(kr(0,c.length-.001))]}
 // how deep it likes to be: some near, where you see them well, some far down in the dark, the others between
@@ -70,7 +68,7 @@ function koiMind(f,h){f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.a
  f.lag[0]=f.yaw;f.tilt[0]=f.pitch;const flow=Math.min(.9,(f.v/(f.len/7)+1.5)*h);for(let i=6;i>0;i--){f.lag[i]+=(f.lag[i-1]-f.lag[i])*flow;f.tilt[i]+=(f.tilt[i-1]-f.tilt[i])*flow}
  for(let i=1;i<7;i++){f.lag[i]=f.lag[i-1]+clamp(f.lag[i]-f.lag[i-1],-.3,.3);f.tilt[i]=f.tilt[i-1]+clamp(f.tilt[i]-f.tilt[i-1],-.2,.2)}
  const c=Math.cos(f.pitch);f.dir=[c*Math.sin(f.yaw),Math.sin(f.pitch),c*Math.cos(f.yaw)];for(let a=0;a<3;a++)f.at[a]+=f.dir[a]*f.v*h;f.roll+=(clamp(f.w*.28,-.45,.45)-f.roll)*(1-Math.exp(-5*h));koiBody(f);
- if(f.guest||f.bolt){let z=9;for(let i=0;i<8;i++)z=Math.min(z,f.cur[i*3+2]);if(z<9)f.at[2]+=(9-z)*(1-Math.exp(-14*h))} // whatever it does so close to you, it stays behind the glass
+ if(f.guest||f.bolt){let z=9;for(let i=0;i<8;i++)z=Math.min(z,f.cur[i*3+2]);if(z<9)f.at[2]+=(9-z)*(1-Math.exp(-30*h))} // whatever it does so close to you, it stays behind the glass
  f.fade=clamp(f.fade+h*(f.spare?-.4:f.mode==='in'?4:.9),0,1);return f.mode==='out'&&f.cur[23]>BACK+40}
 function koiTick(h){kTime+=h;
  for(const f of KOI){f.old.set(f.cur);if(f.rest>0){if((f.rest-=h)<=0)koiNew(f,'in');continue}if(f.spare&&!f.fade)continue; // rests, unseen, until the phone has room for it again
@@ -86,7 +84,7 @@ function koiSchool(){const who=Math.floor(kr(0,kS.n-.001));for(let i=0;i<kS.n;i+
 // another side comes into view: its own school, where it was left
 function koiSide(){const s=SCHOOL[TURN.show]||SCHOOL.gauntlet;if(s===kS)return;if(kS){kS.fish=KOI.slice();kS.next=kNext}kS=s;KOI.length=0;KOI.push(...s.fish||[]);kNext=s.next??9;kLast=null}
 function koiStep(dt){if(!W)return;koiSide();if(!KOI.length)koiSchool();{const n=koiRoom();for(let i=0;i<KOI.length;i++)KOI[i].spare=i>=n}
- koiStep.left=(koiStep.left||0)+dt;let n=0;while(koiStep.left>=KH&&n++<12){koiStep.left-=KH;if(kS===SCHOOL.garden)touchStep(KH/PACE);koiTick(KH)}const k=clamp(koiStep.left/KH,0,1);
+ koiStep.left=(koiStep.left||0)+dt;let n=0;while(koiStep.left>=KH&&n++<12){koiStep.left-=KH;koiTick(KH)}const k=clamp(koiStep.left/KH,0,1);
  const m=[b.x,b.y,b.z],from=kLast&&Math.hypot(m[0]-kLast[0],m[1]-kLast[1],m[2]-kLast[2])<22000*dt+40?kLast:m;kLast=m;
  for(const f of KOI){for(let i=0;i<24;i++)f.p[i]=f.old[i]+(f.cur[i]-f.old[i])*k;if(f.rest>0){f.fade=0;continue}
   let best=1e9;if(TURN.show==='gauntlet'&&f.fade>.25&&Math.hypot(m[0]-f.at[0],m[1]-f.at[1],m[2]-f.at[2])<f.len+R*2+Math.hypot(m[0]-from[0],m[1]-from[1],m[2]-from[2])){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.7;if(e<best){best=e;if(e<0)f.hitU=i+k}}}
