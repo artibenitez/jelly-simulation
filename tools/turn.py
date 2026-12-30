@@ -12,7 +12,7 @@ ARGS=eval(re.search(r"args=(\[[^\]]*\])",(here/'capture.py').read_text())[1]);ba
 def ok(n,v,x=''):
     global bad;bad+=not v;print('ok  ' if v else 'FAIL',n,x,flush=True)
 NOCOPY="{const d=CanvasRenderingContext2D.prototype,f=d.drawImage;d.drawImage=function(i,...a){if(i.id==='c')return;return f.call(this,i,...a)}}" # hands over nothing
-SPY="""window.__made=[];window.__code=[];{const m=GPUDevice.prototype.createShaderModule;GPUDevice.prototype.createShaderModule=function(d){__code.push([d.label||'?',d.code]);return m.call(this,d)};const rd=GPUAdapter.prototype.requestDevice;GPUAdapter.prototype.requestDevice=async function(...a){const d=await rd.apply(this,a);let lose;Object.defineProperty(d,'lost',{value:new Promise(r=>lose=r)});__made.push(()=>{d.destroy();lose({reason:'unknown',message:'test'})});return d}}"""
+SPY="""window.__made=[];window.__code=[];{const m=GPUDevice.prototype.createShaderModule;GPUDevice.prototype.createShaderModule=function(d){__code.push([d.label||'?',d.code]);return m.call(this,d)};const rd=GPUAdapter.prototype.requestDevice;GPUAdapter.prototype.requestDevice=async function(...a){const d=await rd.apply(this,a);let lose;const live=new Map();for(const k of['createTexture','createBuffer']){const f=d[k].bind(d);d[k]=o=>{const x=f(o),kill=x.destroy.bind(x);live.set(x,k==='createBuffer'?o.size:1);x.destroy=()=>{live.delete(x);kill()};return x}}window.__live=()=>[live.size,[...live.values()].reduce((a,b)=>a+b,0)];Object.defineProperty(d,'lost',{value:new Promise(r=>lose=r)});__made.push(()=>{d.destroy();lose({reason:'unknown',message:'test'})});return d}}"""
 REST="""(()=>{const s=e=>[e.style.transform,e.style.opacity,e.style.visibility].join(''),g=$('ghost');return{side:TURN.side,show:TURN.show,wheel:TURN.wheel,busy:TURN.busy,phase:ROUND.phase,left:ROUND.left,koi:KOI.length,game,c:s(c),dialOn:$('dial').classList.contains('on'),ghost:g.hidden?0:1,big:g.width*g.height}})()"""
 with sync_playwright() as p:
     br=p.chromium.launch(args=ARGS)
@@ -60,12 +60,12 @@ with sync_playwright() as p:
         for sel in('#bead','x','#mode','#mode'):
             t0=time.time();q.off() if sel=='x' else q.tap(sel);d=q.rest();t.append(round((time.time()-t0)*1000));good=good and q.clean(d)
         seen=q.g.evaluate('__seen');ok('reduced motion: never a turn, but a quick fade',good and not any('rotate' in x[0] for x in seen) and any(re.search(r'0\.[1-9]',x[1]) for x in seen) and not q.er,t);q.x.close()
-        q=Page(js=NOCOPY);q.ev('TURN.last=3;0');low=[]
+        q=Page(js=NOCOPY);q.g.add_style_tag(content='.pane{display:none!important}');q.ev('TURN.last=3;0');low=[] # the dusk of a side that turns away is George\'s, and may be as dark as he likes: here it is the picture under it that counts
         for sel in('#mode','#mode','#bead'):
             q.tap(sel)
             for k in range(3):q.g.wait_for_timeout(250);low.append([round(q.ev('TURN.k'),2),q.light(f'nocopy{sel[1]}{k}.png')])
             d=q.rest()
-        ok('no copy to be had: it still turns, lands, and never shows a black side',q.clean(d) and d['wheel'] and all(l>40 for k,l in low if abs(k-.5)>.2 and k>0) and not q.er,low);q.x.close()
+        ok('no copy to be had: it still turns, lands, and the picture under the dusk is never black',q.clean(d) and d['wheel'] and all(l>40 for k,l in low if abs(k-.5)>.2 and k>0) and not q.er,low);q.x.close()
     if which!='old':
         q=Page(True,js=SPY+'window.__late=6000;',size=(320,560));q.g.wait_for_timeout(1500)
         code=q.g.evaluate('__code');traps=[]
@@ -77,5 +77,10 @@ with sync_playwright() as p:
             q.ev("TURN.last=8;0");q.tap(sel);q.g.wait_for_function("__ev('!wantStill&&TURN.k>.12&&TURN.k<.5')",timeout=60000);d=q.ev(REST);f=q.ev('KOI.filter(f=>f.fade>.9).length');ok(f'to the {name}: the old picture rides away, and the koi are there from the first moment',q.ev('!STILL.bad&&STILL.good>0') and d['ghost']==1 and not q.ev('BOOT.bad.length') and f>=d['koi']-2,[d['koi'],f,d['ghost']]);d=q.rest(60000);ok('  lands',q.clean(d) and d['show']==name)
         q.off();q.rest(60000);q.ev("TURN.last=4;0");q.tap('#mode');q.g.wait_for_timeout(700);q.g.evaluate('__made.at(-1)()');d=q.rest(60000);ok('the chip lost in the middle: lands all the same',q.clean(d) and d['side']=='arena',d['side'])
         q.g.wait_for_function('__made.length>1',timeout=60000);q.g.wait_for_timeout(8000);n=q.ev('stats.drawn');q.g.wait_for_timeout(5000);ok('and draws again with the new one',q.ev('stats.drawn')>n)
-        q.g.evaluate('__made.at(-1)()');q.tap('#mode');d=q.rest(60000);ok('lost just before a turn: does not wait for ever',q.clean(d) and d['side']=='front',d['side']);ok('no page errors',not q.er,q.er[:3]);q.x.close()
+        # fifty turns: what the chip holds, and what the page holds, before and after
+        L=lambda:q.g.evaluate('__live()');q.ev("TURN.last=.2;0");q.rest(60000)
+        def go(n):
+            for i in range(n):q.ev(["turnGame(true)","turnGame(false)","openWheel()","closeWheel()"][i%4]+",0");q.g.wait_for_timeout(30);q.rest(90000)
+        go(4);q.g.wait_for_timeout(2500);a=L();go(48);q.g.wait_for_timeout(2500);z=L();d=q.ev(REST);ok('fifty turns: the chip holds what it held',a==z and d['big']<=1,[a,z,q.ev('STILL.good')])
+        q.g.evaluate('__made.at(-1)()');q.tap('#mode');d=q.rest(60000);ok('lost just before a turn: does not wait for ever',q.clean(d) and d['side']=='arena',d['side']);ok('no page errors',not q.er,q.er[:3]);q.x.close()
 print('all ok' if not bad else f'{bad} FAILED');sys.exit(bad>0)
