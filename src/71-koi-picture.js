@@ -4,9 +4,8 @@ const KOI_MAX=40,koiBuf=new Float32Array(KOI_MAX*48);
 // smaller and smaller pictures of the coats, each the mean of four dots of the last, so that the scales of a far fish melt instead of glittering. Four halvings: then a coat is still four rows high
 function koiLevels(d){const L=[d];for(let n=256;n>=32;n/=2){const a=L[L.length-1],o=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++)for(let c=0;c<4;c++){const i=(y*2*n*2+x*2)*4+c;o[(y*n+x)*4+c]=(a[i]+a[i+4]+a[i+n*8]+a[i+n*8+4]+2)>>2}L.push(o)}return L}
 WG.koi=`struct F{p:array<vec4f,8>,a:vec4f,b:vec4f,h:vec4f,g:vec4f}; // a: length, girth, coat, seed. b: presence, torn, tail nearer, the star of the end screen. h: where it was pierced. g: slip aside, light, how much of the marble's colour
-@group(0) @binding(1) var<storage,read> K:array<F>;@group(0) @binding(2) var smp:sampler;@group(0) @binding(3) var coat:texture_2d<f32>;@group(0) @binding(4) var<storage,read> C:array<vec4u>;@group(0) @binding(5) var SK:texture_2d<f32>;@group(0) @binding(6) var LT:texture_2d<f32>;
+@group(0) @binding(1) var<storage,read> K:array<F>;@group(0) @binding(2) var smp:sampler;@group(0) @binding(3) var coat:texture_2d<f32>;@group(0) @binding(4) var<storage,read> C:array<vec4u>;@group(0) @binding(6) var LT:texture_2d<f32>;
 fn sun(x:vec3f)->f32{let y=max(x.y-SF,0.);let q=vec2f(x.x-M-u.padO[2].x*y,x.z-u.padO[2].y*y)/vec2f(u.S.x-2.*M,u.ZD.x);let m=textureSampleLevel(LT,smp,q,0.);let k=y/u.S.y;return mix(mix(m.r,m.g,smoothstep(0.,.32,k)),m.b,smoothstep(.32,1.,k))*exp(-y*.0008)*smoothstep(0.,320.,u.padO[2].z-y*.85);} // how much sun a point of the room gets: straight up the sun's way to the surface, softer the deeper
-fn slope(p:vec2f)->vec2f{let e=vec2f(4.5,0.);return vec2f(textureSampleLevel(SK,smp,(p+e.xy)/u.S,0.).r-textureSampleLevel(SK,smp,(p-e.xy)/u.S,0.).r,textureSampleLevel(SK,smp,(p+e.yx)/u.S,0.).r-textureSampleLevel(SK,smp,(p-e.yx)/u.S,0.).r)/9.;}
 struct V{@builtin(position) p:vec4f,@location(0) w:vec3f,@location(1) n:vec3f,@location(2) q:vec2f,@location(3) s:vec2f,@location(4) @interpolate(flat) i:u32,@location(5) wound:f32,@location(6) fin:vec2f,@location(7) m:vec3f}; // q: place on the coat. fin: how far out on a fin, and which ray. m: place on the shape, nose at -.5
 // the coats: 512 x 512, a row of 64 for each of eight; columns 0..495 the body, the last 16 a fin
 fn fur(k:f32,q:vec2f,l:f32)->vec4f{let e=.5*exp2(l);return textureSampleLevel(coat,smp,vec2f(clamp(q.x*496.,e,495.5-e)/512.,(k+clamp(q.y,e/64.,1.-e/64.))/8.),l);}
@@ -23,7 +22,7 @@ fn axes(i:u32,s:f32)->A{let o=spine(i,s);let t=normalize(spine(i,min(s+.04,1.))-
  // torn: the body swells away from the hole, and comes home as it heals
  let bl=f.b.y;let cc=a.o;let near=exp(-dot(cc-f.h.xyz,cc-f.h.xyz)/(L*L*.032));
  if(bl>.003){P+=normalize(P-f.h.xyz+vec3f(.01))*near*bl*bl*G*(.45+.35*sin(m.x*61.+t*13.)*sin(m.y*47.-t*9.));}
- let sc=on(P);var w=sc.xy;if(u.padO[1].x>0.&&P.z>-60.){w+=slope(w)*SKB;}o.wound=bl*near;
+ let sc=on(P);var w=sc.xy;o.wound=bl*near;
  if(bl>.003){let y=floor(w.y/(11.*sc.z+3.));let j=hs(vec2f(y,floor(t*11.)))-.5;w.x+=(j*.35+.5*sin(w.y*.23+t*19.)*.5)*bl*bl*(.4+near)*(6.+20.*sc.z);w+=f.g.xy*(8.+26.*sc.z);}
  let ck=CAM+P.z;o.p=vec4f(w.x/u.S.x*2.-1.,1.-w.y/u.S.y*2.,0.,1.);if(ck<60.){o.p=vec4f(3.,3.,0.,1.);}o.w=P;o.n=N;o.q=co.xy;o.fin=vec2f(fr,co.z);o.m=m;o.s=w;o.i=i;return o;}
 // torn, the whole fish goes out of focus: soft copies of it slide apart and back (koiList), its coat runs, and it is drawn in fine squares, a few of them missing near the hole
@@ -36,7 +35,7 @@ fn axes(i:u32,s:f32)->A{let o=spine(i,s);let t=normalize(spine(i,min(s+.04,1.))-
 
  if(bl>.01||lens>.01){let d=bl*.075+lens*.035;tx=(tx+fur(kd,Q+vec2f(d,0.),lod)+fur(kd,Q-vec2f(d,0.),lod))/3.;}
  let fz=vec2f(16.,64.);let tf=web(kd,o.fin,clamp(.5*log2(max(dot(gx*fz,gx*fz),dot(gy*fz,gy*fz))+1e-6)-.5,0.,2.5));
- let lm=u.wb.xyz-o.w;let ll=length(lm);let glow=exp(-max(ll-u.wb.w,0.)*.011);
+ let lm=u.wb.xyz-o.w;let ll=length(lm);let glow=u.padO[0].y*exp(-max(ll-u.wb.w,0.)*.011);
  var I=0.;var a=0.;
  {let rim=pow(1.-min(fc,1.),2.6);let top=max(dot(N,normalize(vec3f(-.35,-.85,-.40))),0.);
   let sun=pow(.5+.5*sin(o.w.x*.055+2.1*sin(o.w.z*.031+t*.7)+1.7*sin(o.w.y*.043-t*.5)),7.); // light through moving water, on their backs
@@ -58,7 +57,7 @@ fn axes(i:u32,s:f32)->A{let o=spine(i,s);let t=normalize(spine(i,min(s+.04,1.))-
  if(u.HF.w>.02){let hc=on(u.HC.xyz);let l=abs(length(o.s-hc.xy)-u.HC.w*hc.z)-u.HA.w*hc.z;let fr=step(z,u.HC.z);vis*=1.-(1.-smoothstep(.3,1.8,l))*mix(1.,.85,fr);vis*=1.-.45*fr*exp(-max(l,0.)*.09);}
  // the walls are open to them: what is outside is not there, and where a body goes through, the wall lights a thin line round it
  if(z>0.){let iw=min(-sdb(o.w.xy),u.ZD.x-z)+f.b.w*1e3;vis*=smoothstep(0.,2.5,iw);I+=.75*exp(-max(iw,0.)*.42)*tx.a;}
- let T=clamp(tx.g*(.35+.65*tx.a)*1.0+f.g.w*.8+glow*.35,0.,1.);I=I*mix(1.,.86,tx.g)*mix(deep*mix(.45,1.,u.fl),.80,f.b.w)+shell(o.w)*.25*tx.a;I*=1.+(.85*(1.-near)-.12*near)*u.padO[0].x;{let s=sun(o.w);let day=mix(1.,.52+.95*s,u.padO[2].w);let night=u.padO[0].y*.593/mix(.45,1.,u.fl);I=I*max(day,night)+u.padO[2].w*s*.16*max(-N.y,0.)*tx.a;} // in a shaft its back lights up, in a pad's shade it goes dark; but never darker than its own glow in the night before the dawn, so that no light takes light away (.593: mix(.45,1.,DAWN.dark))
+ let T=clamp(tx.g*(.35+.65*tx.a)*1.0+f.g.w*.8+glow*.35,0.,1.);I=I*mix(1.,.86,tx.g)*mix(deep*mix(.45,1.,u.fl),.80,f.b.w)+shell(o.w)*.25*tx.a;I*=1.+(.85*(1.-near)-.12*near)*u.padO[0].x;{let s=sun(o.w);let day=mix(1.,.52+.95*s,u.padO[2].w);let night=u.padO[0].x*.593/mix(.45,1.,u.fl);I=I*max(day,night)+u.padO[2].w*s*.16*max(-N.y,0.)*tx.a;} // in a shaft its back lights up, in a pad's shade it goes dark; but never darker than its own glow in the night before the dawn, so that no light takes light away (.593: mix(.45,1.,DAWN.dark))
  a=clamp(a*vis,0.,1.);
  return vec4f(I*vis,mix(.10,.75,1.-deep)*a,T*a,a);}`;
 // the star of the end screen: one bright koi that swims slow rounds inside the ring of the card, always in the room under the figures, near you one way and farther off on the way back. It bends along its own way, and only the picture knows it
