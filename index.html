@@ -1229,7 +1229,7 @@ fn sun(x:vec3f)->f32{let y=max(x.y-SF,0.);let q=vec2f(x.x-M-u.padO[2].x*y,x.z-u.
 // the light that the fluid throws to the eye on its way down: a few steps along the line of sight, each asks the map. Strongest towards the sun, and less and less with depth. It has no edges, so it is drawn small, a fifth as wide and as high as the picture, and laid over it
 fn shafts(rd:vec2f)->f32{let K=u.padO[2].w;if(K<=0.){return 0.;}let n=u.LN.w;let h=u.S*.5-M;let end=min(1.+u.ZD.x/CAM,min(h.x/max(abs(rd.x)/CAM,1e-4),h.y/max(abs(rd.y)/CAM,1e-4))/CAM);if(end<=1.){return 0.;}
  var a=0.;var s0=1.;for(var i=1.;i<=n;i+=1.){let s1=1.+(end-1.)*pow(i/n,1.35);let s=mix(s0,s1,.5);let x=vec3f(u.S*.5+rd*s,(s-1.)*CAM);a+=max(sun(x)-.14,0.)*exp(-x.z*.0016)*(s1-s0)*CAM;s0=s1;}
- let v=normalize(vec3f(rd,CAM));let up=dot(v,-normalize(vec3f(u.padO[2].x,1.,u.padO[2].y)));return K*a*.00112*(.34+1.5*pow(clamp(up+.12,0.,1.),1.6));}
+ let v=normalize(vec3f(rd,CAM));let up=dot(v,-normalize(vec3f(u.padO[2].x,1.,u.padO[2].y)));let l=K*a*.00112*(.34+1.5*pow(clamp(up+.12,0.,1.),1.6));return l/(1.+.75*l);}
 @fragment fn fs(o:V)->@location(0) vec4f{return vec4f(shafts(o.v*u.S-u.S*.5),0.,0.,1.);}`,
 // the skin of the fluid: h how high it stands (points; a dent is below 0), g how fast. A thick sheet held at the frame: rings run through it slowly and lose themselves. G, GV: the fingers on it
 // what the surface lets through, seen from above: across is x, down is the depth of the room. Open water between leaves that nobody sees, darkness under each pad, and the light gathered along its rim. r, g, b: the same, softer and softer, for places deeper and deeper down
@@ -1290,7 +1290,7 @@ struct V{@builtin(position) p:vec4f,@location(0) q:vec2f,@location(1) @interpola
  else if(ink){if(p.l>0.){br=mix(.30,.12,p.o)*smoothstep(0.,1.,p.l/max(p.r.x*.8,.01));z=1.1;if(p.r.y>.993){gt=1.;z=4.5;br*=1.6;}}}
  else{br=min(.6,max(p.l,0.)*1.3);if(p.r.y>.93){gt=1.;z=4.5*smoothstep(0.,.3,p.l)*clamp(s*1.25,.75,1.4)+1.;}}
  br*=p.e*1.2*exp(-max(p.p.z,-60.)*.0026*(380./max(u.ZD.x,380.))); // one law of depth for everything
- if(mo){br*=mix(1.,.55+2.6*sun(p.p),u.padO[2].w);} // dust lights up where it drifts through the sun
+ if(mo){br*=mix(1.,.85+2.3*sun(p.p),u.padO[2].w);} // dust lights up where it drifts through the sun
  let mb=on(u.wb.xyz);let over=1.-smoothstep(.97,1.05,length(w-mb.xy)/(u.wb.w*mb.z)); // over the marble: what lies behind goes out at its rim, and only a few pass in front
  if(s<mb.z||(mo&&p.r.y<.93)){br*=1.-over;}
  let c=vec2f(f32(n&1u),f32(n>>1u));let q=(w+(c-.5)*z)/u.S;o.p=vec4f(q.x*2.-1.,1.-q.y*2.,0.,1.);if(br<.012){o.p=vec4f(2.,2.,0.,1.);}o.q=c-.5;o.b=vec2f(br,gt);return o;}
@@ -1358,7 +1358,7 @@ fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec4f{let gz=vec2f(8.4,6.);let gg=g+vec2f
 // the lily pads, seen a little from below: thin leaves of dots with a slit, the light coming faintly through between the veins and past the rim. x light, y how much it hides, z how far, in focal lengths
 fn lily(rd:vec3f)->vec3f{var o=vec3f(0.,0.,1e9);let eye=ey();for(var i=0;i<i32(u.padO[1].w);i++){let a=u.PD[i*2];let b=u.PD[i*2+1];let n=vec3f(-b.x,1.,-b.y);let c=vec3f(a.x,SF+b.z,a.y);let s=dot(c-eye,n)/dot(rd,n);if(!(s>1.)||s>=o.z){continue;}
   let X=eye+rd*s-c;let w=X.xz;let l=length(w);if(l>a.z*1.02){continue;}let g=atan2(w.y,w.x)-a.w;let an=abs(atan2(sin(g),cos(g)));let q=l/a.z;let px=s*s*1.3/max(-rd.y/CAM*s,.12)*.35;
-  let slit=an*l-mix(0.,.15,q)*a.z;let wave=a.z*(1.-.022*sin(an*9.+b.w*7.));let ed=min(wave-l,slit);let on=smoothstep(-.5*px,.7*px,ed);if(on<=0.){continue;}
+  let slit=an*l-mix(0.,.15,q)*a.z;let wave=a.z*(1.-.009*sin(an*9.+b.w*7.));let ed=min(wave-l,slit);let on=smoothstep(-.5*px,.7*px,ed);if(on<=0.){continue;}
   let k=(an/3.14159)*7.;let f=abs(fract(k)-.5)*2.;let vein=smoothstep(.9-.16*q,1.,1.-abs(f-smoothstep(.5,1.,q)*.34))*smoothstep(1.,.8,q);
   let bead=.72+.28*smoothstep(.42,.20,length(fract(w/5.2)-.5))*smoothstep(3.2,1.4,s)*1.6;let sky=mix(.35,1.,sun(vec3f(c.x,SF,c.z)+vec3f(w.x,0.,w.y)/max(l,1.)*a.z*1.22));
   let I=((.150+.06*q)*bead*(1.-.25*vein)+vein*.26*(1.-.35*q)*smoothstep(4.2,1.8,s)+exp(-ed*.42/max(px,.6))*.40+exp(-ed*.10)*.07)*sky*exp(-max(c.z,0.)*.0010);o=vec3f(I,on,s);}
@@ -1449,9 +1449,9 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  if(u.FX.z>.5){let n=u32(u.FX.z);let al=fract(u.FX.z)/.98;I*=1.-.28*al;G*=1.-.28*al;let c=min(u.S.x*.215,u.S.y*.115);var k=0.;for(var i=4;i>=0;i--){let far=(CAM+u.FX.w+f32(i)*9.)/CAM;if(far<.12){continue;}let q=(p-S*.5)*far/c+vec2f(1.5,2.5);if(any(q<vec2f(0.))||q.x>=3.||q.y>=5.){continue;}
    let e=abs(fract(q)-.5);let on=f32((FIG[n]>>((4u-u32(q.y))*3u+2u-u32(q.x)))&1u)*smoothstep(.5,.475,max(e.x,e.y))*select(1.,step(far,1./mb.z),tm<1e8);let edge=smoothstep(.40,.47,max(e.x,e.y));if(on>0.){k=max(k*(1.-on*.5),on*select(.07+.13*edge,.20+.80*edge+.10*smoothstep(-.5,.5,.5-fract(q.y)),i==0));}}
   k*=al*(.88+.12*step(.5,fract(p.y/4.)));I=max(I*(1.-min(k,1.)*.6),k);let m=min(k*2.2,1.);T=mix(T,0.,m);C=mix(C,0.,m);red*=1.-m;}
- // the skin shines as a wet thing does: a glint only where it leans just so towards the lamp, a crescent in a dent, thin arcs on the rings; and the pit of a dent is dark
+ // the skin shines as a wet thing does: a glint only where it leans just so towards the lamp, a crescent in a dent (by day half as bright as in the dark, where it is the invitation), thin arcs on the rings; and the pit of a dent is dark
  if(u.padO[1].x>0.){let q=(sl-vec2f(-.10,-.21))/.075;let r=(sl-vec2f(-.022,-.052))/.021;let brk=.55+.45*nz(p*.09+vec2f(u.t*.3,0.));
-  I=I*(1.-.65*clamp(-hh*.045,0.,1.))+brk*(.48*max(exp(-dot(q,q))-.001,0.)+.17*max(exp(-dot(r,r))-.002,0.)+.10*max(dot(sl,vec2f(-.42,-.90)),0.));}
+  I=I*(1.-.65*clamp(-hh*.045,0.,1.))+brk*(mix(.48,.24,smoothstep(0.,600.,u.padO[2].z))*max(exp(-dot(q,q))-.001,0.)+.17*max(exp(-dot(r,r))-.002,0.)+.10*max(dot(sl,vec2f(-.42,-.90)),0.));}
  // the wheel floats before the glass: under it lies its shadow, round it the light of its lamps, in the marble's colour
  if(u.padO[0].z>0.){let W=u.padO[0].z;let l=length(p-S*.5);let lo=length(p-S*.5-vec2f(0.,W*.10));let sh=smoothstep(W*1.12,W*.92,lo)*smoothstep(W*.34,W*.50,lo);I*=1.-.75*sh;G*=1.-.75*sh;let g=exp(-max(l-W,0.)*.030)*.060*step(sd,0.);I+=g;T=max(T,min(1.,g*13.));}
  return vec4f(max(I+G,0.),clamp(C,0.,1.),clamp(T,0.,1.),1.-clamp(red,0.,1.));}`,
@@ -1625,7 +1625,7 @@ fn axes(i:u32,s:f32)->A{let o=spine(i,s);let t=normalize(spine(i,min(s+.04,1.))-
  if(u.HF.w>.02){let hc=on(u.HC.xyz);let l=abs(length(o.s-hc.xy)-u.HC.w*hc.z)-u.HA.w*hc.z;let fr=step(z,u.HC.z);vis*=1.-(1.-smoothstep(.3,1.8,l))*mix(1.,.85,fr);vis*=1.-.45*fr*exp(-max(l,0.)*.09);}
  // the walls are open to them: what is outside is not there, and where a body goes through, the wall lights a thin line round it
  if(z>0.){let iw=min(-sdb(o.w.xy),u.ZD.x-z)+f.b.w*1e3;vis*=smoothstep(0.,2.5,iw);I+=.75*exp(-max(iw,0.)*.42)*tx.a;}
- let T=clamp(tx.g*(.35+.65*tx.a)*1.0+f.g.w*.8+glow*.35,0.,1.);I=I*mix(1.,.86,tx.g)*mix(deep*mix(.45,1.,u.fl),.80,f.b.w)+shell(o.w)*.25*tx.a;I*=1.+(.85*(1.-near)-.12*near)*u.padO[0].x;{let s=sun(o.w);I=I*mix(1.,.52+.95*s,u.padO[2].w)+u.padO[2].w*s*.16*max(-N.y,0.)*tx.a;} // in a shaft its back lights up, in a pad's shade it goes dark
+ let T=clamp(tx.g*(.35+.65*tx.a)*1.0+f.g.w*.8+glow*.35,0.,1.);I=I*mix(1.,.86,tx.g)*mix(deep*mix(.45,1.,u.fl),.80,f.b.w)+shell(o.w)*.25*tx.a;I*=1.+(.85*(1.-near)-.12*near)*u.padO[0].x;{let s=sun(o.w);let day=mix(1.,.52+.95*s,u.padO[2].w);let night=u.padO[0].y*.593/mix(.45,1.,u.fl);I=I*max(day,night)+u.padO[2].w*s*.16*max(-N.y,0.)*tx.a;} // in a shaft its back lights up, in a pad's shade it goes dark; but never darker than its own glow in the night before the dawn, so that no light takes light away (.593: mix(.45,1.,DAWN.dark))
  a=clamp(a*vis,0.,1.);
  return vec4f(I*vis,mix(.10,.75,1.-deep)*a,T*a,a);}`;
 // the star of the end screen: one bright koi that swims slow rounds inside the ring of the card, always in the room under the figures, near you one way and farther off on the way back. It bends along its own way, and only the picture knows it
