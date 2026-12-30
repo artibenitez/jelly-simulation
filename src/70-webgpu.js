@@ -258,7 +258,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  // the words of a round, on the glass: typed on, torn a little while they come and go, folded into a line at the end. RO.y how much is typed (0..2 lines), RO.z how far it is folded open; TX: half the width of either line, and their middle; HT.z half the way between them
  if(u.RO.z>0.){let row=floor(p.y/4.);let beat=floor(u.t*16.);let raw=1.-smoothstep(.25,1.,u.RO.z)+.22*smoothstep(2.,1.8,u.RO.y);let tear=raw*.8+.12*step(.975,hs(vec2f(row*.31,beat)));let sl=(hs(vec2f(row,beat+3.))-.5)*tear*.16*(1.-u.calm);
   let y=u.TX.z+(o.v.y-u.TX.z)/max(u.RO.z,.02);let v=vec2f(o.v.x+sl,y);let two=step(u.TX.z,y);let hf=mix(u.TX.x,u.TX.y,two);let at=(v.x-.5+hf)/(2.*hf);let ty=clamp(u.RO.y-two,0.,1.);
-  let dimmed=.28*u.RO.z;I*=1.-dimmed;G*=1.-dimmed; // the whole room dims behind them, no black band
+  let dimmed=.28*u.RO.z*step(u.RO.y,2.5);I*=1.-dimmed;G*=1.-dimmed; // the whole room dims behind them, no black band
   if(all(v>vec2f(0.))&&all(v<vec2f(1.))){let g=textureSampleLevel(K,smp,v,0.).r*step(at,ty);let gh=textureSampleLevel(K,smp,v+vec2f(.007,0.),0.).r*step(at,ty);let cur=step(ty,at)*step(at,ty+.055)*step(.02,ty)*step(ty,.99)*step(abs(y-u.TX.z-mix(-1.,1.,two)*u.HT.z),.68*u.HT.z);
    let k=max(g*(.86+.14*step(.5,fract(p.y/4.))),cur*.8);I=max(I,k*1.05);I+=max(gh-g,0.)*.34;T=mix(T,0.,g);C=mix(C,0.,g);red*=1.-g;}}
  // the countdown: one figure of glass blocks as large as the room allows, five thin sheets deep, so that it has a side as it comes. The marble hides what hangs behind it

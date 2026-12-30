@@ -26,7 +26,7 @@ function lilyBall(h,held){if(!gpu||b.y>SURF+R+45)return;lilyMove(h);lilyGone+=h;
   if(vn>=0)continue;const e=-vn>WALL.eats?WALL.back*(1+WALL.eats/vn):0,j=-(1+e)*vn/(mine+k);lilyBlow(p,up,j,dx,dz);b.vx+=n[0]*j*mine;b.vy+=n[1]*j*mine;b.vz+=n[2]*j*mine;
   const u2=speedAt(p,dx,dz),T=[b.vx-u2[0],b.vy-u2[1],b.vz-u2[2]],tn=dot3(T,n),w=T.map((x,i)=>x-tn*n[i]),s=Math.hypot(...w);
   if(s>1){const f=w.map(x=>x/s),i=Math.min(LILY.mu*j,s*2/7/(mine+lilyGive(p,f,dx,dz)));lilyBlow(p,f,i,dx,dz);b.vx-=f[0]*i*mine;b.vy-=f[1]*i*mine;b.vz-=f[2]*i*mine}
-  if(j>12&&t-(p.hit??-9)>.12){p.hit=t;ringOut(p.x+dx,p.z+dz,j/160)}}}
+  if(j>12&&t-(p.hit??-9)>.12){p.hit=t;ringOut(p.x+dx,p.z+dz,j/160);if(j>25)padHit(j/300,b.x)}}}
 // the lid of the box is right over the surface: no rim goes through it
 function lilyHold(p){const l=Math.hypot(...p.tilt),top=LILY.under-2;if(p.dip<-top){p.dip=-top;p.vd=Math.max(0,p.vd)}if(l<1e-6)return;const over=Math.max(l*p.r-top-p.dip,(l-LILY.steep)*p.r);if(over<=0)return;
  const a=p.tilt.map(x=>x/l),v=a[0]*p.vt[0]+a[1]*p.vt[1],k=1-over/(l*p.r)*(l>LILY.steep?1:.5);if(l<=LILY.steep)p.dip+=over*.5;p.tilt[0]*=k;p.tilt[1]*=k;if(v>0){p.vt[0]-=a[0]*v;p.vt[1]-=a[1]*v}} // half of it the leaf gives by lying flatter, half by sinking in the middle
@@ -40,7 +40,7 @@ function lilyPress(p,dx,dz,h){const l=Math.hypot(1,...p.tilt),n=[-p.tilt[0]/l,1/
  if(a>.05){const k=LILY.press*h*.5*Math.min(1,a*2)/a/p.r;p.vx-=dx*k;p.vz-=dz*k}} // the fluid pressed out from under it goes the same way
 // and a finger that goes across takes it along, the more of the leaf it has crossed: a flick sends it off. The way since the last picture, in small pieces, so that no leaf is jumped over
 function lilyFinger(f,dt){const x0=f.lx??f.x,y0=f.ly??f.y,X=f.x-x0,Y=f.y-y0,n=Math.min(40,Math.ceil(Math.hypot(X,Y)/5));if(f.lx===undefined){const o=lilyUnder(f.x,f.y);if(o){ringOut(o.p.x+o.dx,o.p.z+o.dz,.45);lilyPress(o.p,o.dx,o.dz,.03)}}f.lx=f.x;f.ly=f.y;
- for(let i=1;i<=n;i++){const y=y0+Y*i/n,o=lilyUnder(x0+X*i/n,y);if(!o)continue;const{p}=o,z=EYE+p.z+o.dz,k=z/EYE,v=[X*k/dt,Y*Math.min(3*k,z/(H/2-y))/dt],s=Math.hypot(...v),q=Math.min(1,1400/s),c=1-Math.exp(-.9*s*dt/n/p.r);p.vx+=(v[0]*q-p.vx)*c;p.vz+=(v[1]*q-p.vz)*c;if(s>500&&t-(p.hit??-9)>.25){p.hit=t;ringOut(p.x,p.z,.8)}}} // the surface is above your eye: up the screen is towards you
+ for(let i=1;i<=n;i++){const y=y0+Y*i/n,o=lilyUnder(x0+X*i/n,y);if(!o)continue;const{p}=o,z=EYE+p.z+o.dz,k=z/EYE,v=[X*k/dt,Y*Math.min(3*k,z/(H/2-y))/dt],s=Math.hypot(...v),q=Math.min(1,1400/s),c=1-Math.exp(-.9*s*dt/n/p.r);p.vx+=(v[0]*q-p.vx)*c;p.vz+=(v[1]*q-p.vz)*c;if(s>500&&t-(p.hit??-9)>.25){p.hit=t;ringOut(p.x,p.z,.8);padTouch(1,p.x)}}} // the surface is above your eye: up the screen is towards you
 // once a picture; dt: the world's time
 function lilyStep(dt){if(!W||!gpu)return;if(!PADS.length)lilySow();if(W!==lilyW)lilyFit();for(const o of RINGS)o.age+=dt;if(!(dt>0))return;const ball=marbleLives();
  for(const p of PADS){ // the flow, felt in the middle and at four places of the rim: it carries, and where it is uneven it tips and turns
