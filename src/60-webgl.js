@@ -1,4 +1,4 @@
-// ---------- the room as the unturned eye knows it. The jelly field is a cone of rays from that eye: a point (x,y,z) looks itself up at middle+(x-middle)*EYE/(EYE+z).
+// ---------- the room as the unturned eye knows it. The fluid field is a cone of rays from that eye: a point (x,y,z) looks itself up at middle+(x-middle)*EYE/(EYE+z).
 // lie() is where the marble lies in that field; hits, ripples and stirring live there and never move when the box turns. seen() is for the screen only.
 const lie=()=>{const s=EYE/(EYE+b.z);return{x:W/2+(b.x-W/2)*s,y:H/2+(b.y-H/2)*s,r:R*s}};
 // ---------- the gel moves: a small grid of flow and light, stirred by marble, fingers and hits

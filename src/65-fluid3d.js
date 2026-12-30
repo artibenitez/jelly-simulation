@@ -1,13 +1,13 @@
-// ---------- the jelly as a true volume: a small 3D fluid on the graphics chip. Physics and symbols: research/PRIMER.md
+// ---------- the fluid as a true volume: a small 3D fluid on the graphics chip. Physics and symbols: research/PRIMER.md
 // const f=makeFluid3D(dev);  each frame: f.step(encoder,{dt,box:[x0,y0,x1,y1,depth],corner:radius (left out: .76 of the marble's, at most 60),marble:{x,y,z,vx,vy,vz,r},fingers:[same],hits:[{x,y,z,nx,ny,nz,f}]})
 // f.vol: xyz = velocity in points/s, w = light. Sample at ((p.xy-box.xy)/(box.zw-box.xy), p.z/depth). Everything in world points; n points from the marble to what it hit.
-// Steps longer than 1/42 s thicken in six softer passes instead of four full ones: with full ones a springy jelly flips back and forth for ever (tested).
+// Steps longer than 1/42 s thicken in six softer passes instead of four full ones: with full ones a springy fluid flips back and forth for ever (tested).
 // Call step() once per drawn frame and submit it. f.real, if set, is the time that has truly passed since it was last set, also on frames without a step: a long frame is made up for with two steps (one longer one when saving).
 // Drawn more than about 90 times a second, it also steps every second frame: 60 steps a second are plenty.
 // f.fit(width,height,depth) after a change of size: true means the box changed shape, the grid was rebuilt and f.vol is a new texture.
 // Saving, for slow phones (params.thrift, else the global `thrift` of 80-loop.js): 1 = half the pressure sweeps, 2 = also a step only every second frame, the frame between shows the middle of the two.
 // Cost, counted by hand: 42 dispatches; per cell 10 reads to carry, 18 to push, 4x8 to thicken, 7 to gather, 4x11 to smooth, 34 between grids and to size them, 14 to free = 159;
-// with the two small grids about 170 x 40,960 cells = 7.0 million reads a step (the flat jelly: about 1.2 million). Not timed on any phone.
+// with the two small grids about 170 x 40,960 cells = 7.0 million reads a step (the flat fluid: about 1.2 million). Not timed on any phone.
 function makeFluid3D(dev,opt={}){
  const near=[32,64,20],grid=(...b)=>{const c=Math.cbrt(b[0]*b[1]*b[2]/40960);return b.map(x=>Math.max(8,Math.round(x/c/4)*4))};let f=fluidGrid(dev,{dims:near,...opt}),wait=0,late=[],half=false,told=false;
  return{get vol(){return f.vol},get dims(){return f.dims},get tune(){return f.tune},get stretch(){return f.stretch},get pressure(){return f.pressure},get excess(){return f.excess},get openings(){return f.openings},set real(x){told=true;if(x>0&&x<9)wait+=x},
@@ -27,7 +27,7 @@ fn at(i:vec3i)->vec3f{return u.lo+(vec3f(i)+.5)*hh();}
 fn sdw(p:vec2f)->f32{let c=u.size.xy*.5;let a=abs(p-u.lo.xy-c)-c+u.k;return length(max(a,vec2f(0.)))+min(max(a.x,a.y),0.)-u.k;} // to the rounded wall, negative inside
 fn sdb(p:vec3f)->f32{return length(p-u.B.xyz)-u.B.w;}
 fn inn(i:vec3i)->bool{return all(i>=vec3i(0))&&all(i<N);}
-fn keep(q0:vec3f)->vec3f{let m=hh()*.5;var q=clamp(q0,u.lo+m,u.lo+u.size-m);let s=sdw(q.xy)+m.x;if(s>0.){let e=vec2f(1.,0.);let g=vec2f(sdw(q.xy+e)-sdw(q.xy-e),sdw(q.xy+e.yx)-sdw(q.xy-e.yx));q=vec3f(q.xy-g*.5*s,q.z);}return q;} // jelly only ever comes from inside
+fn keep(q0:vec3f)->vec3f{let m=hh()*.5;var q=clamp(q0,u.lo+m,u.lo+u.size-m);let s=sdw(q.xy)+m.x;if(s>0.){let e=vec2f(1.,0.);let g=vec2f(sdw(q.xy+e)-sdw(q.xy-e),sdw(q.xy+e.yx)-sdw(q.xy-e.yx));q=vec3f(q.xy-g*.5*s,q.z);}return q;} // fluid only ever comes from inside
 fn tame(v:vec4f)->vec4f{let bad=(bitcast<vec4u>(v)&vec4u(0x7f800000u))==vec4u(0x7f800000u);let w=select(v,vec4f(0.),bad);return vec4f(w.xyz*min(1.,u.cap/max(length(w.xyz),1.)),clamp(w.w,0.,1.25));}
 // the face of cell i on its low side along axis a: x = how much is open to the tank, y = how much of that the marble covers
 fn face(i:vec3i,a:i32)->vec2f{if(i[a]==0||i[a]==N[a]){if(a<2||i.z>0||u.hole<=0.){return vec2f(0.);}
@@ -35,13 +35,13 @@ fn face(i:vec3i,a:i32)->vec2f{if(i[a]==0||i[a]==N[a]){if(a<2||i.z>0||u.hole<=0.)
  let p=at(i)-vec3f(D[a])*hh()*.5;let h=hh().x;return vec2f(clamp(.5-sdw(p.xy)/h,0.,1.),clamp(.5-sdb(p)/h,0.,1.));}
 `,wg='@compute @workgroup_size(4,4,4) fn main(@builtin(global_invocation_id) id:vec3u){let i=vec3i(id);let h=hh();let p=at(i);';
  const code={
- // 1. everything moves with the jelly; the stretch d grows by the motion, and is forgotten, faster past the yield strain
+ // 1. everything moves with the fluid; the stretch d grows by the motion, and is forgotten, faster past the yield strain
  carry:`@group(0) @binding(1) var sm:sampler;@group(0) @binding(2) var S:texture_3d<f32>;@group(0) @binding(3) var E:texture_3d<f32>;@group(0) @binding(4) var o:texture_storage_3d<rgba16float,write>;@group(0) @binding(5) var oe:texture_storage_3d<rgba16float,write>;
 ${wg}if(u.p0>0.){textureStore(o,i,vec4f(0.));textureStore(oe,i,vec4f(0.));return;}let v=textureLoad(S,i,0).xyz;let q=(keep(p-v*u.dt)-u.lo)/u.size;textureStore(o,i,textureSampleLevel(S,sm,q,0.));
  let e0=textureLoad(E,i,0).xyz;var s=0.;for(var a=0;a<3;a++){let g=textureLoad(E,min(i+D[a],N-1),0).xyz-textureLoad(E,max(i-D[a],vec3i(0)),0).xyz;s+=dot(g,g)/(4.*h[a]*h[a]);}
  let r=(1.+6.*max(0.,sqrt(s)/u.yi-1.))/u.lam;var e=textureSampleLevel(E,sm,q,0.).xyz*exp(-u.dt*r)+v*u.dt;e*=min(1.,4.*h.x/max(length(e),.01));if(sdw(p.xy)>h.x*.5){e=vec3f(0.);}
  textureStore(oe,i,tame(vec4f(e,0.)));}`,
- // 2. sharper carrying (MacCormack, held inside the values it came from), the pull of the stretched jelly, fingers, hits, light
+ // 2. sharper carrying (MacCormack, held inside the values it came from), the pull of the stretched fluid, fingers, hits, light
  push:`@group(0) @binding(1) var sm:sampler;@group(0) @binding(2) var S:texture_3d<f32>;@group(0) @binding(3) var F:texture_3d<f32>;@group(0) @binding(4) var E:texture_3d<f32>;@group(0) @binding(5) var o:texture_storage_3d<rgba16float,write>;
 ${wg}let v0=textureLoad(S,i,0);var w=textureLoad(F,i,0);
  if(u.mac>0.){let q=keep(p-v0.xyz*u.dt);let back=textureSampleLevel(F,sm,(keep(p+v0.xyz*u.dt)-u.lo)/u.size,0.);let c=vec3i(floor((q-u.lo)/h-.5));var a=vec4f(1e9);var b=-a;
@@ -90,7 +90,7 @@ fn cf(I:vec3i,a:i32)->f32{var s=0.;for(var n=0;n<4;n++){var o=vec3i(0);o[(a+1)%3
  for(var n=0;n<8;n++){let o=vec3i(n&1,(n>>1)&1,n>>2);let q=select(a,b,o==vec3i(1));let C=of1+q.x+m.x*(q.y+m.y*q.z);let g=select(.75,.25,o.x>0)*select(.75,.25,o.y>0)*select(.75,.25,o.z>0);if(W[C].w>0.){s+=g*P[C];t+=g;}}if(t>0.){P[c]+=s/t;}}`};
  const TU=GPUTextureUsage,BU=GPUBufferUsage,F16='rgba16float',total=off[3];
  const tex=l=>{const t=dev.createTexture({label:l,size:dims,dimension:'3d',format:F16,usage:TU.TEXTURE_BINDING|TU.STORAGE_BINDING|TU.COPY_SRC|TU.COPY_DST});return{t,v:t.createView()}};
- const vol=tex('jelly'),E=[tex('stretch0'),tex('stretch1')],A=tex('tmpA'),B=tex('tmpB'),buf=(n,s,u=BU.STORAGE|BU.COPY_SRC)=>dev.createBuffer({label:n,size:s,usage:u});
+ const vol=tex('fluid'),E=[tex('stretch0'),tex('stretch1')],A=tex('tmpA'),B=tex('tmpB'),buf=(n,s,u=BU.STORAGE|BU.COPY_SRC)=>dev.createBuffer({label:n,size:s,usage:u});
  const Pb=buf('pressure',total*4),Rb=buf('excess',total*4),Wb=buf('openings',total*16),ua=new Float32Array(28+64),ub=[0,1].map(i=>buf('fluid'+i,ua.byteLength,BU.UNIFORM|BU.COPY_DST)),sm=dev.createSampler({magFilter:'linear',minFilter:'linear'});
  const pipe={};for(const k in code)pipe[k]=dev.createComputePipeline({label:k,layout:'auto',compute:{module:dev.createShaderModule({label:k,code:head+code[k]}),entryPoint:'main'}});
  const ml=dev.createBindGroupLayout({entries:[0,1,2].map(binding=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type:'storage'}}))}),pl=dev.createPipelineLayout({bindGroupLayouts:[ml]}),mm={};for(const k in mg)mm[k]=dev.createShaderModule({label:k,code:mh+mg[k]});

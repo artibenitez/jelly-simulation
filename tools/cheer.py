@@ -6,8 +6,8 @@ SR=48000;LEAD=.5;LEN=3.2;NOTES=(1,3,5);root=pathlib.Path(__file__).resolve().par
 hoop=(root/'src/42-hoop.js').read_text();HOLD=eval(re.search(r'STOP=\{hold:(\[[^\]]*\])',hoop)[1]);buzz=re.search(r'const BUZZ=(.*?);',hoop)
 PAGE="""{let s=7;Math.random=()=>(s=s*16807%2147483647)/2147483647;const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),SCORE={n:1,clean:1,worth:2};
 SRC
-window.render=async(worth,clean,n,far,hold,len,sr,lead)=>{const o=new OfflineAudioContext(2,Math.round((len+lead)*sr),sr),go=o.resume.bind(o),keep=window.AudioContext;window.AudioContext=function(){return o};s=7;ac=null;o.resume=()=>Promise.resolve();wake();window.AudioContext=keep;Object.assign(SCORE,{worth,clean,n});
- const at=(t,f)=>o.suspend(Math.ceil(t*sr/128)*128/sr).then(()=>{f();go()});at(lead,()=>cheer());at(lead+hold,()=>crack(far));const r=await o.startRendering(),f=new Float32Array(r.length*2);f.set(r.getChannelData(0));f.set(r.getChannelData(1),r.length);const b=new Uint8Array(f.buffer);let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(t)}}""".replace('SRC',src.replace('let ac,out','var ac,out'))
+window.render=async(worth,clean,n,far,hold,len,sr,lead,say)=>{const o=new OfflineAudioContext(2,Math.round((len+lead)*sr),sr),go=o.resume.bind(o),keep=window.AudioContext;window.AudioContext=function(){return o};s=7;ac=null;o.resume=()=>Promise.resolve();wake();window.AudioContext=keep;Object.assign(SCORE,{worth,clean,n});
+ const at=(t,f)=>o.suspend(Math.ceil(t*sr/128)*128/sr).then(()=>{f();go()});if(say)at(lead,()=>({boot,timeUp,newBest,tick:()=>tick(1)})[say]());else{at(lead,()=>cheer());at(lead+hold,()=>crack(far))}const r=await o.startRendering(),f=new Float32Array(r.length*2);f.set(r.getChannelData(0));f.set(r.getChannelData(1),r.length);const b=new Uint8Array(f.buffer);let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(t)}}""".replace('SRC',src.replace('let ac,out','var ac,out'))
 # loudness as in ITU-R BS.1770: two filters, then the mean square over both ears
 K1=([1.53512485958697,-2.69169618940638,1.19839281085285],[1,-1.69065929318241,.73248077421585]);K2=([1,-2,1],[1,-1.99004745483398,.99007225036621])
 HP=signal.butter(4,400,'hp',fs=SR,output='sos') # what a phone's own speaker still plays
@@ -38,6 +38,9 @@ with sync_playwright() as p:
     for q in('loud','phone','whole','long'):ok('the smallest curveball beats the biggest straight one, whatever the depth: '+q,min(m[q] for m in three)>max(m[q] for m in two),'%.2f against %.2f'%(min(m[q] for m in three),max(m[q] for m in two)))
     ok('nothing clips or is rounded off',max(m['peak'] for m in M.values())<.925,'highest %.3f'%max(m['peak'] for m in M.values()))
     ok('a curveball is no sharper than a straight one: share above 3 kHz',max(m['sharp'] for m in three)<=max(m['sharp'] for m in two)+1,'%.1f against %.1f dB'%(max(m['sharp'] for m in three),max(m['sharp'] for m in two)))
+    low=min(m['loud'] for m in two);lp=min(m['phone'] for m in two) # the sounds of the round stay under the smallest score
+    for q in('boot','tick','timeUp','newBest'):
+        m=measure(np.frombuffer(base64.b64decode(g.evaluate('a=>render(...a)',[2,1,1,0,0,LEN,SR,LEAD,q])),np.float32).reshape(2,-1).astype(float)[:,int(LEAD*SR):]);ok(q+' is no louder than a score',m['loud']<low and m['phone']<lp+3 and m['peak']<.925,'%.1f LUFS, phone %.1f, peak %.2f, %.2f s against %.1f, %.1f'%(m['loud'],m['phone'],m['peak'],m['long'],low,lp))
     if buzz:
         b=eval(buzz[1]);s=[b[0][0],b[0][1],b[1][0],b[1][1]];t=[sum(v[::2]) for v in s];ok('the vibration climbs the same ladder',t==sorted(t) and len(set(t))==4,t)
     if len(sys.argv)>1:

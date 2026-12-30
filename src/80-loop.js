@@ -1,5 +1,5 @@
-// ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the detail of the koi, then the scene's sharpness, then the jelly's effort, last its volume
-// [scene scale, thrift, koiDetail]; it starts on the second rung and climbs when there is clear room; thrift 1: fewer pressure sweeps, 2: jelly steps every second frame, 3: the flat jelly of release 1.0
+// ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the detail of the koi, then the scene's sharpness, then the fluid's effort, last its volume
+// [scene scale, thrift, koiDetail]; it starts on the second rung and climbs when there is clear room; thrift 1: fewer pressure sweeps, 2: fluid steps every second frame, 3: the flat fluid of release 1.0
 const RUNGS=[[1,0,1],[.84,0,1],[.84,0,.5],[.7,0,.5],[.59,0,.35],[.5,0,.35],[.5,1,.35],[.5,2,.2],[.5,3,.2]],LAST=RUNGS.length-1,stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
 let koiDetail=1; // 1 all there is to a koi, towards 0 less and less: for 70-webgpu.js
 let thrift=0,rung=1,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awake=0,rest=0,chipN=0,chipS=0;
@@ -19,13 +19,13 @@ function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // 
  const room=chip<0?mid<best*1.12:chip<(rung>6?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>7?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
 // how long the chip needs for a frame, from handing it over to done
 function timeChip(){if(!gpu||!gpu.dev||gpu.busy>2)return;const t0=performance.now(),g=gpu;g.dev.queue.onSubmittedWorkDone().then(()=>{if(g===gpu){chipS+=performance.now()-t0;chipN++}},()=>{})}
-const PACE=1.3; // the clock of the whole world, against yours: marble, jelly, specks and the filling of the ring all run faster together, so weight and thickness keep their character. A finger's speed is told to it in its own time; what a hand has to judge, a tap or a hold, stays in yours
+const PACE=1.3; // the clock of the whole world, against yours: marble, fluid, specks and the filling of the ring all run faster together, so weight and thickness keep their character. A finger's speed is told to it in its own time; what a hand has to judge, a tap or a hold, stays in yours
 let prev=0,hid=false,seenT=-1,tones=null;
 // a finger's speed is measured over at least one sixtieth of a second, so a fast screen feels the same finger as a slow one
 function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]);let T=0,x=0,y=0,i=q.length;while(i>0&&T<.0125){i--;T+=q[i][0];x+=q[i][1];y+=q[i][2]}q.splice(0,i);f.vx=x/T;f.vy=y/T}
-function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),dt=real*PACE*tempo(real);hoopFrame(real,dt);spin(Math.abs(b.spin||0));pace(now-prev);prev=now;t+=dt;settle();let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
+function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),dt=real*PACE*tempo(real);roundStep((now-prev)/1000);hoopFrame(real,dt);spin(Math.abs(b.spin||0));pace(now-prev);prev=now;t+=dt;settle();let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
  for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,real*PACE);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
- const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);jelly(dt);koiStep(dt);
+ const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);fluid(dt);koiStep(dt);
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}{const w=tint===seenT?tones:(seenT=tint,tones=shades(tint)),k=1-Math.exp(-real*12);for(let i=0;i<3;i++){marA[i]+=(w[0][i]-marA[i])*k;marB[i]+=(w[1][i]-marB[i])*k}}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-real*4));
  if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt,real);timeChip()}else{draw(dt);stats.drawn++}}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go,f)}}}

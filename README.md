@@ -1,8 +1,10 @@
-# Jelly simulation
+# The Koi Gauntlet
 
-A glass marble in a tank of glowing jelly. Hold it to gather strength, aim, let go to throw. Tap it and it bounces away from your finger. The jewel in the corner changes the colour. The switch in the lower left adds hoops, two points each, three with spin: circle the marble while you hold it. Hologram koi swim through it all; their shape was made with Higgsfield's text to 3D, the rest of them is ours. Sound on.
+Thirty seconds. One glass marble. A dark tank of glowing fluid, hoops that float at any distance, and hologram koi that pay you no mind.
 
-Play: https://artibenitez.github.io/jelly-simulation/
+Flick to throw. Hold a finger still to call the marble back, circle it for spin, let go to throw it in a curve. A hoop is worth two points, three with spin. The switch in the lower left starts the clock; the jewel in the corner changes the color. When time is up, text your score to a friend.
+
+Play: https://artibenitez.github.io/koi-gauntlet/
 
 ## How it is made
 - `src/` is the source, `build.py` joins it into `index.html`, the one file the site serves. No dependencies.
