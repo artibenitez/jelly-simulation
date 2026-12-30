@@ -4,11 +4,11 @@
 <meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="The Koi Gauntlet"><meta property="og:description" content="30 seconds. How many hoops can you hit?">
 <meta property="og:image" content="https://artibenitez.github.io/koi-gauntlet/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A glowing koi, a hoop of glass blocks and a marble in dark water, and the name The Koi Gauntlet"><meta name="twitter:card" content="summary_large_image">
-<meta property="og:type" content="website"><meta property="og:url" content="https://artibenitez.github.io/koi-gauntlet/"><meta name="description" content="Flick the marble. Mind the koi. 30 seconds. How many hoops can you hit?">
+<meta property="og:type" content="website"><meta property="og:url" content="https://artibenitez.github.io/koi-gauntlet/"><meta name="description" content="A quiet garden of koi. Turn the box: one marble, 30 seconds. How many hoops can you hit?">
 <link rel="icon" href="data:,">
 </head><body>
 <title>The Koi Gauntlet</title>
-<meta name="claude:search" content="The Koi Gauntlet: a 30 second browser game with a retro console look. Flick a glowing glass marble through floating hoops among hologram koi, spin it for curveballs, and text your high score to a friend.">
+<meta name="claude:search" content="The Koi Gauntlet: a garden of hologram koi with a 30 second game on the other side, in a retro console look. Turn the box, flick a glowing glass marble through floating hoops among hologram koi, spin it for curveballs, and text your high score to a friend.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}
@@ -87,15 +87,18 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 #endtext{pointer-events:auto;width:100%;height:66px;padding:7px;border:1px solid #6675d8;border-radius:10px;resize:none;background:#02030a;color:#fff;font:13px/1.3 ui-monospace,Menlo,Consolas,monospace;-webkit-user-select:text;user-select:text}
 #end:has(#endtext:not([hidden])) #endhoop{width:min(200px,24cqh)}
 @container (max-height:430px) and (min-aspect-ratio:1/1){#endin{grid-template:auto 1fr auto/1fr 1fr;padding:18px max(24px,env(safe-area-inset-right)) 10px max(24px,env(safe-area-inset-left));gap:6px 20px}#endname{grid-area:1/2}#endhoop{grid-area:1/1/4/2;width:min(270px,82cqh,42cqw)}#endunder{grid-area:2/2}#enddo{grid-area:3/2}}
+#end.away{opacity:0;visibility:hidden;animation:none;transition:opacity .14s,visibility 0s .14s}#end.away *{pointer-events:none!important}
+#teach{position:absolute;left:0;right:0;bottom:33%;z-index:1;pointer-events:none;color:#c6d0ff;filter:drop-shadow(0 0 7px #5b70ff)}#teach svg{display:block;height:clamp(15px,2.9vh,24px);margin:0 auto}#teach path{fill:currentColor}
 @media (prefers-reduced-motion:reduce){#end{animation:none}}
 </style>
-<div id="stage"><canvas id="c" tabindex="0" role="application" aria-label="A glass marble floating among koi. Hold a finger still to call it to the glass, flick to throw it, or use the arrow keys."></canvas>
+<div id="stage"><canvas id="c" tabindex="0" role="application" aria-label="Koi swimming in dark water."></canvas>
 <canvas id="ghost" hidden aria-hidden="true"></canvas>
-<div id="dial"><i class="disc" style="--z:-16px"></i><i class="disc" style="--z:-13px"></i><i class="disc" style="--z:-10px"></i><i class="disc" style="--z:-7px"></i><i class="disc" style="--z:-4px"></i><i class="disc" style="--z:-1.5px"></i><div id="ring" role="slider" tabindex="-1" aria-label="Marble colour" aria-valuemin="0" aria-valuemax="359"></div><i id="shade" class="disc" style="border:0"></i></div>
-<button id="bead" class="set" type="button" aria-label="Marble colour" aria-expanded="false" aria-controls="dial"></button>
+<div id="dial"><i class="disc" style="--z:-16px"></i><i class="disc" style="--z:-13px"></i><i class="disc" style="--z:-10px"></i><i class="disc" style="--z:-7px"></i><i class="disc" style="--z:-4px"></i><i class="disc" style="--z:-1.5px"></i><div id="ring" role="slider" tabindex="-1" aria-label="Color" aria-valuemin="0" aria-valuemax="359"></div><i id="shade" class="disc" style="border:0"></i></div>
+<button id="bead" class="set" type="button" aria-label="Color" aria-expanded="false" aria-controls="dial"></button>
 <button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="30 second game"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="#fff" fill-opacity=".85" transform="translate(0 .6)"><path d="M3.5 10.9 2.2 5.1 5.4 7.6 8 3.1 10.6 7.6 13.8 5.1 12.5 10.9ZM3.6 11.9h8.8v1.5H3.6Z"/><circle cx="2.1" cy="4.5" r="1.05"/><circle cx="8" cy="2.5" r="1.15"/><circle cx="13.9" cy="4.5" r="1.05"/></g><g class="cr"><path d="M3.5 10.9 2.2 5.1 5.4 7.6 8 3.1 10.6 7.6 13.8 5.1 12.5 10.9ZM3.6 11.9h8.8v1.5H3.6Z"/><circle cx="2.1" cy="4.5" r="1.05"/><circle cx="8" cy="2.5" r="1.15"/><circle cx="13.9" cy="4.5" r="1.05"/></g></svg></span></span></span></button>
 <span id="start" aria-hidden="true" hidden>Play 30 seconds</span>
 <div id="told" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+<div id="teach" aria-hidden="true" hidden></div>
 <div id="end" role="dialog" aria-labelledby="endhead" aria-describedby="endbest" hidden><h2 id="endhead" tabindex="-1"></h2><div id="endin"><div id="endname"></div>
 <div id="endhoop"><svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none"><path style="fill:none" stroke="#5c70f0" stroke-opacity=".78" stroke-width="11" d="M186.15 112.1A87 87 0 0 1 155.04 167.38M152.36 169.48A87 87 0 0 1 91.27 186.56M87.9 186.15A87 87 0 0 1 32.62 155.04M30.52 152.36A87 87 0 0 1 13.44 91.27M13.85 87.9A87 87 0 0 1 44.96 32.62M47.64 30.52A87 87 0 0 1 108.73 13.44M112.1 13.85A87 87 0 0 1 167.38 44.96M169.48 47.64A87 87 0 0 1 186.56 108.73"/><path style="fill:none" stroke="#c9d3ff" stroke-width="1.6" d="M191.09 112.9A92 92 0 0 1 158.28 171.19M155.29 173.53A92 92 0 0 1 90.88 191.55M87.1 191.09A92 92 0 0 1 28.81 158.28M26.47 155.29A92 92 0 0 1 8.45 90.88M8.91 87.1A92 92 0 0 1 41.72 28.81M44.71 26.47A92 92 0 0 1 109.12 8.45M112.9 8.91A92 92 0 0 1 171.19 41.72M173.53 44.71A92 92 0 0 1 191.55 109.12M181.2 111.4A82 82 0 0 1 151.87 163.51M149.36 165.48A82 82 0 0 1 91.77 181.59M88.6 181.2A82 82 0 0 1 36.49 151.87M34.52 149.36A82 82 0 0 1 18.41 91.77M18.8 88.6A82 82 0 0 1 48.13 36.49M50.64 34.52A82 82 0 0 1 108.23 18.41M111.4 18.8A82 82 0 0 1 163.51 48.13M165.48 50.64A82 82 0 0 1 181.59 108.23"/><path style="fill:none" stroke="#f3f5ff" stroke-width="2.2" d="M186.75 117.5A88.5 88.5 0 0 1 159.97 165.09M148.97 173.72A88.5 88.5 0 0 1 96.38 188.43M82.5 186.75A88.5 88.5 0 0 1 34.91 159.97M26.28 148.97A88.5 88.5 0 0 1 11.57 96.38M13.25 82.5A88.5 88.5 0 0 1 40.03 34.91M51.03 26.28A88.5 88.5 0 0 1 103.62 11.57M117.5 13.25A88.5 88.5 0 0 1 165.09 40.03M173.72 51.03A88.5 88.5 0 0 1 188.43 103.62"/><path style="fill:none" stroke="#6b7ef5" stroke-opacity=".6" stroke-width="1.1" d="M198 100A98 98 0 1 1 2 100A98 98 0 1 1 198 100"/></g></svg><div id="endscore"></div></div>
 <div id="endunder"><p aria-hidden="true">points in 30 seconds</p><div id="endbest" role="img"></div></div>
@@ -174,7 +177,10 @@ function sound(kind,f,pan,deep=0,over=0){if(!on||!ac)return;if(ac.state!=='runni
  [[1,1,.22],[2.32,.6,.13],[4.25,.35,.07],[6.6,.2,.04]].forEach(([r,k,l],i)=>tone(g*r,g*r*.995,l*(.5+f*.8),v*k*(w?.2:.34)*Math.pow(f+.08,i*.55),to));
  const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noise;z.type='bandpass';z.frequency.value=700+f*5200;z.Q.value=.8;a.gain.setValueAtTime(f*f*.6+.008,T);a.gain.exponentialRampToValueAtTime(.0001,T+.014+f*.03);s.connect(z).connect(a).connect(to);s.start(T);s.stop(T+.06)}
 // the hoop. cheer: the moment of the score, a held breath and a knock from below; crack: the glass goes, with a chord that climbs as you score; appear: a bubble pops into the fluid
-function voice(pan=0){if(!on||!ac||ac.state!=='running')return null;const T=ac.currentTime,o=ac.createGain();o.gain.value=1;if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);o.connect(p).connect(out)}else o.connect(out);return{T,tone(f0,f1,len,vol,at=0,up=.002){const a=T+at,w=ac.createOscillator(),g=ac.createGain();w.frequency.setValueAtTime(f0,a);w.frequency.exponentialRampToValueAtTime(f1,a+len*.6);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(vol,a+up);g.gain.exponentialRampToValueAtTime(.0001,a+len);w.connect(g).connect(o);w.start(a);w.stop(a+len+.02)},
+let calls=null,callsOf=null; // all of these go through one tap, so that what was said on one side of the box can be faded as it turns away
+function tap(){if(!calls||callsOf!==ac){calls=ac.createGain();callsOf=ac;calls.connect(out)}return calls}
+function hush(){if(!ac||!calls)return;const g=calls,T=ac.currentTime;calls=null;g.gain.setValueAtTime(1,T+.03);g.gain.linearRampToValueAtTime(0,T+.16);setTimeout(()=>g.disconnect(),300)}
+function voice(pan=0){if(!on||!ac||ac.state!=='running')return null;const T=ac.currentTime,o=ac.createGain(),out=tap();o.gain.value=1;if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);o.connect(p).connect(out)}else o.connect(out);return{T,tone(f0,f1,len,vol,at=0,up=.002){const a=T+at,w=ac.createOscillator(),g=ac.createGain();w.frequency.setValueAtTime(f0,a);w.frequency.exponentialRampToValueAtTime(f1,a+len*.6);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(vol,a+up);g.gain.exponentialRampToValueAtTime(.0001,a+len);w.connect(g).connect(o);w.start(a);w.stop(a+len+.02)},
  air(h0,h1,len,vol,at=0,up=.004){const a=T+at,s=ac.createBufferSource(),z=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.loop=true;z.type='bandpass';z.Q.value=1;z.frequency.setValueAtTime(h0,a);z.frequency.exponentialRampToValueAtTime(h1,a+len);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(vol,a+up);g.gain.exponentialRampToValueAtTime(.0001,a+len);s.connect(z).connect(g).connect(o);s.start(a);s.stop(a+len+.02)}}}
 const SCALE=[0,2,4,7,9],root=n=>520*2**(SCALE[n%5]/12); // the note the nth score is built on
 function cheer(){const v=voice();if(!v)return;tuneDuck();v.tone(170,62,.20,.5);v.tone(1400,1390,.10,.10);if(SCORE.worth>2)v.tone(700,1400,.13,.07,0,.05)} // a curveball leans up into the break
@@ -203,6 +209,15 @@ function pip(n){const v=voice();if(!v)return;v.tone(390,387,.55,.20,0,.004);v.to
 function tick(n){const v=voice();if(!v)return;const f=n>1?780:1040;v.tone(f,f*.995,.16,.30,0,.002);v.tone(f*2,f*1.99,.09,.07,0,.002);v.tone(120,70,.08,.24);if(n<3)v.tone(f*1.5,f*1.49,.13,.14,.11,.002)}
 function timeUp(){const v=voice();if(!v)return;v.tone(1040,260,.80,.12,0,.006);v.tone(520,130,.85,.18,0,.006);v.tone(390,97,.80,.10,.02,.006);v.tone(110,38,.70,.30);v.air(2400,180,.60,.09);v.tone(260,65,.9,.05,.10,.02)}
 function newBest(){const v=voice();if(!v)return;[1,1.25,1.5,2].forEach((k,i)=>{v.tone(520*k,519*k,.40+.12*i,.10,.12+i*.10,.004);v.tone(260*k,260*k,.34,.045,.12+i*.10,.006)});v.tone(1560,1556,1.0,.055,.52,.006);v.tone(2080,2075,.8,.022,.54,.006)}
+// the box turns: a heavy glass thing in thick fluid. boxTurn: it groans and drags the fluid along, s seconds long; boxLand: it settles, a soft weight and one touch of glass. light: the side with the wheel, smaller and higher. Meant for twenty times an evening
+function boxTurn(s=.6,light=false,way=1){const v=voice(way*.25);if(!v)return;const k=(light?1.5:1)*(.97+Math.random()*.06),l=light?.62:1;v.tone(62*k,94*k,s*1.05,.27*l,0,s*.45);v.tone(186*k,248*k,s,.075*l,0,s*.5);v.tone(470*k,610*k,s*.95,.020*l,0,s*.5);v.air(240*k,820*k,s*1.05,.17*l,0,s*.5);v.air(1500*k,900*k,s*.9,.030*l,0,s*.4)}
+function boxLand(light=false){const v=voice();if(!v)return;const k=(light?1.45:1)*(.98+Math.random()*.04),l=light?.55:1;v.tone(108*k,41*k,.26,.42*l,0,.003);v.tone(470*k,190*k,.12,.17*l,0,.002);v.air(700*k,190,.34,.085*l,.01,.03);v.tone(1040*k,1036*k,.26,.052*l,.006,.002);v.tone(2410*k,2400*k,.10,.010*l,.006,.001)}
+// the skin of the thick fluid, touched. dent: it gives, softly and wet, and closes again (out). drawn: a finger goes through it, k 0..1 how fast, told every picture, like spin(). swish: a hard flick, a push into the deep. Quiet: the garden is for minutes. The koi themselves are never heard
+function dent(pan=0,out=false){const v=voice(pan);if(!v)return;const k=.93+Math.random()*.14;if(out){v.tone(190*k,430*k,.11,.060,0,.03);v.air(420,900,.10,.030,0,.03);return}v.tone(236*k,118*k,.18,.13,0,.012);v.tone(420*k,760*k,.10,.085,.040,.02);v.air(900*k,320,.18,.085,0,.012)}
+let wet=null,wetAt=0;
+function drawn(k,pan=0){k=on&&ac&&ac.state==='running'?clamp(k,0,1):0;if(!ac)return;const T=ac.currentTime;if(!wet){if(k<.03||!noise)return;const n=ac.createBufferSource(),z=ac.createBiquadFilter(),o=ac.createOscillator(),og=ac.createGain(),w=ac.createOscillator(),wg=ac.createGain(),g=ac.createGain();n.buffer=noise;n.loop=true;z.type='bandpass';z.Q.value=1.6;z.frequency.value=300;o.frequency.value=92;og.gain.value=.35;w.frequency.value=3.1;wg.gain.value=60;g.gain.value=.0001;w.connect(wg).connect(z.frequency);n.connect(z).connect(g);o.connect(og).connect(g);g.connect(out);for(const x of[n,o,w])x.start(T);wet={n,z,o,w,g};wetAt=0}
+ if(k<.02&&T-wetAt>.7){for(const x of[wet.n,wet.o,wet.w])x.stop(T);wet.g.disconnect();wet=null;return}if(k<.02||T-wetAt<.05)return;wetAt=T;wet.z.frequency.setTargetAtTime(360+760*k,T,.08);wet.o.frequency.setTargetAtTime(84+46*k,T,.10);const p=wet.g.gain;p.cancelScheduledValues(T);p.setTargetAtTime(.085*k**.8,T,.07);p.setTargetAtTime(0,T+.22,.12)}
+function swish(q,pan=0){const v=voice(pan);if(!v)return;q=clamp(q,0,1);v.air(1000+700*q,240,.24+.18*q,.08+.18*q,0,.02);v.tone(168,58,.20+.10*q,.07+.12*q,0,.012);v.tone(420,190,.10,.025+.03*q,0,.01)}
 // the switch and the dial are things: a click, and the small tick of a detent
 function click(on){const v=voice();if(!v)return;v.tone(on?310:240,on?210:150,.035,.16);v.air(2600,1800,.02,.12);v.tone(on?2900:2300,on?2850:2250,.018,.05,.012)}
 function detent(){const v=voice();if(!v)return;v.air(3400,2600,.010,.05);v.tone(1700,1500,.012,.018)}
@@ -293,8 +308,8 @@ function playNote([beat,m,len,v,kind,pan=0],T){if(kind==='cut'){const g=tune.all
  else if(kind==='kick')osc('sine',f*2.6,v*.62,.24,.002,f*.85);
  else if(kind==='rise')osc('sawtooth',f,v*.07,L,L*.97,f*2);
  else{const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain(),l=kind==='snap'?.10:.05;s.buffer=noise;z.type='highpass';z.frequency.value=kind==='snap'?2600:6500;a.gain.setValueAtTime(v,T);a.gain.exponentialRampToValueAtTime(.0001,T+l);s.connect(z).connect(a).connect(g);s.start(T);s.stop(T+l+.02)}}
-// starts when the clock starts; tuneTo is told the clock every frame and writes the next bit of the score, a quarter second ahead, so a phone put away or a round left early leaves nothing hanging
-function tuneStart(){if(!on||!ac||ac.state!=='running')return;tuneStop(.05);tune={...tuneDesk(),rows:score16(),i:0,t0:ac.currentTime+.03}}
+// starts when the clock starts, or in the middle, sec seconds in, when a round goes on after standing still: long notes that would be sounding there are taken up again for what is left of them; tuneTo is told the clock every frame and writes the next bit of the score, a quarter second ahead, so a phone put away or a round left early leaves nothing hanging
+function tuneStart(sec=0){if(!on||!ac||ac.state!=='running')return;tuneStop(.05);tune={...tuneDesk(),rows:score16(),i:0,t0:ac.currentTime+.03-sec};if(sec>0){const at=sec/TUNE_BEAT,r=tune.rows,k=r.findIndex(x=>x[0]>=at),old=r.slice(0,k<0?r.length:k).filter(x=>x[2]>=2&&x[0]+x[2]>at+.5).map(([a,m,l,...q])=>[at,m,a+l-at,...q]);tune.rows=[...old,...r.slice(k<0?r.length:k)]}}
 function tuneTo(sec){if(!tune)return;const at=ac.currentTime-tune.t0;if(Math.abs(at-sec)>.12)tune.t0=ac.currentTime-sec;while(tune.i<tune.rows.length&&tune.rows[tune.i][0]*TUNE_BEAT<sec+.25){const r=tune.rows[tune.i++],T=tune.t0+r[0]*TUNE_BEAT;if(T>ac.currentTime-.05)playNote(r,Math.max(T,ac.currentTime))}}
 // a score: the tune steps back for half a second, the bass and the drum go on. Called from cheer()
 function tuneDuck(){if(!tune)return;const g=tune.duck.gain,T=ac.currentTime;g.cancelScheduledValues(T);g.setTargetAtTime(.35,T,.02);g.setTargetAtTime(1,T+.45,.18)}
@@ -589,11 +604,20 @@ try{const s=Math.floor(+localStorage.getItem('marble-best'));if(s>0&&s<1e4)ROUND
 let played=ROUND.best>0;try{played||=!!localStorage.getItem('marble-played')}catch(e){} // has a round ever been played to its end on this device? Until then the switch asks for it
 const press=()=>ROUND.phase==='play'||ROUND.phase==='last'?clamp(1-ROUND.left/ROUND_LEN,0,1):0,clockText=()=>Math.max(0,ROUND.left).toFixed(2);
 const inHand=()=>{const f=holder===null?null:fing.get(holder);return!!f&&!f.up}; // a finger that has just let go has thrown
+// the round and the turning box. While the box turns or the colour wheel is up, everything of a round stands: clock, words, hoops, a marble in flight, the song. It goes on from the same spot when the arena has landed. A marble in the hand is let go of, not thrown, and its charge is lost: a pause buys no aim
+const roundStands=()=>boxAway()&&/intro|count|play|last/.test(ROUND.phase);let stood=false,stoodAt=0;
+// which side of the box is up: 'garden' (koi), 'gauntlet' (marble, hoops, clock), 'wheel'. The tests of the game have only the gauntlet
+const sideUp=()=>typeof TURN==='undefined'?'gauntlet':TURN.show;
+let crown=()=>{}; // what the crown does; Escape does it too
+let onBox=()=>{}; // called every frame: tells buttons, focus and VoiceOver which side is up; see 86-mode.js
+function holdRound(on){stood=on;if(on){clear();tuneStop(.12);stoodAt=performance.now();return}
+ b.thrown+=performance.now()-stoodAt;if(ROUND.phase==='play')soon(()=>{if(ROUND.phase==='play'&&!roundStands())tuneStart(ROUND_LEN-ROUND.left)})}
 let onRound=()=>{}; // tells the card, the switch and VoiceOver; see 47-share.js
 const figure=()=>3-Math.min(2,Math.floor(ROUND.age/FIGURE)); // which one stands there now, in 'count'
 function noHoop(){if(hoop&&!hoop.won){pop(.4,calm?0:350,.5);hoop=null}}
 function roundTo(p){ROUND.phase=p;ROUND.age=0;
  if(p==='intro'){ROUND.left=ROUND_LEN;ROUND.record=ROUND.shut=false;score=SCORE.n=scoreOn=0;SCORE.broke=true;SCORE.age=9;verse=0;hoop=null;soon(boot)}
+ 
  if(p==='intro'||p==='off')tuneStop(.15);if(p==='count')soon(()=>pip(3));
  if(p==='play'){wait=0;tuneStart()}
  if(p==='last'){tuneStop(.25);timeUp();if(inHand()||!hoop&&SCORE.broke){ROUND.shut=true;noHoop()}}
@@ -602,7 +626,8 @@ function roundTo(p){ROUND.phase=p;ROUND.age=0;
 // hoops come while the clock runs; with no round at all only in the tests, which play on without end
 const hoopsCome=()=>ROUND.phase==='play'||ROUND.phase==='off';
 // s: real seconds since the last frame, by the wall clock, so a slow phone gets no longer round; a page put away stands still
-function roundStep(s){if(ROUND.phase==='off')return;if(!(s>0)||s>.5)s=0;const before=ROUND.phase==='count'?figure():0;ROUND.age+=s;
+let onTeach=()=>{}; // 47-share.js
+function roundStep(s){onTeach();if(roundStands()!==stood)holdRound(!stood);if(ROUND.phase==='off'||stood)return;if(!(s>0)||s>.5)s=0;const before=ROUND.phase==='count'?figure():0;ROUND.age+=s;
  if(ROUND.phase==='intro'&&ROUND.age>=INTRO)roundTo('count');
  else if(ROUND.phase==='count'){if(ROUND.age>=COUNT)roundTo('play');else if(figure()<before)pip(figure())}
  else if(ROUND.phase==='play'){const was=ROUND.left;ROUND.left=Math.max(0,was-s);const n=Math.ceil(ROUND.left);if(n<Math.ceil(was)&&n<=5&&n>0)tick(n);if(!ROUND.left)roundTo('last');else tuneTo(ROUND_LEN-ROUND.left)}
@@ -619,18 +644,20 @@ const dots=s=>{let x=0,p='';for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{co
  const whole=()=>shareText()+'\n'+LINK; // the link alone on the last line, so that the message shows a preview of it
  // the last way: into the clipboard; and where even that is shut, the words themselves, marked and ready
  const copy=t=>{const hand=()=>{box.hidden=false;box.value=whole();box.focus({preventScroll:true});box.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok)box.hidden=true;say(ok?t:'Copying is blocked here. Copy the text above.')};let p;try{p=navigator.clipboard.writeText(whole())}catch(e){hand();return}p.then(()=>say(t),hand)};
- a.addEventListener('click',e=>{if(ROUND.phase!=='over'||ROUND.age<.45){e.preventDefault();return}detent();
+ a.addEventListener('click',e=>{if(ROUND.phase!=='over'||ROUND.age<.45||boxAway()){e.preventDefault();return}detent();
   if(phone){ // a real link, so the phone itself opens a new message, already written
    if(framed||nothing){copy('Copied. If no message opens, paste it into one.');return}say('');setTimeout(()=>{if(!document.hidden&&ROUND.phase==='over'){nothing=true;say('No message? Tap again to copy it.')}},2500);return}
   e.preventDefault();const paste=()=>copy('Copied. Paste it to a friend.');if(!navigator.share){paste();return}
   let p;try{p=navigator.share({text:shareText(),url:LINK})}catch(x){p=Promise.reject(x)}Promise.resolve(p).then(()=>say(''),x=>{if(!x||x.name!=='AbortError')paste()})});
- $('endagain').addEventListener('click',()=>{if(ROUND.phase!=='over'||ROUND.age<.45)return;wake();click(true);roundTo('intro')}); // a flick still under way must not press a button
- addEventListener('keydown',e=>{if(e.key==='Escape'&&ROUND.phase!=='off'&&!$('dial').classList.contains('on'))setGame(false)});
+ $('endagain').addEventListener('click',()=>{if(ROUND.phase!=='over'||ROUND.age<.45||boxAway())return;wake();click(true);roundTo('intro')}); // a flick still under way must not press a button
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&TURN.want.arena&&!TURN.want.wheel)crown()});
  onRound=()=>{const up=ROUND.phase==='over',told=$('told');if(ROUND.phase==='intro')told.textContent='Get ready. 30 seconds.';if(ROUND.phase==='play')told.textContent='Go.';if(ROUND.phase==='last')told.textContent='Time is up.';
-  if(!up){if(!card.hidden){if(card.contains(document.activeElement))$('mode').focus({preventScroll:true});card.hidden=true}return}
+  if(!up){if(!card.hidden){if(card.contains(document.activeElement))$('mode').focus({preventScroll:true});if(boxAway())setTimeout(()=>{if(ROUND.phase!=='over')card.hidden=true},200);else card.hidden=true}return}
   $('endname').innerHTML=dots('THE KOI GAUNTLET');box.hidden=true;nothing=false;say('');a.href='sms:'+(apple?'&':'?')+'body='+encodeURIComponent(whole()); // an iPhone wants the & form, Android the ?
   $('endhead').textContent=score+(score===1?' point':' points')+' in 30 seconds';$('endscore').innerHTML=dots(String(score));$('endscore').className='n'+Math.min(3,String(score).length);$('endbest').innerHTML=ROUND.record?dots('NEW BEST'):dots('BEST '+ROUND.best);$('endbest').setAttribute('aria-label',ROUND.record?'New best':'Best '+ROUND.best);card.classList.toggle('record',ROUND.record);
   card.hidden=false;$('endhead').focus({preventScroll:true})}}
+// the lesson, for whoever has never finished a round: GRAB on 3, SPIN on 2, FLICK on 1, over the marble, which is already there to be held. It costs none of the thirty seconds. After the first round it is gone
+{const el=$('teach'),WORDS=['GRAB','SPIN','FLICK'];let shown='';onTeach=()=>{const w=ROUND.phase==='count'&&!played&&!boxAway()?WORDS[3-figure()]:'';if(w===shown)return;shown=w;el.hidden=!w;if(w)el.innerHTML=dots(w)}}
 
 /* ===== 48-stir.js ===== */
 // ---------- the finger in the garden: it touches the skin of a thick fluid, and the fluid carries what it does to the koi. Only 90-input.js starts anything here, and only in the garden; anywhere else both lists are empty and stirAt gives nothing
@@ -672,6 +699,27 @@ function stirAt(x,y,z){if(!dabs.size&&!puffs.length&&!spots.length)return NOTHIN
 // the same balls for the fluid that is drawn (65-fluid3d.js), the four strongest: what you see there is what the koi feel. Its balls are soft ones, .56 as wide for the same reach
 const stirring=()=>[...puffs,...[...dabs.values()].filter(f=>Math.hypot(...f.v)>15)].map(o=>({x:o.p[0],y:o.p[1],z:o.p[2],vx:o.v[0],vy:o.v[1],vz:o.v[2],r:(o.r||STIR.r)*.56,s:Math.hypot(...o.v)})).sort((a,b)=>b.s-a.s).slice(0,4);
 
+/* ===== 49-garden.js ===== */
+// ---------- the garden, for somebody who has just come: what is heard under a finger, how one finds out that it answers, and when the name goes. The fingers themselves are in 48-stir.js (dabs, puff, skinAt)
+// Nothing explains the garden. Until somebody has touched it once on this device, the fluid does it: every few seconds a dent comes into the skin by itself, as if a drop had fallen, rests a moment and goes, and a curious koi comes to look. No sound: no finger was there
+// The name stays while you only look, and through the first touches. When a finger has been in there for two and a half seconds it has found the garden, and the name goes; after half a minute of nobody touching it is back
+const GARDEN={first:4,every:8,rest:2.6,enough:2.5,back:30};
+let touchedOnce=false;try{touchedOnce=!!localStorage.getItem('koi-touched')}catch(e){}
+let idle=0,playing=0,rain=GARDEN.first,ghosts=0;const fingered=new Map();
+const canStir=()=>typeof dabs!=='undefined'&&!!gpu&&sideUp()==='garden'&&!boxAway();
+// a dent without a finger, s seconds long
+function dentBy(x,y,s,who='drop'){if(!canStir())return false;const id=who+ghosts++;dabs.set(id,{p:skinAt(x,y),v:[0,0,0],x,y,down:true,on:0,log:[[0,x,y,0,0]],ends:s,ghost:true});return true}
+function callKoi(){hide();if(!dentBy(W/2,H*.55,5,'call'))return false;dent();return true}
+function scatterKoi(){if(!canStir())return false;puff(skinAt(W/2,H*.5),[0,0,1900]);swish(.8);return true}
+function gardenStep(real){if(!canStir()){fingered.clear();drawn(0);idle=playing=0;return}
+ let real1=false,fast=0,pan=0;for(const[id,f]of dabs){if(f.ghost){if(f.down&&(f.ends-=real)<=0)f.down=false;continue}
+  const side=clamp(f.x/W*2-1,-1,1)*.5,was=fingered.get(id);if(f.down){real1=true;if(!was){fingered.set(id,{top:0});dent(side)}const s=Math.hypot(...f.v);if(s>fast){fast=s;pan=side}fingered.get(id).top=s}
+  else if(was){fingered.delete(id);const L=f.log,z=L[L.length-1],a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000,s=d>.004?Math.hypot(z[3]-a[3],z[4]-a[4])/d:0;s>FLICK.from*3?swish((s-FLICK.from)/FLICK.full,side):dent(side,true)}}
+ for(const id of fingered.keys())if(!dabs.has(id))fingered.delete(id);
+ drawn(clamp((fast-40)/1100,0,1),pan);
+ if(real1){idle=0;playing+=real;if(playing>GARDEN.enough)hide();if(!touchedOnce){touchedOnce=true;for(const f of dabs.values())if(f.ghost)f.down=false;try{localStorage.setItem('koi-touched','1')}catch(e){}}}
+ else{idle+=real;if(idle>GARDEN.back&&hid){hid=false;playing=0}if(!touchedOnce&&(rain-=real)<=0){rain=GARDEN.every;dentBy(W*(.3+.4*Math.random()),H*(.48+.22*Math.random()),GARDEN.rest)}}}
+
 /* ===== 50-overlay.js ===== */
 // ---------- overlay: the lettering, drawn once and read by the picture: the first hint, the points, and the words that open and close a round
 const FONT={};'A2,5,7,5,5 B6,5,6,5,6 C3,4,4,4,3 D6,5,5,5,6 E7,4,6,4,7 F7,4,6,4,4 G3,4,5,5,3 H5,5,7,5,5 I7,2,2,2,7 J1,1,1,5,2 K5,5,6,5,5 L4,4,4,4,7 M17,27,21,17,17 N9,13,11,9,9 O2,5,5,5,2 P6,5,6,4,4 Q2,5,5,7,3 R6,5,6,5,5 S3,4,2,1,6 T7,2,2,2,2 U5,5,5,5,7 V5,5,5,5,2 W17,17,21,21,10 X5,5,2,5,5 Y5,5,2,2,2 Z7,1,2,4,7 07,5,5,5,7 12,6,2,2,7 26,1,2,4,7 36,1,2,1,6 45,5,7,1,1 57,4,6,1,6 63,4,7,5,7 77,1,2,2,2 87,5,7,5,7 97,5,7,1,6 .0,0,0,0,2 :0,2,0,2,0 -0,0,7,0,0 +0,2,7,2,0'.split(' ').forEach(s=>FONT[s[0]]=s.slice(1).split(',').map(Number));
@@ -684,9 +732,9 @@ let written='';
 const SAY={intro:['SIMULATION','INITIATED'],last:['SIMULATION','TERMINATED']}; // change them here; two lines, up to about eleven letters each
 const saying=()=>gpu?SAY[ROUND.phase]:null,sayZ=()=>Math.max(2,Math.floor(Math.min((hw-8)/43,hh*.022))),sayY=()=>hw>hh*1.2?.21:ROUND.phase==='last'?.25:.34; // clear of the clock
 // typed in half a second, still for most of one, and folded away before the phase ends
-// the opening, on the glass too: the name, and under it the three things a hand can do. It goes with the first touch, and the room lights up
-const NAME='THE KOI GAUNTLET',HANDS='GRAB  SPIN  FLICK',opening=()=>hintOn>.02&&scoreOn<=.02,openY=()=>hw>hh*1.2?.24:.27,nameZ=()=>Math.max(1,Math.floor(Math.min(hw*.80/wide(NAME,1),hh*.030)));
-function words(){const s=saying();if(!s){if(!gpu||!opening())return null;const k=clamp(hintOn*1.15-.1,0,1),z=nameZ();return{typed:calm?2:clamp(t/.8,0,1)+clamp((t-.9)/.6,0,1),open:k*k*(3-2*k),box:[wide(NAME,z)/hw/2,wide(HANDS,Math.max(1,z-1))/hw/2,openY()],half:z*4.2/hh}}const a=ROUND.age,end=ROUND.phase==='intro'?INTRO:LAST_CALL,z=sayZ(),k=clamp((end-a)/.24,0,1);return{typed:clamp(a/.24,0,1)+clamp((a-.24)/.22,0,1),open:k*k*(3-2*k),box:[...s.map(l=>wide(l,z)/hw/2),sayY()],half:z*3.7/hh}}
+// the opening, on the glass too: the name, over the garden. The three things a hand can do are said where the marble is, on 3, 2, 1 (47-share.js); in the older engine, which has only the marble, under the name. It goes with the first touch, and the room lights up
+const NAME='THE KOI GAUNTLET',HANDS='GRAB  SPIN  FLICK',opening=()=>hintOn>.02&&scoreOn<=.02&&(!gpu||sideUp()==='garden'),openY=()=>hw>hh*1.2?.24:.27,nameZ=()=>Math.max(1,Math.floor(Math.min(hw*.80/wide(NAME,1),hh*.030)));
+function words(){const s=saying();if(!s){if(!gpu||!opening())return null;const k=clamp(hintOn*1.15-.1,0,1),z=nameZ();return{typed:calm?2:2*clamp(t/.8,0,1),open:k*k*(3-2*k),box:[wide(NAME,z)/hw/2,wide(HANDS,Math.max(1,z-1))/hw/2,openY()],half:z*4.2/hh}}const a=ROUND.age,end=ROUND.phase==='intro'?INTRO:LAST_CALL,z=sayZ(),k=clamp((end-a)/.24,0,1);return{typed:clamp(a/.24,0,1)+clamp((a-.24)/.22,0,1),open:k*k*(3-2*k),box:[...s.map(l=>wide(l,z)/hw/2),sayY()],half:z*3.7/hh}}
 // 3, 2, 1: each is born small at the far end, comes up to you, stands a moment, and goes past your head. n and how solid as one number; how deep it hangs
 function countdown(){if(ROUND.phase!=='count'||!gpu)return[0,0];const k=clamp(ROUND.age%FIGURE/FIGURE,0,1),up=clamp(k/.55,0,1),go=clamp((k-.74)/.26,0,1),a=clamp(k/.10,0,1)*(1-go*go)*(1-hintOn);return[figure()+.98*a,calm?110:90+(BACK*.8-90)*(1-up)**3-400*go*go]}
 // the clock on the back wall: the figures, how bright, and the alarm, two flashes a second from 5.00 down (one, and softer, for those who asked for less motion)
@@ -694,7 +742,7 @@ function wallClock(){const p=ROUND.phase,n=Math.round(+clockText()*100),l=ROUND.
  if(p==='over')return{n,light:0,alarm:0};if(p==='count')return{n,light:.42,alarm:0};if(p==='last')return{n,light:.85,alarm:.5};if(l>5)return{n,light:.42,alarm:0};
  const f=(.5+.5*Math.cos(6.28318*(5-l)*(calm?1:2)))**1.4,a=calm?.4+.25*f:.14+.86*f;return{n,light:.42+.63*a,alarm:a}}
 function overlay(){const say=saying(),key=[hw,hh,hintOn>.02&&scoreOn<=.02?hintOn.toFixed(2):'',scoreOn>.02?board():'',say?say+ROUND.phase:''].join('|');if(key===written&&gpu)return;written=key;hx.globalCompositeOperation='source-over';hx.fillStyle='#000';hx.fillRect(0,0,hw,hh);hx.globalCompositeOperation='lighter';
- if(opening()&&!say){const z=nameZ(),y=Math.max(1,z-1),m=hh*openY(),c=gpu?'w':'b',d=gpu?z*4.2:z*5.5;ink(c,gpu?1:hintOn);type(NAME,Math.round((hw-wide(NAME,z))/2),Math.round(m-d-z*2.5),z);ink(c,gpu?.62:hintOn*.8);type(HANDS,Math.round((hw-wide(HANDS,y))/2),Math.round(m+d-y*2.5),y)}
+ if(opening()&&!say){const z=nameZ(),y=Math.max(1,z-1),m=hh*openY(),c=gpu?'w':'b',d=gpu?z*4.2:z*5.5;ink(c,gpu?1:hintOn);type(NAME,Math.round((hw-wide(NAME,z))/2),Math.round(m-d-z*2.5),z);if(!gpu){ink(c,hintOn*.8);type(HANDS,Math.round((hw-wide(HANDS,y))/2),Math.round(m+d-y*2.5),y)}}
  // the points, for the hologram to read; the picture hangs them in the fluid
  if(scoreOn>.02){const s=board(),z=HOLO.z=Math.max(2,Math.floor(Math.min((hw-4)/(s.length*4),hh/7)));ink('b',1);type(s,Math.round((hw-wide(s,z))/2),Math.round(hh/2-z*2.5),z)}
  if(say){const z=sayZ();ink('w',1);say.forEach((l,i)=>type(l,Math.round((hw-wide(l,z))/2),Math.round(hh*sayY()+(i?1:-1)*z*3.7-z*2.5),z))}
@@ -1491,7 +1539,7 @@ function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]
 // the pull, heard: a breath in as the marble turns round, a click as it lies at the glass. pulling: true while a tap or a finger calls it from afar
 let pulling=false;
 function pullEar(){const f=holder===null?null:fing.get(holder),c=!!b.call||!!(f&&f.called&&!f.up);if(c&&!pulling&&b.z>REACH){pulling=true;pulled()}else if(pulling&&b.z<R*2.2){pulling=false;landed()}else if(pulling&&!c&&b.z>REACH)pulling=false}
-function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),live=marbleLives(),dt=real*PACE*(live?tempo(real):1);roundStep(boxAway()?0:(now-prev)/1000);hoopFrame(real,live?dt:0);spin(live?Math.abs(b.spin||0):0);pace(now-prev);prev=now;t+=dt;if(live)settle();else{rimmed+=dt;b.rim+=dt}let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
+function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),live=marbleLives(),dt=real*PACE*(live?tempo(real):1);onBox(real);roundStep(boxAway()?0:(now-prev)/1000);hoopFrame(real,live?dt:0);spin(live?Math.abs(b.spin||0):0);pace(now-prev);prev=now;t+=dt;if(live)settle();else{rimmed+=dt;b.rim+=dt}let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
  for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,real*PACE);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
  if(live){const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n)}stirStep(dt,real);fluid(dt);koiStep(dt);if(live)pullEar(); // live: the marble moves; while the box turns, or shows another side, it waits (84-turn.js)
 
@@ -1602,11 +1650,11 @@ function pickUp(){if(inGarden())for(const[id,e]of early){try{c.setPointerCapture
  const mark=$('mark'),again=$('again');
  const show=()=>{const[a,n]=shades(tint);for(const e of[bead,ring,$('mode'),$('end')]){e.style.setProperty('--m',css(a));e.style.setProperty('--n',css(n))}mark.style.transform=`rotate(${(tint-BLUE+360)%360}deg)`;ring.setAttribute('aria-valuenow',Math.round(tint));ring.setAttribute('aria-valuetext',nameOf(tint))};
  let notch=0;const pick=h=>{tint=((h%360)+360)%360;const d=Math.abs(tint-BLUE);if(d<3)tint=BLUE;show();tally();const n=Math.round(tint/5);if(n!==notch){notch=n;detent()}try{localStorage.setItem('marble-tint',tint.toFixed(1))}catch(e){}};
- const open=on=>{if(TURN.busy)return;on?openWheel():closeWheel();bead.setAttribute('aria-expanded',on);ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide();if(on)ring.focus({preventScroll:true});else if(dial.contains(document.activeElement))bead.focus({preventScroll:true})};
- const isOpen=()=>TURN.wheel;
- bead.addEventListener('click',()=>{wake();click(!isOpen());open(!isOpen())});again.addEventListener('click',()=>pick(BLUE));
+ const open=on=>{if(on===TURN.want.wheel)return;click(on);on?openWheel():closeWheel();ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide()}; // focus and VoiceOver follow when it has landed: 86-mode.js
+ const isOpen=()=>TURN.want.wheel;
+ bead.addEventListener('click',()=>{wake();open(!isOpen())});again.addEventListener('click',()=>pick(BLUE));
  let turn=null,grip=null;const at2=e=>{const r=ring.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return[Math.atan2(x,-y)*180/Math.PI,Math.hypot(x,y)/(r.width/2)]};
- dial.addEventListener('pointerdown',e=>{if(e.target===again)return;const[a,d]=at2(e);if(d>1.06){e.preventDefault();open(false);return}e.preventDefault();ring.focus({preventScroll:true});turn=e.pointerId;try{dial.setPointerCapture(turn)}catch(_){}if(d<.66)grip=a-(tint-BLUE);else{grip=null;pick(BLUE+a)}});
+ dial.addEventListener('pointerdown',e=>{if(e.target===again||TURN.busy||!TURN.wheel)return;const[a,d]=at2(e);if(d>1.06){e.preventDefault();open(false);return}e.preventDefault();ring.focus({preventScroll:true});turn=e.pointerId;try{dial.setPointerCapture(turn)}catch(_){}if(d<.66)grip=a-(tint-BLUE);else{grip=null;pick(BLUE+a)}});
  dial.addEventListener('pointermove',e=>{if(e.pointerId!==turn)return;const a=at2(e)[0];if(grip===null)pick(BLUE+a);else{let g=a-grip;pick(BLUE+g);grip=a-g}});for(const k of['pointerup','pointercancel'])dial.addEventListener(k,e=>{if(e.pointerId===turn)turn=null});
  ring.addEventListener('keydown',e=>{if(e.target!==ring)return;const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(d){e.preventDefault();pick(tint+d)}});
  addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen())open(false)});show()}
@@ -1614,8 +1662,22 @@ function pickUp(){if(inGarden())for(const[id,e]of early){try{c.setPointerCapture
 
 /* ===== 86-mode.js ===== */
 // ---------- the game switch. The score itself hangs in the fluid as a hologram for a moment after each basket; here it is only told to VoiceOver
-{const sw=$('mode'),told=$('told'),start=$('start');let was=0;tally=()=>{sw.setAttribute('aria-checked',game);const ask=!played&&!game&&!sw.hidden;sw.classList.toggle('new',ask);start.hidden=!ask;if(score!==was){was=score;if(score)told.textContent=(SCORE.worth>2?'Curveball! ':'')+score+' points'}};
- sw.addEventListener('click',()=>{if(boxAway())return;wake();click(!game);turnGame(!game)});start.addEventListener('click',()=>sw.click());if(!navigator.gpu)sw.hidden=true;tally()}
+{const sw=$('mode'),told=$('told'),start=$('start');let was=0;tally=()=>{sw.setAttribute('aria-checked',!!gpu&&TURN.want.arena);const ask=!played&&!TURN.want.arena&&!TURN.want.wheel&&!sw.hidden;sw.classList.toggle('new',ask);start.hidden=!ask;if(score!==was){was=score;if(score)told.textContent=(SCORE.worth>2?'Curveball! ':'')+score+' points'}};
+ // the crown: to the gauntlet, and back to the garden; from the wheel straight to where it says. Pressed while the box turns, it is another wish, and the box obeys (84-turn.js)
+ crown=()=>{wake();const on=!TURN.want.arena;click(on);turnGame(on);tally()};sw.addEventListener('click',crown);
+ // what does without a finger: in the garden two buttons that are read out and never seen, and the space bar
+ {const g=document.createElement('div');g.id='koido';g.setAttribute('role','group');g.setAttribute('aria-label','Koi');g.style.cssText='position:absolute;left:50%;top:40%;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none';for(const[n,f,w]of[['Call the koi',callKoi,'A few turn and come to look.'],['Scatter the koi',scatterKoi,'They bolt into the dark.']]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();if(f())told.textContent=w});g.append(a)}$('stage').append(g);
+  c.addEventListener('keydown',e=>{if(e.key===' '&&sideUp()==='garden'&&!!gpu){e.preventDefault();wake();if(callKoi())told.textContent='A few turn and come to look.'}})}
+ // which side is up, for buttons, focus and VoiceOver, and what a turn sounds like: watched from here, once a picture, whoever began it. The older engine has one side only, with its marble
+ const bead=$('bead'),dial=$('dial'),ring=$('ring'),card=$('end'),SAYS={garden:'The garden: a tank of hologram koi in thick dark fluid. Touch it and rest there, and the curious ones come to your finger; flick hard, and they bolt.',gauntlet:'The gauntlet: a glass marble, hoops, a clock and a few koi. Flick to throw the marble. Tap to pull it back to the glass; hold to gather strength, aim, and let go to throw. Circle first and it curves. The arrow keys throw it and call it back too.',wheel:'Koi in the color you choose.'};let key='',busy2=false,wheel2=false,leg='',lit=false,struck=true;
+ onBox=real=>{gardenStep(real);const up=sideUp(),two=TURN.from+'>'+up;lit=TURN.from==='wheel'||up==='wheel';
+  if(TURN.busy&&TURN.from!==up&&two!==leg){if(leg&&!struck)boxLand(lit);leg=two;struck=false;hush();if(!calm)boxTurn(TURN.last,lit,TURN.way)}
+  if(TURN.busy&&!struck&&TURN.x>.985){struck=true;boxLand(lit)}
+  const k=up+TURN.busy+TURN.want.wheel+!!gpu;if(k===key)return;key=k;const away=boxAway(),p=ROUND.phase,had=wheel2,throws=document.querySelector('[role=group][aria-label=Marble]');
+  if(gpu)c.setAttribute('aria-label',SAYS[up]);if(throws)throws.inert=!marbleLives();$('koido').inert=away||!gpu||up!=='garden';c.inert=TURN.wheel;card.inert=away;card.classList.toggle('away',away);dial.inert=!TURN.wheel;bead.setAttribute('aria-expanded',TURN.want.wheel);tally();
+  if(!TURN.busy&&busy2){if(!struck)boxLand(lit);struck=true;leg='';if(TURN.wheel){told.textContent='Color wheel.';ring.focus({preventScroll:true})}else if(p==='over')$('endhead').focus({preventScroll:true});else{if(had)bead.focus({preventScroll:true});if(up==='garden')told.textContent='The garden.';else if(had&&p==='play')told.textContent='Go on. '+Math.ceil(ROUND.left)+' seconds.'}}
+  busy2=TURN.busy;if(!TURN.busy)wheel2=TURN.wheel};
+ start.addEventListener('click',()=>sw.click());if(!navigator.gpu)sw.hidden=true;tally()}
 
 
 /* ===== 90-input.js ===== */
