@@ -7,8 +7,8 @@
  const mark=$('mark'),again=$('again');
  const show=()=>{const[a,n]=shades(tint);for(const e of[bead,ring,$('mode'),$('end')]){e.style.setProperty('--m',css(a));e.style.setProperty('--n',css(n))}mark.style.transform=`rotate(${(tint-BLUE+360)%360}deg)`;ring.setAttribute('aria-valuenow',Math.round(tint));ring.setAttribute('aria-valuetext',nameOf(tint))};
  let notch=0;const pick=h=>{tint=((h%360)+360)%360;const d=Math.abs(tint-BLUE);if(d<3)tint=BLUE;show();tally();const n=Math.round(tint/5);if(n!==notch){notch=n;detent()}try{localStorage.setItem('marble-tint',tint.toFixed(1))}catch(e){}};
- const open=on=>{dial.classList.toggle('on',on);bead.setAttribute('aria-expanded',on);ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide();if(on)ring.focus({preventScroll:true});else if(dial.contains(document.activeElement))bead.focus({preventScroll:true})};
- const isOpen=()=>dial.classList.contains('on');
+ const open=on=>{if(TURN.busy)return;on?openWheel():closeWheel();bead.setAttribute('aria-expanded',on);ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide();if(on)ring.focus({preventScroll:true});else if(dial.contains(document.activeElement))bead.focus({preventScroll:true})};
+ const isOpen=()=>TURN.wheel;
  bead.addEventListener('click',()=>{wake();click(!isOpen());open(!isOpen())});again.addEventListener('click',()=>pick(BLUE));
  let turn=null,grip=null;const at2=e=>{const r=ring.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return[Math.atan2(x,-y)*180/Math.PI,Math.hypot(x,y)/(r.width/2)]};
  dial.addEventListener('pointerdown',e=>{if(e.target===again)return;const[a,d]=at2(e);if(d>1.06){e.preventDefault();open(false);return}e.preventDefault();ring.focus({preventScroll:true});turn=e.pointerId;try{dial.setPointerCapture(turn)}catch(_){}if(d<.66)grip=a-(tint-BLUE);else{grip=null;pick(BLUE+a)}});

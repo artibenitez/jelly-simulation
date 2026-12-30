@@ -39,9 +39,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #mode .bat svg{position:absolute;inset:4px;width:18px;height:18px}#mode .bat .cr{fill:#24272e;transition:fill .16s}#mode[aria-checked=true] .bat .cr{fill:var(--n)}
 #mode[aria-checked=true] .bat{transform:translateX(26px)}
 #mode:active .bat{filter:brightness(.86)}
-#dial{position:fixed;inset:0;z-index:4;touch-action:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
-#dial.on{opacity:1;visibility:visible;transition:opacity .2s}
-#ring{position:absolute;left:50%;top:42%;width:min(276px,80vw,72vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .2s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(circle,#0000 66%,#0008 67% 68%,#0000 69%),radial-gradient(circle at 36% 26%,#33363d,#15171b 58%,#0b0c0f);box-shadow:0 14px 34px #000d,0 0 0 1.5px #000,0 0 0 3px #4a4e57,inset 0 2px 2px #fff4,inset 0 -3px 8px #000}
+#dial{position:absolute;inset:0;z-index:1;touch-action:none;visibility:hidden;background:#010207;box-shadow:inset 0 0 0 1px #2b3a9c,inset 0 0 26px #1b2a90;border-radius:26px}
+#dial.on{visibility:visible}
+#ring{position:absolute;left:50%;top:50%;width:min(276px,80vw,60vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .2s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(circle,#0000 66%,#0008 67% 68%,#0000 69%),radial-gradient(circle at 36% 26%,#33363d,#15171b 58%,#0b0c0f);box-shadow:0 14px 34px #000d,0 0 0 1.5px #000,0 0 0 3px #4a4e57,inset 0 2px 2px #fff4,inset 0 -3px 8px #000}
 #dial.on #ring{transform:translate(-50%,-50%)}
 #ring svg{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 #ring:focus-visible{outline:2px solid #fff;outline-offset:6px}
@@ -80,6 +80,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 @media (prefers-reduced-motion:reduce){#end{animation:none}}
 </style>
 <div id="stage"><canvas id="c" tabindex="0" role="application" aria-label="A glass marble floating among koi. Hold a finger still to call it to the glass, flick to throw it, or use the arrow keys."></canvas>
+<canvas id="ghost" hidden aria-hidden="true"></canvas>
 <div id="dial"><div id="ring" role="slider" tabindex="-1" aria-label="Marble colour" aria-valuemin="0" aria-valuemax="359"></div></div>
 <button id="bead" class="set" type="button" aria-label="Marble colour" aria-expanded="false" aria-controls="dial"></button>
 <button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="30 second game"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="#fff" fill-opacity=".85" transform="translate(0 .6)"><path d="M3.5 10.9 2.2 5.1 5.4 7.6 8 3.1 10.6 7.6 13.8 5.1 12.5 10.9ZM3.6 11.9h8.8v1.5H3.6Z"/><circle cx="2.1" cy="4.5" r="1.05"/><circle cx="8" cy="2.5" r="1.15"/><circle cx="13.9" cy="4.5" r="1.05"/></g><g class="cr"><path d="M3.5 10.9 2.2 5.1 5.4 7.6 8 3.1 10.6 7.6 13.8 5.1 12.5 10.9ZM3.6 11.9h8.8v1.5H3.6Z"/><circle cx="2.1" cy="4.5" r="1.05"/><circle cx="8" cy="2.5" r="1.15"/><circle cx="13.9" cy="4.5" r="1.05"/></g></svg></span></span></span></button>
@@ -1361,13 +1362,33 @@ function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]
 // the pull, heard: a breath in as the marble turns round, a click as it lies at the glass. pulling: true while a tap or a finger calls it from afar
 let pulling=false;
 function pullEar(){const f=holder===null?null:fing.get(holder),c=!!b.call||!!(f&&f.called&&!f.up);if(c&&!pulling&&b.z>REACH){pulling=true;pulled()}else if(pulling&&b.z<R*2.2){pulling=false;landed()}else if(pulling&&!c&&b.z>REACH)pulling=false}
-function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),dt=real*PACE*tempo(real);roundStep((now-prev)/1000);hoopFrame(real,dt);spin(Math.abs(b.spin||0));pace(now-prev);prev=now;t+=dt;settle();let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
+function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),dt=real*PACE*tempo(real);roundStep(still()?0:(now-prev)/1000);hoopFrame(real,dt);spin(Math.abs(b.spin||0));pace(now-prev);prev=now;t+=dt;settle();let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
  for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,real*PACE);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
  const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);fluid(dt);koiStep(dt);pullEar();
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}{const w=tint===seenT?tones:(seenT=tint,tones=shades(tint)),k=1-Math.exp(-real*12);for(let i=0;i<3;i++){marA[i]+=(w[0][i]-marA[i])*k;marB[i]+=(w[1][i]-marB[i])*k}}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-real*4));
- if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt,real);timeChip()}else{draw(dt);stats.drawn++}}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go,f)}}}
+ if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt,real);timeChip()}else{draw(dt);stats.drawn++}takeStill()}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go,f)}}}
 
+
+/* ===== 84-turn.js ===== */
+// ---------- the box turns, and only for the two buttons: the jewel turns it to its right side, where the colour wheel is, the crown to its left side, the arena. Never in play
+// one canvas is enough: as a turn begins the old picture is copied to a still that rides the leaving side, while the live one rides the side that comes. At rest there is no transform at all
+const TURN={side:'front',wheel:false,busy:false,k:1,last:.62},ghost=$('ghost');
+// still: the world and the clock of a round stand while the box turns and while the wheel is open
+const still=()=>TURN.busy||TURN.wheel;
+let wantStill=null;
+// a face at an angle, in degrees, about the axis in the middle of the box
+function face(e,deg){const w=$('stage').clientWidth;e.style.transform=`perspective(${Math.round(w*3)}px) translateZ(${-w/2}px) rotateY(${deg.toFixed(2)}deg) translateZ(${w/2}px)`;e.style.opacity=Math.max(0,Math.cos(deg/57.2958)).toFixed(3);e.style.visibility=Math.abs(deg)<89.5?'visible':'hidden'}
+const flat=e=>{e.style.transform=e.style.opacity=e.style.visibility=''};
+// what leaves, what comes, and which way: +1 the right side comes into view, -1 the left one
+function roll(out,come,way,done){const t0=performance.now(),go=()=>{const k=Math.min(1,(performance.now()-t0)/1000/(calm?.01:TURN.last)),q=k*k*(3-2*k);TURN.k=k;face(out,-way*90*q);face(come,way*90*(1-q));if(k<1)requestAnimationFrame(go);else{flat(out);flat(come);ghost.hidden=true;TURN.busy=false;done&&done()}};go()}
+// 80-loop.js calls this right after a picture is drawn, while the canvas still holds it
+function takeStill(){if(!wantStill)return;const f=wantStill;wantStill=null;ghost.width=c.width;ghost.height=c.height;ghost.getContext('2d').drawImage(c,0,0);ghost.hidden=false;f()}
+const picture=f=>{wantStill=f};
+function openWheel(){if(TURN.busy||TURN.wheel)return;TURN.busy=true;picture(()=>{c.style.visibility='hidden';TURN.wheel=true;$('dial').classList.add('on');roll(ghost,$('dial'),1,()=>{ghost.hidden=true})})}
+function closeWheel(done){if(TURN.busy||!TURN.wheel)return;TURN.busy=true;c.style.visibility='';roll($('dial'),c,-1,()=>{$('dial').classList.remove('on');TURN.wheel=false;done&&done()})}
+// on: to the arena. begin: what happens when it has landed
+function turnGame(on){if(TURN.busy||TURN.wheel)return;TURN.busy=true;picture(()=>{setGame(on);TURN.side=on?'arena':'front';roll(ghost,c,on?-1:1)})}
 
 /* ===== 85-colour.js ===== */
 // ---------- the marble's colour: a jewel in the corner opens a dial: 72 small lamps round the colour circle and a metal knob to turn. Blue, where it began, sits at the top; the marble in the knob takes it back there
@@ -1379,8 +1400,8 @@ function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}cons
  const mark=$('mark'),again=$('again');
  const show=()=>{const[a,n]=shades(tint);for(const e of[bead,ring,$('mode'),$('end')]){e.style.setProperty('--m',css(a));e.style.setProperty('--n',css(n))}mark.style.transform=`rotate(${(tint-BLUE+360)%360}deg)`;ring.setAttribute('aria-valuenow',Math.round(tint));ring.setAttribute('aria-valuetext',nameOf(tint))};
  let notch=0;const pick=h=>{tint=((h%360)+360)%360;const d=Math.abs(tint-BLUE);if(d<3)tint=BLUE;show();tally();const n=Math.round(tint/5);if(n!==notch){notch=n;detent()}try{localStorage.setItem('marble-tint',tint.toFixed(1))}catch(e){}};
- const open=on=>{dial.classList.toggle('on',on);bead.setAttribute('aria-expanded',on);ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide();if(on)ring.focus({preventScroll:true});else if(dial.contains(document.activeElement))bead.focus({preventScroll:true})};
- const isOpen=()=>dial.classList.contains('on');
+ const open=on=>{if(TURN.busy)return;on?openWheel():closeWheel();bead.setAttribute('aria-expanded',on);ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide();if(on)ring.focus({preventScroll:true});else if(dial.contains(document.activeElement))bead.focus({preventScroll:true})};
+ const isOpen=()=>TURN.wheel;
  bead.addEventListener('click',()=>{wake();click(!isOpen());open(!isOpen())});again.addEventListener('click',()=>pick(BLUE));
  let turn=null,grip=null;const at2=e=>{const r=ring.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return[Math.atan2(x,-y)*180/Math.PI,Math.hypot(x,y)/(r.width/2)]};
  dial.addEventListener('pointerdown',e=>{if(e.target===again)return;const[a,d]=at2(e);if(d>1.06){e.preventDefault();open(false);return}e.preventDefault();ring.focus({preventScroll:true});turn=e.pointerId;try{dial.setPointerCapture(turn)}catch(_){}if(d<.66)grip=a-(tint-BLUE);else{grip=null;pick(BLUE+a)}});
@@ -1392,7 +1413,7 @@ function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}cons
 /* ===== 86-mode.js ===== */
 // ---------- the game switch. The score itself hangs in the fluid as a hologram for a moment after each basket; here it is only told to VoiceOver
 {const sw=$('mode'),told=$('told'),start=$('start');let was=0;tally=()=>{sw.setAttribute('aria-checked',game);const ask=!played&&!game&&!sw.hidden;sw.classList.toggle('new',ask);start.hidden=!ask;if(score!==was){was=score;if(score)told.textContent=(SCORE.worth>2?'Curveball! ':'')+score+' points'}};
- sw.addEventListener('click',()=>{wake();setGame(!game);click(game)});start.addEventListener('click',()=>sw.click());if(!navigator.gpu)sw.hidden=true;tally()}
+ sw.addEventListener('click',()=>{if(still())return;wake();click(!game);turnGame(!game)});start.addEventListener('click',()=>sw.click());if(!navigator.gpu)sw.hidden=true;tally()}
 
 
 /* ===== 90-input.js ===== */
