@@ -13,7 +13,7 @@ const dots=s=>{let x=0,p='';for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{co
   e.preventDefault();const paste=()=>copy('Copied. Paste it to a friend.');if(!navigator.share){paste();return}
   let p;try{p=navigator.share({text:shareText(),url:LINK})}catch(x){p=Promise.reject(x)}Promise.resolve(p).then(()=>say(''),x=>{if(!x||x.name!=='AbortError')paste()})});
  $('endagain').addEventListener('click',()=>{if(ROUND.phase!=='over'||ROUND.age<.45||boxAway())return;wake();click(true);roundTo('intro')}); // a flick still under way must not press a button
- addEventListener('keydown',e=>{if(e.key==='Escape'&&game&&!boxAway())crown()});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&TURN.want.arena&&!TURN.want.wheel)crown()});
  onRound=()=>{const up=ROUND.phase==='over',told=$('told');if(ROUND.phase==='intro')told.textContent='Get ready. 30 seconds.';if(ROUND.phase==='play')told.textContent='Go.';if(ROUND.phase==='last')told.textContent='Time is up.';
   if(!up){if(!card.hidden){if(card.contains(document.activeElement))$('mode').focus({preventScroll:true});if(boxAway())setTimeout(()=>{if(ROUND.phase!=='over')card.hidden=true},200);else card.hidden=true}return}
   $('endname').innerHTML=dots('THE KOI GAUNTLET');box.hidden=true;nothing=false;say('');a.href='sms:'+(apple?'&':'?')+'body='+encodeURIComponent(whole()); // an iPhone wants the & form, Android the ?

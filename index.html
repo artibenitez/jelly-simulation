@@ -39,7 +39,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #mode .bat svg{position:absolute;inset:4px;width:18px;height:18px}#mode .bat .cr{fill:#24272e;transition:fill .16s}#mode[aria-checked=true] .bat .cr{fill:var(--n)}
 #mode[aria-checked=true] .bat{transform:translateX(26px)}
 #mode:active .bat{filter:brightness(.86)}
-#dial{position:absolute;inset:0;z-index:1;touch-action:none;visibility:hidden;background:#010207;box-shadow:inset 0 0 0 1px #2b3a9c,inset 0 0 26px #1b2a90;border-radius:26px}
+#dial{position:absolute;inset:0;z-index:1;touch-action:none;visibility:hidden}
 #dial.on{visibility:visible}
 #ring{position:absolute;left:50%;top:50%;width:min(276px,80vw,60vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .2s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(circle,#0000 66%,#0008 67% 68%,#0000 69%),radial-gradient(circle at 36% 26%,#33363d,#15171b 58%,#0b0c0f);box-shadow:0 14px 34px #000d,0 0 0 1.5px #000,0 0 0 3px #4a4e57,inset 0 2px 2px #fff4,inset 0 -3px 8px #000}
 #dial.on #ring{transform:translate(-50%,-50%)}
@@ -202,6 +202,12 @@ function newBest(){const v=voice();if(!v)return;[1,1.25,1.5,2].forEach((k,i)=>{v
 // the box turns: a heavy glass thing in thick fluid. boxTurn: it groans and drags the fluid along, s seconds long; boxLand: it settles, a soft weight and one touch of glass. light: the side with the wheel, smaller and higher. Meant for twenty times an evening
 function boxTurn(s=.6,light=false,way=1){const v=voice(way*.25);if(!v)return;const k=(light?1.5:1)*(.97+Math.random()*.06),l=light?.62:1;v.tone(62*k,94*k,s*1.05,.30*l,0,s*.45);v.tone(186*k,248*k,s,.060*l,0,s*.5);v.air(240*k,820*k,s*1.05,.17*l,0,s*.5);v.air(1500*k,900*k,s*.9,.030*l,0,s*.4)}
 function boxLand(light=false){const v=voice();if(!v)return;const k=(light?1.45:1)*(.98+Math.random()*.04),l=light?.55:1;v.tone(108*k,41*k,.26,.42*l,0,.003);v.tone(330*k,150*k,.10,.15*l,0,.002);v.air(700*k,190,.34,.085*l,.01,.03);v.tone(1040*k,1036*k,.22,.030*l,.006,.002);v.tone(2410*k,2400*k,.10,.010*l,.006,.001)}
+// the skin of the thick fluid, touched. dent: it gives, softly and wet, and closes again (out). drawn: a finger goes through it, k 0..1 how fast, told every picture, like spin(). swish: a hard flick, a push into the deep. Quiet: the garden is for minutes. The koi themselves are never heard
+function dent(pan=0,out=false){const v=voice(pan);if(!v)return;const k=.93+Math.random()*.14;if(out){v.tone(150*k,262*k,.10,.050,0,.03);v.air(260,520,.09,.016,0,.03);return}v.tone(236*k,118*k,.17,.13,0,.012);v.tone(330*k,560*k,.075,.040,.045,.02);v.air(620*k,240,.15,.040,0,.012)}
+let wet=null,wetAt=0;
+function drawn(k,pan=0){k=on&&ac&&ac.state==='running'?clamp(k,0,1):0;if(!ac)return;const T=ac.currentTime;if(!wet){if(k<.03||!noise)return;const n=ac.createBufferSource(),z=ac.createBiquadFilter(),o=ac.createOscillator(),og=ac.createGain(),w=ac.createOscillator(),wg=ac.createGain(),g=ac.createGain();n.buffer=noise;n.loop=true;z.type='bandpass';z.Q.value=1.6;z.frequency.value=300;o.frequency.value=92;og.gain.value=.35;w.frequency.value=3.1;wg.gain.value=60;g.gain.value=.0001;w.connect(wg).connect(z.frequency);n.connect(z).connect(g);o.connect(og).connect(g);g.connect(out);for(const x of[n,o,w])x.start(T);wet={n,z,o,w,g};wetAt=0}
+ if(k<.02&&T-wetAt>.7){for(const x of[wet.n,wet.o,wet.w])x.stop(T);wet.g.disconnect();wet=null;return}if(k<.02||T-wetAt<.05)return;wetAt=T;wet.z.frequency.setTargetAtTime(260+620*k,T,.08);wet.o.frequency.setTargetAtTime(84+46*k,T,.10);const p=wet.g.gain;p.cancelScheduledValues(T);p.setTargetAtTime(.085*k**.8,T,.07);p.setTargetAtTime(0,T+.22,.12)}
+function swish(q,pan=0){const v=voice(pan);if(!v)return;q=clamp(q,0,1);v.air(760+500*q,170,.22+.16*q,.05+.11*q,0,.02);v.tone(168,58,.20+.10*q,.07+.12*q,0,.012);v.tone(420,190,.10,.025+.03*q,0,.01)}
 // the switch and the dial are things: a click, and the small tick of a detent
 function click(on){const v=voice();if(!v)return;v.tone(on?310:240,on?210:150,.035,.16);v.air(2600,1800,.02,.12);v.tone(on?2900:2300,on?2850:2250,.018,.05,.012)}
 function detent(){const v=voice();if(!v)return;v.air(3400,2600,.010,.05);v.tone(1700,1500,.012,.018)}
@@ -461,7 +467,7 @@ const STOP={hold:[.06,.09],ease:.28,slow:.15,creep:.02}; // the round's clock do
 function tempo(real){SCORE.age+=real;WAVE.age+=real;if(SCORE.broke&&SCORE.age>1)return 1;const hold=calm?.03:STOP.hold[SCORE.clean],a=SCORE.age;if(a<hold)return calm?1:STOP.creep;
  if(!SCORE.broke){SCORE.broke=true;if(!hoop)return 1;pop(1,calm?0:SCORE.clean?1500:950,SCORE.clean?1.25:.9);const far=deepOf(hoop.c[2]);crack(far);HOLO.at=[...hoop.c];hoop=null;wait=.30+far*.15}
  if(calm)return 1;const k=(a-hold)/STOP.ease;return k<1?STOP.slow+(1-STOP.slow)*k*k*(3-2*k):1}
-function setGame(on){game=on;hide();verse=0;if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}roundTo(on?boxAway()?'ready':'intro':'off');tally()}
+function setGame(on){game=on;hide();verse=0;if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}roundTo(on?'intro':'off');tally()}
 let tally=()=>{}; // tells the switch and VoiceOver; see 86-mode.js
 function hoopFrame(real,dt){
  if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)return;
@@ -537,7 +543,7 @@ function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.heigh
 
 /* ===== 46-round.js ===== */
 // ---------- the round: thirty seconds to score as high as you can. The page opens as the quiet toy; only the switch starts a round
-// phase: 'off' no round; 'ready' the box is turning to the arena, nothing has begun; 'intro' the words flash, the clock stands at 30.00, no hoop yet, but the marble is yours; 'count' 3, 2, 1, a second each, two beats of the tune at 120, everything as in the intro; 'play' the clock and the tune run; 'last' it stands at 0.00 and a marble already in the air may still score; 'over' the end card is up
+// phase: 'off' no round; 'intro' the words flash, the clock stands at 30.00, no hoop yet, but the marble is yours; 'count' 3, 2, 1, a second each, two beats of the tune at 120, everything as in the intro; 'play' the clock and the tune run; 'last' it stands at 0.00 and a marble already in the air may still score; 'over' the end card is up
 // left: seconds on the clock, your time, not the world's; age: seconds in this phase; press: 0 at the start of the round to 1 at its end, for whoever makes the hoops harder
 const ROUND={phase:'off',left:30,age:0,best:0,record:false,shut:false},ROUND_LEN=30,INTRO=1.4,FIGURE=1,COUNT=3*FIGURE,LAST_CALL=2.4; // shut: in the last call, no throw is in the air any more
 try{const s=Math.floor(+localStorage.getItem('marble-best'));if(s>0&&s<1e4)ROUND.best=s}catch(e){}
@@ -545,22 +551,20 @@ let played=ROUND.best>0;try{played||=!!localStorage.getItem('marble-played')}cat
 const press=()=>ROUND.phase==='play'||ROUND.phase==='last'?clamp(1-ROUND.left/ROUND_LEN,0,1):0,clockText=()=>Math.max(0,ROUND.left).toFixed(2);
 const inHand=()=>{const f=holder===null?null:fing.get(holder);return!!f&&!f.up}; // a finger that has just let go has thrown
 // the round and the turning box. While the box turns or the colour wheel is up, everything of a round stands: clock, words, hoops, a marble in flight, the song. It goes on from the same spot when the arena has landed. A marble in the hand is let go of, not thrown, and its charge is lost: a pause buys no aim
-const roundStands=()=>boxAway()&&/intro|count|play|last/.test(ROUND.phase);let stood=false,stoodAt=[0,0];
-// is there a marble on the side that is up? Without one nothing moves it, nothing hits, and a finger finds nothing
-const marbleHere=()=>!gpu||sideUp()==='gauntlet';
-// which side of the box is up: 'garden' (koi), 'gauntlet' (marble, hoops, clock), 'wheel'. The tests have only the gauntlet
-const sideUp=()=>typeof TURN==='undefined'?'gauntlet':TURN.show||(TURN.wheel?'wheel':TURN.side==='arena'?'gauntlet':'garden');
-let boxAim='',crown=()=>{}; // boxAim: where a turn is meant to go: 'wheel' (there or back), 'gauntlet', 'garden'. crown: what the crown does; Escape does it too
+const roundStands=()=>boxAway()&&/intro|count|play|last/.test(ROUND.phase);let stood=false,stoodAt=0;
+// which side of the box is up: 'garden' (koi), 'gauntlet' (marble, hoops, clock), 'wheel'. The tests of the game have only the gauntlet
+const sideUp=()=>typeof TURN==='undefined'?'gauntlet':TURN.show;
+let crown=()=>{}; // what the crown does; Escape does it too
 let onBox=()=>{}; // called every frame: tells buttons, focus and VoiceOver which side is up; see 86-mode.js
-function holdRound(on){stood=on;if(on){clear();tuneStop(.12);stoodAt=[t,performance.now()];return}
- rimmed+=t-stoodAt[0];if(b.rim)b.rim+=t-stoodAt[0];b.thrown+=performance.now()-stoodAt[1];if(ROUND.phase==='play')soon(()=>{if(ROUND.phase==='play'&&!roundStands())tuneStart(ROUND_LEN-ROUND.left)})}
+function holdRound(on){stood=on;if(on){clear();tuneStop(.12);stoodAt=performance.now();return}
+ b.thrown+=performance.now()-stoodAt;if(ROUND.phase==='play')soon(()=>{if(ROUND.phase==='play'&&!roundStands())tuneStart(ROUND_LEN-ROUND.left)})}
 let onRound=()=>{}; // tells the card, the switch and VoiceOver; see 47-share.js
 const figure=()=>3-Math.min(2,Math.floor(ROUND.age/FIGURE)); // which one stands there now, in 'count'
 function noHoop(){if(hoop&&!hoop.won){pop(.4,calm?0:350,.5);hoop=null}}
 function roundTo(p){ROUND.phase=p;ROUND.age=0;
- if(p==='intro'||p==='ready'){ROUND.left=ROUND_LEN;ROUND.record=ROUND.shut=false;score=SCORE.n=scoreOn=0;SCORE.broke=true;SCORE.age=9;verse=0;hoop=null}
- if(p==='ready'){clear();Object.assign(b,{x:W/2,y:H-M-R,z:REST,vx:0,vy:0,vz:0,spin:0,curve:0,power:0,hold:0,call:null,want:null})}if(p==='intro')soon(boot);
- if(p==='intro'||p==='ready'||p==='off')tuneStop(.15);if(p==='count')soon(()=>pip(3));
+ if(p==='intro'){ROUND.left=ROUND_LEN;ROUND.record=ROUND.shut=false;score=SCORE.n=scoreOn=0;SCORE.broke=true;SCORE.age=9;verse=0;hoop=null;soon(boot)}
+ 
+ if(p==='intro'||p==='off')tuneStop(.15);if(p==='count')soon(()=>pip(3));
  if(p==='play'){wait=0;tuneStart()}
  if(p==='last'){tuneStop(.25);timeUp();if(inHand()||!hoop&&SCORE.broke){ROUND.shut=true;noHoop()}}
  if(p==='over'){noHoop();played=true;try{localStorage.setItem('marble-played','1')}catch(e){}if(score>ROUND.best){ROUND.best=score;ROUND.record=true;try{localStorage.setItem('marble-best',score)}catch(e){}soon(newBest)}}
@@ -569,7 +573,7 @@ function roundTo(p){ROUND.phase=p;ROUND.age=0;
 const hoopsCome=()=>ROUND.phase==='play'||ROUND.phase==='off';
 // s: real seconds since the last frame, by the wall clock, so a slow phone gets no longer round; a page put away stands still
 let onTeach=()=>{}; // 47-share.js
-function roundStep(s){onTeach();if(roundStands()!==stood)holdRound(!stood);if(ROUND.phase==='off'||stood)return;if(ROUND.phase==='ready'){if(!boxAway())roundTo('intro');return}if(!(s>0)||s>.5)s=0;const before=ROUND.phase==='count'?figure():0;ROUND.age+=s;
+function roundStep(s){onTeach();if(roundStands()!==stood)holdRound(!stood);if(ROUND.phase==='off'||stood)return;if(!(s>0)||s>.5)s=0;const before=ROUND.phase==='count'?figure():0;ROUND.age+=s;
  if(ROUND.phase==='intro'&&ROUND.age>=INTRO)roundTo('count');
  else if(ROUND.phase==='count'){if(ROUND.age>=COUNT)roundTo('play');else if(figure()<before)pip(figure())}
  else if(ROUND.phase==='play'){const was=ROUND.left;ROUND.left=Math.max(0,was-s);const n=Math.ceil(ROUND.left);if(n<Math.ceil(was)&&n<=5&&n>0)tick(n);if(!ROUND.left)roundTo('last');else tuneTo(ROUND_LEN-ROUND.left)}
@@ -592,7 +596,7 @@ const dots=s=>{let x=0,p='';for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{co
   e.preventDefault();const paste=()=>copy('Copied. Paste it to a friend.');if(!navigator.share){paste();return}
   let p;try{p=navigator.share({text:shareText(),url:LINK})}catch(x){p=Promise.reject(x)}Promise.resolve(p).then(()=>say(''),x=>{if(!x||x.name!=='AbortError')paste()})});
  $('endagain').addEventListener('click',()=>{if(ROUND.phase!=='over'||ROUND.age<.45||boxAway())return;wake();click(true);roundTo('intro')}); // a flick still under way must not press a button
- addEventListener('keydown',e=>{if(e.key==='Escape'&&game&&!boxAway())crown()});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&TURN.want.arena&&!TURN.want.wheel)crown()});
  onRound=()=>{const up=ROUND.phase==='over',told=$('told');if(ROUND.phase==='intro')told.textContent='Get ready. 30 seconds.';if(ROUND.phase==='play')told.textContent='Go.';if(ROUND.phase==='last')told.textContent='Time is up.';
   if(!up){if(!card.hidden){if(card.contains(document.activeElement))$('mode').focus({preventScroll:true});if(boxAway())setTimeout(()=>{if(ROUND.phase!=='over')card.hidden=true},200);else card.hidden=true}return}
   $('endname').innerHTML=dots('THE KOI GAUNTLET');box.hidden=true;nothing=false;say('');a.href='sms:'+(apple?'&':'?')+'body='+encodeURIComponent(whole()); // an iPhone wants the & form, Android the ?
@@ -600,6 +604,27 @@ const dots=s=>{let x=0,p='';for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{co
   card.hidden=false;$('endhead').focus({preventScroll:true})}}
 // the lesson, for whoever has never finished a round: GRAB on 3, SPIN on 2, FLICK on 1, over the marble, which is already there to be held. It costs none of the thirty seconds. After the first round it is gone
 {const el=$('teach'),WORDS=['GRAB','SPIN','FLICK'];let shown='';onTeach=()=>{const w=ROUND.phase==='count'&&!played&&!boxAway()?WORDS[3-figure()]:'';if(w===shown)return;shown=w;el.hidden=!w;if(w)el.innerHTML=dots(w)}}
+
+/* ===== 49-garden.js ===== */
+// ---------- the garden, for somebody who has just come: what is heard under a finger, how one finds out that it answers, and when the name goes. The fingers themselves are in 48-stir.js (dabs, puff, skinAt)
+// Nothing explains the garden. Until somebody has touched it once on this device, the fluid does it: every few seconds a dent comes into the skin by itself, as if a drop had fallen, rests a moment and goes, and a curious koi comes to look. No sound: no finger was there
+// The name stays while you only look, and through the first touches. When a finger has been in there for two and a half seconds it has found the garden, and the name goes; after half a minute of nobody touching it is back
+const GARDEN={first:4,every:8,rest:2.6,enough:2.5,back:30};
+let touchedOnce=false;try{touchedOnce=!!localStorage.getItem('koi-touched')}catch(e){}
+let idle=0,playing=0,rain=GARDEN.first,ghosts=0;const fingered=new Map();
+const canStir=()=>typeof dabs!=='undefined'&&!!gpu&&sideUp()==='garden'&&!boxAway();
+// a dent without a finger, s seconds long
+function dentBy(x,y,s,who='drop'){if(!canStir())return false;const id=who+ghosts++;dabs.set(id,{p:skinAt(x,y),v:[0,0,0],x,y,down:true,on:0,log:[[0,x,y,0,0]],ends:s,ghost:true});return true}
+function callKoi(){hide();if(!dentBy(W/2,H*.55,5,'call'))return false;dent();return true}
+function scatterKoi(){if(!canStir())return false;puff(skinAt(W/2,H*.5),[0,0,1900]);swish(.8);return true}
+function gardenStep(real){if(!canStir()){fingered.clear();drawn(0);idle=playing=0;return}
+ let real1=false,fast=0,pan=0;for(const[id,f]of dabs){if(f.ghost){if(f.down&&(f.ends-=real)<=0)f.down=false;continue}
+  const side=clamp(f.x/W*2-1,-1,1)*.5,was=fingered.get(id);if(f.down){real1=true;if(!was){fingered.set(id,{top:0});dent(side)}const s=Math.hypot(...f.v);if(s>fast){fast=s;pan=side}fingered.get(id).top=s}
+  else if(was){fingered.delete(id);const L=f.log,z=L[L.length-1],a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000,s=d>.004?Math.hypot(z[3]-a[3],z[4]-a[4])/d:0;s>FLICK.from*3?swish((s-FLICK.from)/FLICK.full,side):dent(side,true)}}
+ for(const id of fingered.keys())if(!dabs.has(id))fingered.delete(id);
+ drawn(clamp((fast-40)/1100,0,1),pan);
+ if(real1){idle=0;playing+=real;if(playing>GARDEN.enough)hide();if(!touchedOnce){touchedOnce=true;for(const f of dabs.values())if(f.ghost)f.down=false;try{localStorage.setItem('koi-touched','1')}catch(e){}}}
+ else{idle+=real;if(idle>GARDEN.back&&hid){hid=false;playing=0}if(!touchedOnce&&(rain-=real)<=0){rain=GARDEN.every;dentBy(W*(.3+.4*Math.random()),H*(.48+.22*Math.random()),GARDEN.rest)}}}
 
 /* ===== 50-overlay.js ===== */
 // ---------- overlay: the lettering, drawn once and read by the picture: the first hint, the points, and the words that open and close a round
@@ -1385,33 +1410,75 @@ function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]
 // the pull, heard: a breath in as the marble turns round, a click as it lies at the glass. pulling: true while a tap or a finger calls it from afar
 let pulling=false;
 function pullEar(){const f=holder===null?null:fing.get(holder),c=!!b.call||!!(f&&f.called&&!f.up);if(c&&!pulling&&b.z>REACH){pulling=true;pulled()}else if(pulling&&b.z<R*2.2){pulling=false;landed()}else if(pulling&&!c&&b.z>REACH)pulling=false}
-function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),stands=roundStands(),dt=real*PACE*(stands?1:tempo(real));onBox();roundStep(boxAway()?0:(now-prev)/1000);if(!stands)hoopFrame(real,dt);spin(stood||!marbleHere()?0:Math.abs(b.spin||0));pace(now-prev);prev=now;t+=dt;settle();let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
+function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),live=marbleLives(),dt=real*PACE*(live?tempo(real):1);onBox(real);roundStep(boxAway()?0:(now-prev)/1000);hoopFrame(real,live?dt:0);spin(live?Math.abs(b.spin||0):0);pace(now-prev);prev=now;t+=dt;if(live)settle();else{rimmed+=dt;b.rim+=dt}let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
  for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,real*PACE);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
- const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);if(!stands&&marbleHere())for(let i=1;i<=n;i++)step(dt/n,i/n);fluid(dt);koiStep(dt);pullEar();
+ if(live){const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n)}fluid(dt);koiStep(dt);if(live)pullEar(); // live: the marble moves; while the box turns, or shows another side, it waits (84-turn.js)
+
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}{const w=tint===seenT?tones:(seenT=tint,tones=shades(tint)),k=1-Math.exp(-real*12);for(let i=0;i<3;i++){marA[i]+=(w[0][i]-marA[i])*k;marB[i]+=(w[1][i]-marB[i])*k}}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-real*4));
  if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt,real);timeChip()}else{draw(dt);stats.drawn++}takeStill()}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go,f)}}}
 
 
 /* ===== 84-turn.js ===== */
-// ---------- the box turns, and only for the two buttons: the jewel turns it to its right side, where the colour wheel is, the crown to its left side, the arena. Never in play
-// one canvas is enough: as a turn begins the old picture is copied to a still that rides the leaving side, while the live one rides the side that comes. At rest there is no transform at all
-const TURN={side:'front',wheel:false,busy:false,k:1,last:.62},ghost=$('ghost');
-// boxAway: the world and the clock of a round stand while the box turns and while the wheel is open
-const boxAway=()=>TURN.busy||TURN.wheel;
-let wantStill=null;
-// a face at an angle, in degrees, about the axis in the middle of the box
-function face(e,deg){const w=$('stage').clientWidth;e.style.transform=`perspective(${Math.round(w*3)}px) translateZ(${-w/2}px) rotateY(${deg.toFixed(2)}deg) translateZ(${w/2}px)`;e.style.opacity=Math.max(0,Math.cos(deg/57.2958)).toFixed(3);e.style.visibility=Math.abs(deg)<89.5?'visible':'hidden'}
+// ---------- the box turns, and only for the two buttons. It has three sides: the garden in front, the gauntlet on its left, the wheel on its right. Never in play
+// the live canvas rides the side that comes, a still of the last picture (#ghost) the side that leaves; the colour wheel (#dial) floats in front of its side, on the same axis. At rest there is no transform at all
+// show: the side on show, 'garden' | 'gauntlet' | 'wheel'; it changes the moment the still is taken, and the next picture is of the new side. from: the one that leaves. want: what the buttons last asked for. x: how far the turn is, 0 to 1 and a hair past; v: how fast, turns a second; last: seconds, landing included
+const TURN={show:'garden',from:'garden',side:'front',wheel:false,busy:false,k:1,x:1,v:0,way:1,last:.63,want:{arena:false,wheel:false}},ghost=$('ghost');
+// boxAway: the round stands while the box turns and while the wheel is open. marbleHere: is there a marble on the side on show (the older engine has only the one side, and it always has it). marbleLives: and does it move, and can a hand have it
+const boxAway=()=>TURN.busy||TURN.wheel,marbleHere=()=>!gpu||TURN.show==='gauntlet',marbleLives=()=>marbleHere()&&!boxAway();
+// THE MOTION. A hand turns the box, evenly, in .34 s; the box is heavy, and hangs on that hand by a stiff, damped spring: so it starts late, swings a little past (1.2 degrees) and lies still. Nothing else shapes it: turned back in the middle, only the hand turns round, and the weight does the rest. The wheel hangs on the box by a stiffer one, and comes to rest last
+const HEAVY={hand:.34,box:[24,.7],wheel:[38,.8],ends:.0015};
+const wantShow=()=>TURN.want.wheel?'wheel':TURN.want.arena?'gauntlet':'garden',PLACE={gauntlet:-1,garden:0,wheel:1};
+let leg=null,wantStill=null,stillDrawn=-1; // leg: the turn under way. to: 1 on to the new side, 0 back to the old one
+// a face at an angle, in degrees, about the axis in the middle of the box; off: how far it floats before the face, in widths of the box. It is made smaller by as much as it is nearer, so that at 0 it is exactly where it lies at rest
+const FAR=3,FLOAT=.16;
+function face(e,deg,off=0){const w=$('stage').clientWidth,u=Math.cos(deg/57.2958);
+ e.style.transform=`perspective(${Math.round(w*FAR)}px) translateZ(${-w/2}px) rotateY(${deg.toFixed(3)}deg) translateZ(${(w*(.5+off)).toFixed(1)}px)${off?` scale(${(1-off/FAR).toFixed(4)})`:''}`;
+ e.style.opacity=off?clamp(u*4-.4,0,1).toFixed(3):Math.max(0,u).toFixed(3);e.style.visibility=u*(FAR+.5)>.5+off?'visible':'hidden'} // past that angle you would see it from behind
 const flat=e=>{e.style.transform=e.style.opacity=e.style.visibility=''};
-// what leaves, what comes, and which way: +1 the right side comes into view, -1 the left one
-function roll(out,come,way,done){const t0=performance.now(),go=()=>{const k=Math.min(1,(performance.now()-t0)/1000/(calm?.01:TURN.last)),q=k*k*(3-2*k);TURN.k=k;face(out,-way*90*q);face(come,way*90*(1-q));if(k<1)requestAnimationFrame(go);else{flat(out);flat(come);ghost.hidden=true;TURN.busy=false;done&&done()}};go()}
-// 80-loop.js calls this right after a picture is drawn, while the canvas still holds it
-function takeStill(){if(!wantStill)return;const f=wantStill;wantStill=null;ghost.width=c.width;ghost.height=c.height;ghost.getContext('2d').drawImage(c,0,0);ghost.hidden=false;f()}
-const picture=f=>{wantStill=f};
-function openWheel(){if(TURN.busy||TURN.wheel)return;TURN.busy=true;picture(()=>{c.style.visibility='hidden';TURN.wheel=true;$('dial').classList.add('on');roll(ghost,$('dial'),1,()=>{ghost.hidden=true})})}
-function closeWheel(done){if(TURN.busy||!TURN.wheel)return;TURN.busy=true;c.style.visibility='';roll($('dial'),c,-1,()=>{$('dial').classList.remove('on');TURN.wheel=false;done&&done()})}
-// on: to the arena. begin: what happens when it has landed
-function turnGame(on){if(TURN.busy||TURN.wheel)return;TURN.busy=true;picture(()=>{setGame(on);TURN.side=on?'arena':'front';roll(ghost,c,on?-1:1)})}
+// 80-loop.js calls this right after a picture is drawn, while the canvas still holds it. A frame the chip had no time for holds none: then the next one
+function takeStill(late=false){const fresh=stats.drawn!==stillDrawn;stillDrawn=stats.drawn;if(!wantStill||!fresh&&!late)return;const f=wantStill;wantStill=null;f()}
+function picture(f){wantStill=f;leg.since=performance.now()}
+// the only thing the buttons do is say what they want. A press during a turn is kept: the way back is taken from the angle there is, anywhere else when it has landed
+function openWheel(){TURN.want.wheel=true;turnOn()}
+function closeWheel(done){if(TURN.want.wheel)early.clear();TURN.want.wheel=false;turnOn(done)}
+function turnGame(on){TURN.want.wheel=false;TURN.want.arena=!!on;turnOn()}
+let turnDone=null;
+function turnOn(done){if(done)turnDone=done;
+ if(leg){aim();return}
+ if(wantShow()===TURN.show){settled();return}
+ const from=TURN.show,show=wantShow();leg={from,show,x:0,v:0,y:0,u:0,h:0,h0:0,s:0,T:HEAVY.hand,to:1,at:0};TURN.busy=true;TURN.from=from;TURN.way=PLACE[show]>PLACE[from]?1:-1;TURN.k=TURN.x=TURN.v=0;letLie();
+ picture(()=>{if(c.width&&c.height){ghost.width=c.width;ghost.height=c.height;ghost.getContext('2d').drawImage(c,0,0)}ghost.hidden=false;TURN.show=show;if(show==='gauntlet'&&!game)atRest();$('dial').classList.toggle('on',show==='wheel'||from==='wheel');rollTo();leg.at=performance.now()});
+ requestAnimationFrame(rolling)}
+// where is the box to go now? The hand turns round where it is; a shorter way takes it less long
+function aim(){const to=wantShow()===leg.from?0:1;if(leg.landing||to===leg.to)return;leg.to=to;leg.h0=leg.h;leg.s=0;leg.T=HEAVY.hand*Math.sqrt(Math.max(.2,Math.abs(to-leg.h)))}
+// one stretch of the turn, s seconds, in small steps, so that it is the same turn at any refresh rate
+function heave(s){const n=Math.ceil(s*2000)||1,h=s/n,{box:[w,z],wheel:[a,q]}=HEAVY;for(let i=0;i<n;i++){leg.s+=h;const k=Math.min(1,leg.s/leg.T);leg.h=leg.h0+(leg.to-leg.h0)*k*k*(3-2*k);leg.v+=(w*w*(leg.h-leg.x)-2*z*w*leg.v)*h;leg.x+=leg.v*h;leg.u+=(a*a*(leg.x-leg.y)-2*q*a*leg.u)*h;leg.y+=leg.u*h}}
+function rollTo(){const o=90*TURN.way,wheel=$('dial');
+ if(calm){const y=clamp(leg.x,0,1);ghost.style.opacity=(1-y).toFixed(3);wheel.style.opacity=(leg.show==='wheel'?y:1-y).toFixed(3)} // less motion: the one fades into the other
+ else{face(ghost,-o*leg.x);face(c,o*(1-leg.x));if(leg.show==='wheel')face(wheel,o*(1-leg.y),FLOAT);else if(leg.from==='wheel')face(wheel,-o*leg.y,FLOAT)}
+ TURN.x=leg.x;TURN.v=leg.v;TURN.k=clamp(leg.x,0,1)}
+function rolling(){if(!leg)return;requestAnimationFrame(rolling);const now=performance.now();
+ if(wantStill){if(now-leg.since>400)takeStill(true);return} // nothing is being drawn: do not wait for ever
+ heave(clamp((now-leg.at)/1000,0,.1)*.63/TURN.last);leg.at=now;const o=leg,e=HEAVY.ends,near=(x,v)=>Math.abs(x-o.to)<e&&Math.abs(v)<e*20;
+ if(o.s>=o.T&&near(o.x,o.v)&&near(o.y,o.u)){o.x=o.y=o.to;o.v=o.u=0;o.landing=true;rollTo();
+  if(o.to)landing();else{TURN.show=o.from;flat(c);flat(ghost);picture(landing)}}else rollTo()} // turned back: the still lies on top until the live picture is of the old side again
+function landing(){leg=null;for(const e of[c,ghost,$('dial')])flat(e);ghost.hidden=true;TURN.from=TURN.show;TURN.wheel=TURN.show==='wheel';$('dial').classList.toggle('on',TURN.wheel);TURN.busy=false;TURN.k=TURN.x=1;TURN.v=0;
+ // a round begins, or ends for good, only now that its side has landed or left; turned back before that, nothing has happened to it
+ if(!TURN.wheel){const on=TURN.show==='gauntlet';TURN.side=on?'arena':'front';if(on!==game){if(!on)hoop=null;setGame(on)}}
+ if(wantShow()!==TURN.show)turnOn();else settled()}
+function settled(){const f=turnDone;turnDone=null;if(marbleLives())pickUp();f&&f()}
+// ---------- the marble and the hands while the box turns
+// thick fluid carries a marble that weighs almost nothing in it round with the box: by the law of its weight it would stray 2 points of 424. So it stands where it is, and the round with it: marble, hoops, clock. Koi and fluid go on
+// a hand on it lets go, and that is no throw
+function letLie(){clear();early.clear();b.want=null;b.hold=b.power=b.shot=b.far=0}
+// a new round finds it where any marble left alone comes to lie: on the floor, in the middle, within reach
+function atRest(){Object.assign(b,{x:W/2,y:limit(1,-1),z:REST,vx:0,vy:0,vz:0,spin:0,curve:0,call:null,s:0,sv:0})}
+// a finger that comes down a moment too soon, on the box and not on a button, is not lost: if it still lies there at the landing, it comes down then. The same finger that closed the wheel does not count
+const early=new Map();{const S=$('stage'),mine=e=>e.target===c||e.target===ghost||e.target===$('dial');
+ S.addEventListener('pointerdown',e=>{early.delete(e.pointerId);if(TURN.busy&&e.button<=0&&mine(e)){e.preventDefault();early.set(e.pointerId,e)}},true);
+ addEventListener('pointermove',e=>{if(early.has(e.pointerId))early.set(e.pointerId,e)},true);for(const k of['pointerup','pointercancel'])addEventListener(k,e=>early.delete(e.pointerId),true)}
+function pickUp(){if(early.size===1){const[id,e]=[...early][0],p=at(e),touch=e.pointerType==='touch';try{c.setPointerCapture(id)}catch(_){}hand(id,{born:performance.now(),touch,near:onMarble(p[2],p[3]),log:[[e.timeStamp,...p]]})}early.clear()}
 
 /* ===== 85-colour.js ===== */
 // ---------- the marble's colour: a jewel in the corner opens a dial: 72 small lamps round the colour circle and a metal knob to turn. Blue, where it began, sits at the top; the marble in the knob takes it back there
@@ -1423,8 +1490,8 @@ function turnGame(on){if(TURN.busy||TURN.wheel)return;TURN.busy=true;picture(()=
  const mark=$('mark'),again=$('again');
  const show=()=>{const[a,n]=shades(tint);for(const e of[bead,ring,$('mode'),$('end')]){e.style.setProperty('--m',css(a));e.style.setProperty('--n',css(n))}mark.style.transform=`rotate(${(tint-BLUE+360)%360}deg)`;ring.setAttribute('aria-valuenow',Math.round(tint));ring.setAttribute('aria-valuetext',nameOf(tint))};
  let notch=0;const pick=h=>{tint=((h%360)+360)%360;const d=Math.abs(tint-BLUE);if(d<3)tint=BLUE;show();tally();const n=Math.round(tint/5);if(n!==notch){notch=n;detent()}try{localStorage.setItem('marble-tint',tint.toFixed(1))}catch(e){}};
- const open=on=>{if(TURN.busy||on===TURN.wheel)return;click(on);boxAim='wheel';on?openWheel():closeWheel();ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide()}; // focus and VoiceOver follow when it has landed: 86-mode.js
- const isOpen=()=>TURN.wheel;
+ const open=on=>{if(on===TURN.want.wheel)return;click(on);on?openWheel():closeWheel();ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide()}; // focus and VoiceOver follow when it has landed: 86-mode.js
+ const isOpen=()=>TURN.want.wheel;
  bead.addEventListener('click',()=>{wake();open(!isOpen())});again.addEventListener('click',()=>pick(BLUE));
  let turn=null,grip=null;const at2=e=>{const r=ring.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return[Math.atan2(x,-y)*180/Math.PI,Math.hypot(x,y)/(r.width/2)]};
  dial.addEventListener('pointerdown',e=>{if(e.target===again||TURN.busy||!TURN.wheel)return;const[a,d]=at2(e);if(d>1.06){e.preventDefault();open(false);return}e.preventDefault();ring.focus({preventScroll:true});turn=e.pointerId;try{dial.setPointerCapture(turn)}catch(_){}if(d<.66)grip=a-(tint-BLUE);else{grip=null;pick(BLUE+a)}});
@@ -1435,16 +1502,21 @@ function turnGame(on){if(TURN.busy||TURN.wheel)return;TURN.busy=true;picture(()=
 
 /* ===== 86-mode.js ===== */
 // ---------- the game switch. The score itself hangs in the fluid as a hologram for a moment after each basket; here it is only told to VoiceOver
-{const sw=$('mode'),told=$('told'),start=$('start');let was=0;tally=()=>{sw.setAttribute('aria-checked',game);const ask=!played&&!game&&!sw.hidden&&!boxAway();sw.classList.toggle('new',ask);start.hidden=!ask;if(score!==was){was=score;if(score)told.textContent=(SCORE.worth>2?'Curveball! ':'')+score+' points'}};
- // the crown: to the gauntlet, and back to the garden. With the wheel up the box first turns back from there, then goes on. While the box turns it does nothing, and does not click either
- crown=()=>{if(TURN.busy)return;wake();const on=!game,go=()=>{boxAim=on?'gauntlet':'garden';turnGame(on)};click(on);if(TURN.wheel){boxAim='wheel';closeWheel(go)}else go()};sw.addEventListener('click',crown);
- // which side is up, for buttons, focus and VoiceOver, and what a turn sounds like: watched from here, whoever began it. The older engine has one side only, with its marble
- const bead=$('bead'),dial=$('dial'),ring=$('ring'),card=$('end'),SAYS={garden:'The garden: koi swimming in dark water. The 30 second game is behind the crown, the color wheel behind the jewel.',gauntlet:'The gauntlet: a glass marble, hoops, a clock and a few koi. Flick to throw the marble. Tap to pull it back to the glass; hold to gather strength, aim, and let go to throw. Circle first and it curves. The arrow keys throw it and call it back too.',wheel:'Koi in the color you choose.'};let key='',busy2=false,wheel2=false;
- onBox=()=>{const up=sideUp(),k=up+TURN.wheel+TURN.busy+!!gpu;if(k===key)return;key=k;const away=boxAway(),light=boxAim==='wheel',p=ROUND.phase,throws=document.querySelector('[role=group][aria-label=Marble]');
-  if(gpu)c.setAttribute('aria-label',SAYS[up]);if(throws)throws.inert=away||!!gpu&&up!=='gauntlet';c.inert=away;card.inert=away;card.classList.toggle('away',away);dial.inert=!TURN.wheel||TURN.busy;bead.setAttribute('aria-expanded',TURN.wheel&&!TURN.busy);
-  if(TURN.busy&&(!busy2||wheel2&&!TURN.wheel)){hush();if(busy2)boxLand(true);if(!calm)boxTurn(TURN.last,light,boxAim==='gauntlet'||light&&wheel2?-1:1)}
-  if(!TURN.busy&&busy2){boxLand(light);if(TURN.wheel){told.textContent='Color wheel.';ring.focus({preventScroll:true})}else if(p==='over')$('endhead').focus({preventScroll:true});else{if(wheel2)bead.focus({preventScroll:true});if(p==='off')told.textContent='The garden. Koi, and nothing to do.';else if(p==='play')told.textContent='Go on. '+Math.ceil(ROUND.left)+' seconds.'}}
-  busy2=TURN.busy;wheel2=TURN.wheel;tally()};
+{const sw=$('mode'),told=$('told'),start=$('start');let was=0;tally=()=>{sw.setAttribute('aria-checked',!!gpu&&TURN.want.arena);const ask=!played&&!TURN.want.arena&&!TURN.want.wheel&&!sw.hidden;sw.classList.toggle('new',ask);start.hidden=!ask;if(score!==was){was=score;if(score)told.textContent=(SCORE.worth>2?'Curveball! ':'')+score+' points'}};
+ // the crown: to the gauntlet, and back to the garden; from the wheel straight to where it says. Pressed while the box turns, it is another wish, and the box obeys (84-turn.js)
+ crown=()=>{wake();const on=!TURN.want.arena;click(on);turnGame(on);tally()};sw.addEventListener('click',crown);
+ // what does without a finger: in the garden two buttons that are read out and never seen, and the space bar
+ {const g=document.createElement('div');g.id='koido';g.setAttribute('role','group');g.setAttribute('aria-label','Koi');g.style.cssText='position:absolute;left:50%;top:40%;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none';for(const[n,f,w]of[['Call the koi',callKoi,'A few turn and come to look.'],['Scatter the koi',scatterKoi,'They bolt into the dark.']]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();if(f())told.textContent=w});g.append(a)}$('stage').append(g);
+  c.addEventListener('keydown',e=>{if(e.key===' '&&sideUp()==='garden'&&!!gpu){e.preventDefault();wake();if(callKoi())told.textContent='A few turn and come to look.'}})}
+ // which side is up, for buttons, focus and VoiceOver, and what a turn sounds like: watched from here, once a picture, whoever began it. The older engine has one side only, with its marble
+ const bead=$('bead'),dial=$('dial'),ring=$('ring'),card=$('end'),SAYS={garden:'The garden: a tank of hologram koi in thick dark fluid. Touch it and rest there, and the curious ones come to your finger; flick hard, and they bolt.',gauntlet:'The gauntlet: a glass marble, hoops, a clock and a few koi. Flick to throw the marble. Tap to pull it back to the glass; hold to gather strength, aim, and let go to throw. Circle first and it curves. The arrow keys throw it and call it back too.',wheel:'Koi in the color you choose.'};let key='',busy2=false,wheel2=false,leg='',lit=false,struck=true;
+ onBox=real=>{gardenStep(real);const up=sideUp(),two=TURN.from+'>'+up;lit=TURN.from==='wheel'||up==='wheel';
+  if(TURN.busy&&TURN.from!==up&&two!==leg){if(leg&&!struck)boxLand(lit);leg=two;struck=false;hush();if(!calm)boxTurn(TURN.last,lit,TURN.way)}
+  if(TURN.busy&&!struck&&TURN.x>.985){struck=true;boxLand(lit)}
+  const k=up+TURN.busy+TURN.want.wheel+!!gpu;if(k===key)return;key=k;const away=boxAway(),p=ROUND.phase,had=wheel2,throws=document.querySelector('[role=group][aria-label=Marble]');
+  if(gpu)c.setAttribute('aria-label',SAYS[up]);if(throws)throws.inert=!marbleLives();$('koido').inert=away||!gpu||up!=='garden';c.inert=TURN.wheel;card.inert=away;card.classList.toggle('away',away);dial.inert=!TURN.wheel;bead.setAttribute('aria-expanded',TURN.want.wheel);tally();
+  if(!TURN.busy&&busy2){if(!struck)boxLand(lit);struck=true;leg='';if(TURN.wheel){told.textContent='Color wheel.';ring.focus({preventScroll:true})}else if(p==='over')$('endhead').focus({preventScroll:true});else{if(had)bead.focus({preventScroll:true});if(up==='garden')told.textContent='The garden.';else if(had&&p==='play')told.textContent='Go on. '+Math.ceil(ROUND.left)+' seconds.'}}
+  busy2=TURN.busy;if(!TURN.busy)wheel2=TURN.wheel};
  start.addEventListener('click',()=>sw.click());if(!navigator.gpu)sw.hidden=true;tally()}
 
 
@@ -1469,7 +1541,7 @@ function settle(){const n=performance.now();if(b.want&&holder===null){if(!away()
   if(away()){const m=may();if(m===1){if(f.up){b.want=null;b.call={x:f.tx,y:f.ty,t:0}}else{f.called=true;f.path=null;take(id)}}else if(m===2&&f.up)b.want={x:f.tx,y:f.ty,t:0}}
   else if(!f.up&&n-f.born>=CALL){const L=f.log,z=L[L.length-1],a=[...L].reverse().find(p=>n-p[0]>=100)||L[0];if(Math.hypot(z[3]-a[3],z[4]-a[4])<MOVED){f.path=null;f.called=true;take(id)}}}}
 const held=()=>holder!==null&&fing.has(holder)&&!fing.get(holder).up,still=()=>{b.spin=0},drop=id=>{fing.delete(id);if(holder===id){holder=null;still()}},clear=()=>{if(holder!==null)still();fing.clear();holder=null};
-c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();hide();if(!marbleHere())return;const id=e.pointerId,p=at(e),now=performance.now();drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
+c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();if(!marbleLives())return;hide();const id=e.pointerId,p=at(e),now=performance.now();drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
  try{c.setPointerCapture(id)}catch(_){}
  hand(id,{born:now,touch,near:onMarble(p[2],p[3]),log:[[e.timeStamp,...p]]})});
 c.addEventListener('pointermove',e=>{const id=e.pointerId,p=at(e),f=fing.get(id);
@@ -1484,7 +1556,7 @@ const end=e=>{const id=e.pointerId,f=fing.get(id);if(f&&!f.up){f.up=true;f.shot=
 c.addEventListener('pointercancel',e=>{const f=fing.get(e.pointerId);if(f&&!f.up&&e.pointerId===holder&&Math.hypot(...lift(f.log,e.timeStamp))>FLICK.from*2)end(e);else drop(e.pointerId)});c.addEventListener('lostpointercapture',e=>{const f=fing.get(e.pointerId);if(!f||!f.up)drop(e.pointerId)});
 addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('gesturestart',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 // the keys and VoiceOver: a throw that way, or, when it is out of reach, the same pull back as a tap
-const nudge=(x,y)=>{if(holder!==null||!marbleHere()||boxAway())return;if(b.z>REACH){b.want=null;b.call={x:W/2,y:H*.6,t:0};return}b.spin=b.curve=0;const m=seen();letGo([x*1300,y*1300],{shot:0,tx:m.x,ty:m.y})};
+const nudge=(x,y)=>{if(holder!==null||!marbleLives())return;if(b.z>REACH){b.want=null;b.call={x:W/2,y:H*.6,t:0};return}b.spin=b.curve=0;const m=seen();letGo([x*1300,y*1300],{shot:0,tx:m.x,ty:m.y})};
 c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();wake();hide();nudge(...k)}});
 // for the band only: four fingers at once (not while the marble is held: that is a palm), or the F key, shows how the machine is doing; again hides it
 {let box=null;const show=()=>{if(box){box.remove();box=null;return}box=document.createElement('pre');box.style.cssText='position:absolute;left:50%;top:6%;transform:translateX(-50%);margin:0;padding:8px 10px;background:#000a;color:#9fb0ff;font:12px/1.4 ui-monospace,monospace;pointer-events:none;z-index:9';$('stage').append(box);

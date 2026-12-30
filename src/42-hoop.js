@@ -72,7 +72,7 @@ const STOP={hold:[.06,.09],ease:.28,slow:.15,creep:.02}; // the round's clock do
 function tempo(real){SCORE.age+=real;WAVE.age+=real;if(SCORE.broke&&SCORE.age>1)return 1;const hold=calm?.03:STOP.hold[SCORE.clean],a=SCORE.age;if(a<hold)return calm?1:STOP.creep;
  if(!SCORE.broke){SCORE.broke=true;if(!hoop)return 1;pop(1,calm?0:SCORE.clean?1500:950,SCORE.clean?1.25:.9);const far=deepOf(hoop.c[2]);crack(far);HOLO.at=[...hoop.c];hoop=null;wait=.30+far*.15}
  if(calm)return 1;const k=(a-hold)/STOP.ease;return k<1?STOP.slow+(1-STOP.slow)*k*k*(3-2*k):1}
-function setGame(on){game=on;hide();verse=0;if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}roundTo(on?boxAway()?'ready':'intro':'off');tally()}
+function setGame(on){game=on;hide();verse=0;if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}roundTo(on?'intro':'off');tally()}
 let tally=()=>{}; // tells the switch and VoiceOver; see 86-mode.js
 function hoopFrame(real,dt){
  if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)return;
