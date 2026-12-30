@@ -45,8 +45,8 @@ skin:`@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var ds
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){let n=vec2i(textureDimensions(src));let i=vec2i(id.xy);if(any(i>=n)){return;}let a=vec2i(0);let z=n-1;let c=textureLoad(src,i,0).xy;let dt=u.padO[1].y;let dx=u.S.y/f32(n.y);
  let m=textureLoad(src,clamp(i+vec2i(1,0),a,z),0).xy+textureLoad(src,clamp(i-vec2i(1,0),a,z),0).xy+textureLoad(src,clamp(i+vec2i(0,1),a,z),0).xy+textureLoad(src,clamp(i-vec2i(0,1),a,z),0).xy-4.*c;
  var g=c.y+(m.x*(190.*190.)/(dx*dx)-c.x*5.)*dt+m.y*min(260.*dt/(dx*dx),.2);g*=exp(-dt*1.15);let p=(vec2f(i)+.5)/vec2f(n)*u.S;
- for(var k=0;k<4;k++){let v=u.GV[k];if(v.w<=0.){continue;}let b=-v.xy*u.dt;let r=p-u.G[k].xy;let s=clamp(dot(r,b)/max(dot(b,b),.01),0.,1.);let q=r-b*s;let e=exp(-dot(q,q)/900.);let sp=length(v.xy); // it is pressed all along the way the finger went since the last picture
-  g+=((-15.-min(sp,2600.)*.009-c.x)*170.*dt-g*min(13.*dt,1.))*e;}
+ for(var k=0;k<4;k++){let v=u.GV[k];if(v.w<=0.){continue;}let b=-v.xy*u.dt;let r=p-u.G[k].xy;let s=clamp(dot(r,b)/max(dot(b,b),.01),0.,1.);let q=r-b*s;let e=exp(-dot(q,q)/1300.);let sp=length(v.xy); // it is pressed all along the way the finger went since the last picture
+  g+=((-20.-min(sp,2600.)*.008-c.x)*170.*dt-g*min(13.*dt,1.))*e;}
  let edge=smoothstep(0.,16.,-sdw(p,rest()));g*=edge;textureStore(dst,i,vec4f(clamp((c.x+g*dt)*edge,-60.,60.),clamp(g,-900.,900.),0.,1.));}`,
 press:`@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var dst:texture_storage_2d<rgba16float,write>;
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){let n=vec2i(textureDimensions(src));let i=vec2i(id.xy);if(any(i>=n)){return;}let a=vec2i(0);let z=n-1;let c=textureLoad(src,i,0);
@@ -145,7 +145,7 @@ fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec4f{let gz=vec2f(8.4,6.);let gg=g+vec2f
   let c=X-vec3f(qq*k,0.);let wall=-sdb(c.xy);let gl=min(c.z,u.ZD.x-c.z);if(wall<3.||gl<1.){return vec4f(0.);}
   let fl=textureSampleLevel(J3,smp,cell(c),0.);let main=select(.30,1.,kn==0.);let rr=length(c-u.wb.xyz);let n0=c.xy+c.z*vec2f(.9,.6);
   let cur=smoothstep(.60,.88,nz(n0*vec2f(.0065,.0105)+vec2f(u.t*.13,sin(u.t*.11)*1.5))*.72+nz(n0*vec2f(.017,.029)-vec2f(u.t*.2,u.t*.06))*.36);
-  var en=(fl.w*.92+wake*select(.35,1.,kn==0.)+shell(c)*.85+cur*(.28+.30*exp(-rr*.005))*main+exp(-max(rr-u.wb.w,0.)*.042)*.32)*smoothstep(3.,40.,wall);
+  var en=(fl.w*(.92+.7*u.padO[0].y)+wake*select(.35,1.,kn==0.)+shell(c)*.85+cur*(.28+.30*exp(-rr*.005))*main+exp(-max(rr-u.wb.w,0.)*.042)*.32)*smoothstep(3.,40.,wall);
   for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){en+=j.w*exp(-j.z*2.2)*exp(-abs(length(c-u.JW[i].xyz)-j.z*620.)*.030)*.24*select(.35,1.,kn==0.);}} // a hit starts at the wall itself, with its sound
   en=.95*(1.-exp(-en*1.15))*smoothstep(3.,14.,wall)*smoothstep(1.,14.,gl);let m1=min(en,1.);if(en<.05){return vec4f(0.);}
   let ve=fl.xy;let di=normalize(vec2f(1.,-.30)*150.+ve*select(-1.,1.,ve.x>=-150.));let al=abs(dot(qq,di));let ac=abs(dot(qq,vec2f(-di.y,di.x)));let tk=mix(.45,2.45,m1);let lg=mix(1.,4.7,m1);
@@ -238,7 +238,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
   k*=al*(.88+.12*step(.5,fract(p.y/4.)));I=max(I*(1.-min(k,1.)*.6),k);let m=min(k*2.2,1.);T=mix(T,0.,m);C=mix(C,0.,m);red*=1.-m;}
  I+=shafts(p)*step(sd,0.);
  // a little light on the slopes of the skin: the side that looks up at the lamp takes it, the other loses it
- if(u.padO[1].x>0.){let k=dot(sl,vec2f(-.42,-.90));I=I*(1.-.45*clamp(-k*1.6,0.,1.))+.30*smoothstep(.05,1.1,k)+.10*smoothstep(.25,1.4,length(sl));}
+ if(u.padO[1].x>0.){let k=dot(sl,vec2f(-.42,-.90));let lm=.55+.45*nz(p*.05+vec2f(u.t*.2,0.));I=I*(1.-.6*clamp(-k*2.2,0.,1.))+lm*(.62*pow(max(k,0.),.85)+.10*max(-k,0.));}
  // the wheel floats before the glass: under it lies its shadow, round it the light of its lamps, in the marble's colour
  if(u.padO[0].z>0.){let W=u.padO[0].z;let l=length(p-S*.5);let lo=length(p-S*.5-vec2f(0.,W*.10));let sh=smoothstep(W*1.12,W*.92,lo)*smoothstep(W*.34,W*.50,lo);I*=1.-.75*sh;G*=1.-.75*sh;let g=exp(-max(l-W,0.)*.030)*.060*step(sd,0.);I+=g;T=max(T,min(1.,g*13.));}
  return vec4f(max(I+G,0.),clamp(C,0.,1.),clamp(T,0.,1.),1.-clamp(red,0.,1.));}`,
