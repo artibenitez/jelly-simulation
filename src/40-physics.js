@@ -22,7 +22,7 @@ const arm=q=>THROW.min*(THROW.max/THROW.min)**q; // how fast a throw of this pow
 function letGo([x,y],f){const s0=Math.hypot(x,y),s=s0>FLICK.from?s0:0,shot=f.shot||0;b.curve=0;b.call=null;
  if(b.z>REACH||f.called&&(b.hold<.05||b.z>R+8&&!s&&!shot)){b.call={x:f.tx,y:f.ty,t:0};return} // tapped for and still on its way: it comes all the same
  if(!s&&!shot&&!b.spin)return; // only touched: let go of, not thrown
- b.thrown=performance.now();
+ b.thrown=performance.now();b.flicked=s>0; // flicked, or let go of after a quiet hold: for the koi (48-stir.js), nothing in the flight asks for it
  // the strength is the ring's or the flick's, whichever is more; every notch of the ring is the same step up, about a third faster. The way is the line of sight, and a flick carries on past the finger the way it went
  b.curve=b.spin;const q=Math.max(shot,Math.min(1,s/FLICK.full)),v=arm(q),{ray}=under(f.tx,f.ty),{right:r,up:p,focal}=view(),k=s?Math.min(FLICK.most,(s-FLICK.from)*FLICK.on)/focal/s:0,d=ray.map((e,i)=>e+(r[i]*x+p[i]*y)*k),l=Math.hypot(...d);
  const to=d.map(e=>e/l*v);[b.vx,b.vy,b.vz]=s?help(to,b.spin):to;whoosh(q)}

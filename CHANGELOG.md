@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 (2026-12-30)
+- GRAB, SPIN and FLICK stand in the dark between the big figure and the marble, larger, and touch neither on any screen; where there is no room the figure is smaller.
+- In the dark garden only the marble breathes. The crown and its lamp begin to ask once the light is there.
+- After a quiet hold the marble you let go frightens only the koi right beside its way; a flick scatters them as before. Its flight is the same.
+- In the dark the koi sleep each in a place of its own, no longer in a heap.
+
 ## 2.0.0, the garden (2026-12-30)
 - One room, a garden and a game: the crown starts and ends the gauntlet on the spot, the jewel opens the color wheel over it. The marble is there in both. (A box that turned to show three sides was tried in the studio and taken out, with the words "Play 30 seconds"; the lamp and the crown on the switch breathe until a first round has been played.)
 - The garden: fourteen koi, each with a boldness of its own. A slow finger or soft taps call them, a hard flick drives the near ones off, and so does the marble flying hard past them. A finger leaves no trace on the water and makes no sound. The marble answers a finger by the same rules as in the gauntlet: a tap anywhere brings it back; on its way back it frightens nobody. It opens almost dark, the koi asleep; the first touch brings the light, with a sound of its own.
