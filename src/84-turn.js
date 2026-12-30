@@ -10,10 +10,11 @@ const wantShow=()=>TURN.want.wheel?'wheel':TURN.want.arena?'gauntlet':'garden',P
 let leg=null,wantStill=null,stillDrawn=-1; // leg: the turn under way. to: 1 on to the new side, 0 back to the old one
 // a face at an angle, in degrees, about the axis in the middle of the box; off: how far it floats before the face, in widths of the box. It is made smaller by as much as it is nearer, so that at 0 it is exactly where it lies at rest
 const FAR=3,FLOAT=.16;
-function face(e,deg,off=0){const w=$('stage').clientWidth,u=Math.cos(deg/57.2958);
- e.style.transform=`perspective(${Math.round(w*FAR)}px) translateZ(${-w/2}px) rotateY(${deg.toFixed(3)}deg) translateZ(${(w*(.5+off)).toFixed(1)}px)${off?` scale(${(1-off/FAR).toFixed(4)})`:''}`;
- e.style.opacity=off?clamp(u*4-.4,0,1).toFixed(3):Math.max(0,u).toFixed(3);e.style.visibility=u*(FAR+.5)>.5+off?'visible':'hidden'} // past that angle you would see it from behind
-const flat=e=>{e.style.transform=e.style.opacity=e.style.visibility=''};
+// back: the box steps back just so far that its nearest edge stays at the glass of the screen, so it never grows over the buttons
+function face(e,deg,off=0){const w=$('stage').clientWidth,u=Math.cos(deg/57.2958),back=.5*Math.max(1,Math.abs(u)+Math.abs(Math.sin(deg/57.2958)));
+ e.style.transform=`perspective(${Math.round(w*FAR)}px) translateZ(${(-w*back).toFixed(1)}px) rotateY(${deg.toFixed(3)}deg) translateZ(${(w*(.5+off)).toFixed(1)}px)${off?` scale(${(1-off/FAR).toFixed(4)})`:''}`;
+ e.style.visibility=u*(FAR+back)>.5+off?'visible':'hidden';light(e,deg)} // past that angle you would see it from behind
+const flat=e=>{e.style.transform=e.style.opacity=e.style.visibility='';unlight(e)};
 // 80-loop.js calls this right after a picture is drawn, while the canvas still holds it. A frame the chip had no time for holds none: then the next one
 function takeStill(late=false){const fresh=stats.drawn!==stillDrawn;stillDrawn=stats.drawn;if(!wantStill||!fresh&&!late)return;const f=wantStill;wantStill=null;f()}
 function picture(f){wantStill=f;leg.since=performance.now()}
