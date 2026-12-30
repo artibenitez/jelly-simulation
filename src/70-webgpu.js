@@ -109,6 +109,7 @@ fn tank(o:vec3f,d:vec3f,w:f32)->vec3f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-
  if(u.X.x>0.&&n.y<-.5){let q=h.xz-u.wb.xz;let fk=1.+h.z/CAM;I+=u.X.x*exp(-abs(length(q)-u.wb.w*.95)*.5/fk)*.30*smoothstep(35.,110.,u.wb.z);
   let e=h.xz-u.HC.xz;let hr=length(vec2f(max(abs(e.x)-u.HC.w,0.),e.y));I+=u.X.y*exp(-hr*.34/fk)*.26;}
  I+=shell(h)*(.16+gr*.5);
+ if(u.padO[0].x>0.){if(n.y<-.5){I+=caustic(h.xz)*.30*smoothstep(0.,120.,h.z)*exp(-h.z*.0012);}else if(back){I+=caustic(h.xy)*.10;}}
  // contours on the back wall, as on a weather map: the marble is the storm
  if(back){let r=h.xy-u.wb.xy;let bd=length(r);let pr=nz(h.xy*.0085+vec2f(u.t*.05,-u.t*.03))*3.4+nz(h.xy*.021-vec2f(u.t*.04))*1.1+4.6*exp(-bd*bd/(u.B.z*u.B.z*7.));I+=smoothstep(.08,.025,abs(fract(pr*2.2)-.5))*(.050+lit*.62);
   if(u.ZD.w<.5){I+=textureSampleLevel(K,smp,h.xy/u.S,0.).b*(.34+lit*.8);}let z=(h.xy-u.wb.xy-vec2f(.5,.75)*u.B.z)/u.B.z;I+=exp(-dot(z,z)*2.6)*.16;}
@@ -138,6 +139,10 @@ fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec4f{let gz=vec2f(8.4,6.);let gg=g+vec2f
   let ve=fl.xy;let di=normalize(vec2f(1.,-.30)*150.+ve*select(-1.,1.,ve.x>=-150.));let al=abs(dot(qq,di));let ac=abs(dot(qq,vec2f(-di.y,di.x)));let tk=mix(.45,2.45,m1);let lg=mix(1.,4.7,m1);
   let ms=smoothstep(lg+.4,lg-.4,al)*smoothstep(tk+.5,tk-.35,ac)*smoothstep(.05,.13,en);return vec4f(ms*(.15+.46*min(en,1.05)),ms,smoothstep(.70,.28,en),clamp(fl.w*1.6+shell(c)*1.4,0.,1.));} // w: how much of its light the marble brought
 // the hologram: seven thin sheets of the same figures, one behind the other, so that they have a side when they turn
+// the garden's light: broad pale shafts from above, that wander slowly and lose themselves in the depth, and what they draw on the floor and the far wall. Only where there is no marble to light the room
+fn shafts(p:vec2f)->f32{let k=u.padO[0].x;if(k<=0.){return 0.;}let q=(p-u.S*vec2f(.24,-.42))/min(u.S.x,u.S.y*.6);let a=q.x/max(q.y,.1);let t=u.t;let s=nz(vec2f(a*9.+t*.045,t*.05))*.62+nz(vec2f(a*23.-t*.06,t*.07+9.))*.38;
+ let y=clamp(p.y/u.S.y,0.,1.);return k*u.fl*smoothstep(.50,.86,s)*(.30*exp(-y*2.3)+.035)*smoothstep(0.,.05,y)*(1.-.25*nz(p*.02+vec2f(0.,-t*.2)));}
+fn caustic(q:vec2f)->f32{let t=u.t;let a=abs(nz(q*.016+vec2f(t*.10,t*.03))*2.-1.);let b=abs(nz(q*.021+vec2f(-t*.05,t*.09)+5.)*2.-1.);return pow(1.-min(a,1.),9.)*.6+pow(1.-min(b,1.),9.)*.5+pow(max(1.-a-b,0.),3.)*.6;}
 fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.OU.xyz);let dn=dot(rd,n);if(abs(dn)<1e-3){return 0.;}var I=0.;let row=floor(py/3.);let bad=step(.93-.5*exp(-u.OU.w*7.)-.6*(1.-min(u.O.w,1.)),hs(vec2f(row*.13,floor(u.OU.w*24.))));let slip=(hs(vec2f(row,floor(u.OU.w*24.)+3.))-.5)*bad*26.;
  for(var l=0;l<7;l++){let c=u.O.xyz+n*(f32(l)-3.)*3.1;let t=dot(c-ey(),n)/dn;let x=ey()+rd*t-c;let q=vec2f(dot(x,u.OR.xyz)+slip,dot(x,u.OU.xyz)/max(u.O.w,.03))/u.OR.w;let v=.5+q/u.ZD.yz;if(any(v<vec2f(0.))||any(v>vec2f(1.))){continue;}
   let g=textureSampleLevel(K,smp,v,0.).b;let near=select(f32(l),6.-f32(l),dn<0.);I=max(I*.98,g*select(.20+.03*(6.-near),.92,near<.5));I+=g*.035;}
@@ -157,10 +162,10 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
    ho*=cut;
    if(ho>.01){th=sm/k0;let x=eye+rn*sm;let e=vec2f(.6,0.);let n=normalize(vec3f(hoo(x+e.xyy)-hoo(x-e.xyy),hoo(x+e.yxy)-hoo(x-e.yxy),hoo(x+e.yyx)-hoo(x-e.yyx))+1e-5);let ed=1.-abs(n.z);let lm=u.wb.xyz-x;let ll=length(lm);
     hI=.10+.62*ed*ed+pow(max(dot(n,normalize(vec3f(-.45,-.75,-.55))),0.),10.)*.95+.16*max(-n.y,0.)+max(dot(n,lm/ll),0.)*.9*exp(-max(ll-u.wb.w,0.)*.012)+u.HT.w*.75;}}}
- var I=0.;var C=.3;var T=.85*exp(-max(d-rs,0.)/(rs*1.1));var veil=0.;var G=0.;var red=0.;
+ var I=0.;var C=.3;let mar=1.-u.padO[0].y;var T=mar*.85*exp(-max(d-rs,0.)/(rs*1.1));var veil=0.;var G=0.;var red=0.;
  // the marble: always a perfect circle on the screen (true perspective would stretch it into an egg away from the middle), squashed along the last hit
  let an=vec2f(cos(u.Q.x),sin(u.Q.x));let qs=u.Q.y;let ql=vec2f(dot(pm,an)/(1.+qs),dot(pm,vec2f(-an.y,an.x))/(1.-qs*.6))/rs;let q=an*ql.x+vec2f(-an.y,an.x)*ql.y;
- let r2=dot(q,q);var tm=1e9;if(r2<1.){tm=1./mb.z-R*sqrt(1.-r2)/CAM;}
+ let r2=dot(q,q)+9.*u.padO[0].y;var tm=1e9;if(r2<1.){tm=1./mb.z-R*sqrt(1.-r2)/CAM;}
  // the way it came: a hot thread in a paler sheath, along where it truly went, so that a throw too quick for the eye is still seen
  var tr=0.;var hot=0.;if(u.TR[1].w>0.){for(var i=0;i<13;i++){let A=u.TR[i];let Z=u.TR[i+1];if(Z.w<=0.){break;}let ba=Z.xy-A.xy;let k=clamp(dot(p-A.xy,ba)/max(dot(ba,ba),.01),0.,1.);let w=max(mix(A.z,Z.z,k),.8);let q=length(p-A.xy-ba*k)/w;if(q>4.5){continue;}
    let ha=mix(floor(A.w)/255.,floor(Z.w)/255.,k);let st=mix(fract(A.w),fract(Z.w),k);tr=max(tr,ha*(exp(-q*q*(15.-6.*ha))*(.25+1.15*ha)+exp(-q*q*1.6)*.20));hot=max(hot,ha*exp(-q*q*2.));wake=max(wake,st*exp(-q*q*.42)*1.1);}}
@@ -183,10 +188,10 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
   }else{ // flat: one layer of strokes just behind the glass
    let X=eye+r1*((CAM+10.)/CAM);let sw=-sdb(X.xy);if(sw>0.){let k=jel(lies(X),10.);let f=smoothstep(1.,16.,sw)*smoothstep(1.,14.,e);let v=k.x*f;I=max(I*(1.-k.y*f*.7),v);C=mix(C,k.z,k.y*f);veil=v;}}
   if(!put){red*=1.-ho;I=mix(I,max(I*.75,hI),ho);C=mix(C,.02,ho);T*=1.-ho*.75;}red*=1.-clamp(hG*2.2,0.,1.);I+=hG;
-  I+=exp(-max(d-rs,0.)*.055)*.17;
+  I+=mar*exp(-max(d-rs,0.)*.055)*.17;
   {let a=tr*(1.-.9*ho);I+=a;T=max(T,min(max(a*2.,hot),1.));red*=1.-min(a*1.5,1.);}
   // the edge of the glass: one line, brighter toward the lamp, and a breath of light behind it
-  let lit=.45+.55*dot(nn,normalize(vec2f(-.45,-.85)));G=exp(-e*.9)*smoothstep(-.3,.5,e)*(.44+.58*lit)+exp(-e*.09)*(.035+.07*max(lit,0.))+exp(-e*.12)*exp(-max(d-rs*1.1,0.)*.03)*.45;
+  let lit=.45+.55*dot(nn,normalize(vec2f(-.45,-.85)));G=exp(-e*.9)*smoothstep(-.3,.5,e)*(.44+.58*lit)+exp(-e*.09)*(.035+.07*max(lit,0.))+mar*exp(-e*.12)*exp(-max(d-rs*1.1,0.)*.03)*.45;
   for(var i=0;i<4;i++){let g=u.GS[i];if(g.z>0.){let f=length(p-g.xy);I+=exp(-abs(f-g.z)*.9)*.95+exp(-f*.06)*.16;}}
  }
  else{G=exp(-sd*.4)*.12;}
@@ -194,7 +199,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  // what the last few pictures leave behind a fast marble: four pale copies, each fainter
  {let V3=vec3f(u.V,u.padC);let go=smoothstep(260.,900.,length(V3))*(1.-smoothstep(2200.,4200.,length(V3)));if(go>0.&&tm>=1e8){let bend=vec3f(V3.z,0.,-V3.x)*u.SP.x*.00095*length(V3);for(var i=1;i<5;i++){let ta=.013*f32(i);let g=on(u.wb.xyz-V3*ta+bend*.5*ta*ta);let l=length(p-g.xy)/(R*g.z);let a=smoothstep(1.02,.94,l)*(.05+.22*l*l*l)*go*(1.-f32(i)*.2);I+=a;T=max(T,min(a*7.,1.));}}}
  let spa=abs(u.SP.x);
- {let far=exp(-max(d-rs,0.)*.012);let k=mix(u.fl,1.,max(.55*far,clamp(shell(eye+rd/mb.z),0.,1.)));I*=k;G*=k;} // fl: how much light the room has; between hoops it dims, the marble and the wave keep theirs
+ {let far=mar*exp(-max(d-rs,0.)*.012);let k=mix(u.fl,1.,max(.55*far,clamp(shell(eye+rd/mb.z),0.,1.)));I*=k;G*=k;} // fl: how much light the room has; between hoops it dims, the marble and the wave keep theirs
  if(tm<1e8){let cs=sqrt(1.-r2);let n=vec3f(q,-cs);let rf=refract(vec3f(0.,0.,1.),n,.72);let ex=n-2.*dot(rf,n)*rf;let no=normalize(ex);var bk=refract(rf,-no,1.38);if(dot(bk,bk)<.01){bk=reflect(rf,-no);}
   let bg=tank(u.wb.xyz+ex*R,bk,1.7);let key=normalize(vec3f(-.5,-.72,-.62));let lam=max(dot(n,key),0.);let rm=pow(1.-cs,2.6);let dz=u.wb.z/u.ZD.x;
   var E=bg.x*.55*(1.-rm)+.05+lam*lam*.42+exp(-r2*5.5)*.13+rm*(.18+.50*max(dot(normalize(q+.001),vec2f(-.5,-.8)),0.))+smoothstep(.985,.996,dot(n,normalize(vec3f(-.40,-.54,-.74))))*1.1;
@@ -217,6 +222,9 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  if(u.FX.z>.5){let n=u32(u.FX.z);let al=fract(u.FX.z)/.98;I*=1.-.28*al;G*=1.-.28*al;let c=min(u.S.x*.215,u.S.y*.115);var k=0.;for(var i=4;i>=0;i--){let far=(CAM+u.FX.w+f32(i)*9.)/CAM;if(far<.12){continue;}let q=(p-S*.5)*far/c+vec2f(1.5,2.5);if(any(q<vec2f(0.))||q.x>=3.||q.y>=5.){continue;}
    let e=abs(fract(q)-.5);let on=f32((FIG[n]>>((4u-u32(q.y))*3u+2u-u32(q.x)))&1u)*smoothstep(.5,.475,max(e.x,e.y))*select(1.,step(far,1./mb.z),tm<1e8);let edge=smoothstep(.40,.47,max(e.x,e.y));if(on>0.){k=max(k*(1.-on*.5),on*select(.07+.13*edge,.20+.80*edge+.10*smoothstep(-.5,.5,.5-fract(q.y)),i==0));}}
   k*=al*(.88+.12*step(.5,fract(p.y/4.)));I=max(I*(1.-min(k,1.)*.6),k);let m=min(k*2.2,1.);T=mix(T,0.,m);C=mix(C,0.,m);red*=1.-m;}
+ I+=shafts(p)*step(sd,0.);
+ // the wheel floats before the glass: under it lies its shadow, round it the light of its lamps, in the marble's colour
+ if(u.padO[0].z>0.){let W=u.padO[0].z;let l=length(p-S*.5);let lo=length(p-S*.5-vec2f(0.,W*.10));let sh=smoothstep(W*1.12,W*.92,lo)*smoothstep(W*.34,W*.50,lo);I*=1.-.75*sh;G*=1.-.75*sh;let g=exp(-max(l-W,0.)*.030)*.085*step(sd,0.);I+=g;T=max(T,min(1.,g*9.));}
  return vec4f(max(I+G,0.),clamp(C,0.,1.),clamp(T,0.,1.),1.-clamp(red,0.,1.));}`,
 grade:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var X:texture_2d<f32>;@group(0) @binding(3) var Pv:texture_2d<f32>;
 fn b2(p:vec2f)->f32{let a=floor(p);return fract(a.x*.5+a.y*a.y*.75);}fn b4(a:vec2f)->f32{return b2(.5*a)*.25+b2(a);}
@@ -275,9 +283,9 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  let inked='',busy=0,owed=0,held0=0,whirl=0,seenSpin=0,inkAt=0,inkDue=0,room=1,kickAt=9,kickBy=0,was=0,from={x:0,y:0,z:0},blow={x:0,y:0,age:9,by:0};const way=[];
  // how strong a speed is, 0 a weak throw, 1 a full one, by the arm's own ladder; squared, so half a load stays clearly less than a whole one
  const might=v=>clamp(Math.log(Math.max(v,1)/THROW.min)/Math.log(THROW.max/THROW.min),0,1),HOT=.30,STIR=.9; // seconds the thread glows, at most, and the fluid stays stirred // never queue frames faster than the chip can draw them
- return{dev,hits:[],draw(dt,real=dt){if(dead||!W)return;owed+=dt;held0+=real;this.busy=busy;if(busy>2)return;stats.drawn++;dt=owed;owed=0;real=held0;held0=0;alloc();if(f3){f3.real=dt;if(f3.fit(W-2*M,H-2*M,BACK)){J3=f3.vol.createView();groups.clear()}}const hits=this.hits.splice(0,4);this.hits.length=0;dt=Math.min(dt,.034);
+ return{dev,hits:[],draw(dt,real=dt){if(dead||!W)return;owed+=dt;held0+=real;this.busy=busy;if(busy>2)return;stats.drawn++;const ball=ballOn(),shown=TURN.show;dt=owed;owed=0;real=held0;held0=0;alloc();if(f3){f3.real=dt;if(f3.fit(W-2*M,H-2*M,BACK)){J3=f3.vol.createView();groups.clear()}}const hits=ball?this.hits.splice(0,4):[];this.hits.length=0;dt=Math.min(dt,.034);
   const m_=lie(),mz=(EYE+b.z)/EYE; // mz: from the glass to the plane of the marble
-  ua.fill(0);ua.set([W,H,t%900,dt, m_.x,m_.y,m_.r,room=ROUND.phase==='over'?room+(.92-room)*(1-Math.exp(-real*4)):dim, b.a,b.s,b.vx,b.vy, ...Array(12).fill(0), ...colA,glitch, ...colB,seed, lw,lh,cell,window.__clean?0:Math.exp(-real*20), holder===null?0:1,calm?1:0,hits.length,wall.some(w=>w.d.some(x=>Math.abs(x)>.12))?1:0]);
+  ua.fill(0);ua.set([W,H,t%900,dt, m_.x,m_.y,m_.r,room=ROUND.phase==='over'?room+(.92-room)*(1-Math.exp(-real*4)):dim, b.a,b.s,b.vx,b.vy, ...Array(12).fill(0), ...colA,glitch, ...colB,seed, lw,lh,cell,window.__clean||SCENE_CUT.now?0:Math.exp(-real*20), holder===null?0:1,calm?1:0,hits.length,wall.some(w=>w.d.some(x=>Math.abs(x)>.12))?1:0]);
   let i=0;for(const[id,f]of fing)if(i<4){ua.set([f.tx,f.ty,id!==holder?F:0,0],40+i*4);ua.set([f.vx,f.vy,F,1],56+i*4);ua.set([f.tx,f.ty,id!==holder?F:0,0],396+i*4);i++}
   rip.forEach((o,j)=>{if(o.a<1.6){ua.set([o.x,o.y,o.a,o.f],72+j*4);ua.set([o.wx,o.wy,o.wz,0],412+j*4)}});hits.forEach((h,j)=>{ua.set([h.x,h.y,h.f,h.n,h.nx,h.ny,spark,h.w?1:.35],88+j*8);spark=(spark+h.n)%4096});for(let n=0;n<N;n++)for(let k=0;k<4;k++)ua[120+n*4+k]=wall[k].d[n];
   // the way it came: a point every so often, the corners at the walls, and always where it is now
@@ -298,11 +306,14 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   {const w=wallClock(),f=words();ua[444]=w.n;ua[445]=w.light;ua[446]=w.alarm;if(f){ua[385]=f.typed;ua[386]=f.open;ua.set(f.box,388);ua[450]=f.half}}
   if(WAVE.age<1.8){ua.set([...WAVE.at,Math.max(WAVE.age,.0001),...WAVE.axis,WAVE.amp],452);ua[431]=WAVE.Q;ua[435]=WAVE.shards;WAVE.shards=0}
   const go=Math.hypot(b.vx,b.vy,b.vz);inkDue=go>140?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
+  // the garden and the wheel's side: no marble, and nothing of it. Its place is taken by a lamp above the ceiling, which nobody sees; padO: light from above, no marble, the wheel's size
+  const lamp={x:W*(.5+.22*Math.sin(t*.05)),y:-110,z:520+160*Math.sin(t*.037),vx:0,vy:0,vz:0,r:R};SCENE_CUT.now=false;
+  if(!ball){ua.set([W/2,-600,R,shown==='wheel'?.68:1,0,0,0,0,1,1,SCENE_CUT.r],4);ua[36]=ua[38]=0;ua.fill(0,72,88);ua.fill(0,412,428);ua.fill(0,380,384);ua[387]=ua[391]=0;ua.set([lamp.x,lamp.y,lamp.z],392);ua[435]=0;ua.fill(0,436,450);ua.fill(0,451,460);ua[463]=0;ua.fill(0,464,544);way.length=0;was=0;if(shown==='wheel')ua.fill(0,384,387)}
   dev.queue.writeBuffer(ub,0,ua);if(inked!==written){dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);inked=written} // copying is slow on phones: only when the lettering is another
   
   const vol=f3&&!window.__flat,en=dev.createCommandEncoder();
   const both=window.__both;if(f3&&(vol||both)){const fingers=[];for(const f of fing.values())fingers.push({x:W/2+(f.tx-W/2)*mz,y:H/2+(f.ty-H/2)*mz,z:b.z,vx:f.vx*mz*.7,vy:f.vy*mz*.7,vz:0,r:F});
-   f3.step(en,{dt,box:[M,M,W-M,H-M,BACK],marble:{x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,r:R},fingers,hits:hits.map(h=>({x:h.wx,y:h.wy,z:h.wz,nx:h.rx,ny:h.ry,nz:h.nz,f:h.f*(h.w?1:.35)}))})}
+   f3.step(en,{dt,box:[M,M,W-M,H-M,BACK],marble:ball?{x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,r:R}:lamp,fingers,hits:hits.map(h=>({x:h.wx,y:h.wy,z:h.wz,nx:h.rx,ny:h.ry,nz:h.nz,f:h.f*(h.w?1:.35)}))})}
   const cp=en.beginComputePass(),run=(p,id,r,w,h=1)=>{if((window.__skip||[]).includes(p.label))return;cp.setPipeline(p);cp.setBindGroup(0,bind(p,id,r));cp.dispatchWorkgroups(w,h)},gx=Math.ceil(tx.f0.w/8),gy=Math.ceil(tx.f0.h/8);
   const A='f'+fl,B0='f'+(fl^1);if(!vol||both){run(advect,'ad'+fl,[U0,[1,smp],[2,tx[A].v],[3,tx[B0].v]],gx,gy);run(diverge,'di'+fl,[U0,[2,tx[B0].v],[3,tx.p0.v]],gx,gy);
   for(let n=0;n<18;n++)run(press,'pr'+(n&1),[U0,[2,tx['p'+(n&1)].v],[3,tx['p'+(n&1^1)].v]],gx,gy);run(project,'pj'+fl,[U0,[2,tx[B0].v],[3,tx[A].v],[4,tx.p0.v]],gx,gy);}
