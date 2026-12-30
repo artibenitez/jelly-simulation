@@ -2,7 +2,7 @@
 
 A dark glass box full of thick fluid, one glass marble, and hologram koi under lily pads. As a garden there is nothing to do: it opens almost dark, and the first touch brings the light. A finger resting on the water calls the curious koi, a hard flick drives them off; the marble can be thrown there too. The crown starts the gauntlet in the same room: thirty seconds, hoops that float at any distance, fewer koi, and they pay you no mind. The jewel opens the color wheel over it all.
 
-Flick to throw. In the gauntlet, hold a finger still anywhere to call the marble back; in the garden, touch the marble itself. Circle it for spin, let go to throw it in a curve. A hoop is worth two points, three with spin. The crown in the lower left starts a round and ends it; Escape does too. The wheel can be opened in the middle of a round: everything stands until it closes. When time is up, text your score to a friend.
+Flick to throw. Tap, or hold a finger still, anywhere to call the marble back. Circle it for spin, let go to throw it in a curve. A hoop is worth two points, three with spin. The crown in the lower left starts a round and ends it; Escape does too. The wheel can be opened in the middle of a round: everything stands until it closes. When time is up, text your score to a friend.
 
 Play: https://artibenitez.github.io/koi-gauntlet/
 
