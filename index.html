@@ -34,7 +34,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #mode[aria-checked=true] .slot::after{opacity:1}
 #mode.new .slot::after{left:auto;right:10px;animation:breathe 2.8s ease-in-out infinite}
 @keyframes breathe{0%,100%{opacity:.18}50%{opacity:1}}
-#start{position:fixed;left:calc(max(14px,env(safe-area-inset-left)) + 90px);bottom:max(6px,env(safe-area-inset-bottom));z-index:3;font-size:14px;line-height:60px;color:#b4bfff;cursor:pointer;white-space:nowrap}
+#mode.new .bat .cr{animation:crown 2.8s ease-in-out infinite}@keyframes crown{0%,100%{fill:#24272e}50%{fill:var(--n)}}
 #mode .bat{position:absolute;top:0;left:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#0000 57%,#0006 60% 64%,#0000 67%),conic-gradient(from 20deg,#f4f5f7,#9296a0 12%,#e2e4e8 25%,#7d818b 38%,#f4f5f7 50%,#9296a0 62%,#dfe1e6 75%,#7d818b 88%,#f4f5f7);box-shadow:0 2px 4px #000d,inset 0 1px 1px #fffc,inset 0 -2px 2px #0005;transition:transform .17s cubic-bezier(.3,1.5,.6,1)}
 #mode .bat svg{position:absolute;inset:4px;width:18px;height:18px}#mode .bat .cr{fill:#24272e;transition:fill .16s}#mode[aria-checked=true] .bat .cr{fill:var(--n)}
 #mode[aria-checked=true] .bat{transform:translateX(26px)}
@@ -60,7 +60,7 @@ i.disc{border:1.5px solid #23283c}i.disc::after{content:"";position:absolute;ins
 #again::after{content:"";position:absolute;inset:25px;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff 0 8%,#fff0 16%),radial-gradient(circle at 66% 78%,#fff6,#fff0 36%),radial-gradient(circle at 40% 34%,var(--m),var(--n) 74%,#000 120%);box-shadow:inset 0 0 5px 1px #0009,0 0 14px -2px var(--m)}
 #again:active::after{transform:scale(.95)}
 button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24px}
-@media (prefers-reduced-motion:reduce){#mode .bat{transition:none!important}#mode.new .slot::after{left:auto;right:10px;animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#mode .bat{transition:none!important}#mode.new .slot::after{left:auto;right:10px;animation:none;opacity:1}#mode.new .bat .cr{animation:none;fill:var(--n)}}
 /* after a round: the whole screen, made to be a screenshot. The room goes on, dim, behind it; only the two buttons take a touch */
 /* every measure on the card hangs on the room there really is (cqw, cqh), so nothing can be pushed into anything else */
 #end{container-type:size;position:absolute;inset:0;z-index:2;text-align:center;color:#cfd6ff;pointer-events:none;animation:on .3s steps(6)}
@@ -89,7 +89,6 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 <div id="dial"><i class="disc" style="--z:-16px"></i><i class="disc" style="--z:-13px"></i><i class="disc" style="--z:-10px"></i><i class="disc" style="--z:-7px"></i><i class="disc" style="--z:-4px"></i><i class="disc" style="--z:-1.5px"></i><div id="ring" role="slider" tabindex="-1" aria-label="Color" aria-valuemin="0" aria-valuemax="359"></div></div>
 <button id="bead" class="set" type="button" aria-label="Color" aria-expanded="false" aria-controls="dial"></button>
 <button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="30 second game"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="#fff" fill-opacity=".85" transform="translate(0 .6)"><path d="M3.5 10.9 2.2 5.1 5.4 7.6 8 3.1 10.6 7.6 13.8 5.1 12.5 10.9ZM3.6 11.9h8.8v1.5H3.6Z"/><circle cx="2.1" cy="4.5" r="1.05"/><circle cx="8" cy="2.5" r="1.15"/><circle cx="13.9" cy="4.5" r="1.05"/></g><g class="cr"><path d="M3.5 10.9 2.2 5.1 5.4 7.6 8 3.1 10.6 7.6 13.8 5.1 12.5 10.9ZM3.6 11.9h8.8v1.5H3.6Z"/><circle cx="2.1" cy="4.5" r="1.05"/><circle cx="8" cy="2.5" r="1.15"/><circle cx="13.9" cy="4.5" r="1.05"/></g></svg></span></span></span></button>
-<span id="start" aria-hidden="true" hidden>Play 30 seconds</span>
 <div id="told" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 <div id="teach" aria-hidden="true" hidden></div>
 <div id="end" role="dialog" aria-labelledby="endhead" aria-describedby="endbest" hidden><h2 id="endhead" tabindex="-1"></h2><div id="endin"><div id="endname"></div>
@@ -170,10 +169,7 @@ function sound(kind,f,pan,deep=0,over=0){if(!on||!ac)return;if(ac.state!=='runni
  [[1,1,.22],[2.32,.6,.13],[4.25,.35,.07],[6.6,.2,.04]].forEach(([r,k,l],i)=>tone(g*r,g*r*.995,l*(.5+f*.8),v*k*(w?.2:.34)*Math.pow(f+.08,i*.55),to));
  const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noise;z.type='bandpass';z.frequency.value=700+f*5200;z.Q.value=.8;a.gain.setValueAtTime(f*f*.6+.008,T);a.gain.exponentialRampToValueAtTime(.0001,T+.014+f*.03);s.connect(z).connect(a).connect(to);s.start(T);s.stop(T+.06)}
 // the hoop. cheer: the moment of the score, a held breath and a knock from below; crack: the glass goes, with a chord that climbs as you score; appear: a bubble pops into the fluid
-let calls=null,callsOf=null; // all of these go through one tap, so that what was said on one side of the box can be faded as it turns away
-function tap(){if(!calls||callsOf!==ac){calls=ac.createGain();callsOf=ac;calls.connect(out)}return calls}
-function hush(){if(!ac||!calls)return;const g=calls,T=ac.currentTime;calls=null;g.gain.setValueAtTime(1,T+.03);g.gain.linearRampToValueAtTime(0,T+.16);setTimeout(()=>g.disconnect(),300)}
-function voice(pan=0){if(!on||!ac||ac.state!=='running')return null;const T=ac.currentTime,o=ac.createGain(),out=tap();o.gain.value=1;if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);o.connect(p).connect(out)}else o.connect(out);return{T,tone(f0,f1,len,vol,at=0,up=.002){const a=T+at,w=ac.createOscillator(),g=ac.createGain();w.frequency.setValueAtTime(f0,a);w.frequency.exponentialRampToValueAtTime(f1,a+len*.6);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(vol,a+up);g.gain.exponentialRampToValueAtTime(.0001,a+len);w.connect(g).connect(o);w.start(a);w.stop(a+len+.02)},
+function voice(pan=0){if(!on||!ac||ac.state!=='running')return null;const T=ac.currentTime,o=ac.createGain();o.gain.value=1;if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);o.connect(p).connect(out)}else o.connect(out);return{T,tone(f0,f1,len,vol,at=0,up=.002){const a=T+at,w=ac.createOscillator(),g=ac.createGain();w.frequency.setValueAtTime(f0,a);w.frequency.exponentialRampToValueAtTime(f1,a+len*.6);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(vol,a+up);g.gain.exponentialRampToValueAtTime(.0001,a+len);w.connect(g).connect(o);w.start(a);w.stop(a+len+.02)},
  air(h0,h1,len,vol,at=0,up=.004){const a=T+at,s=ac.createBufferSource(),z=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.loop=true;z.type='bandpass';z.Q.value=1;z.frequency.setValueAtTime(h0,a);z.frequency.exponentialRampToValueAtTime(h1,a+len);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(vol,a+up);g.gain.exponentialRampToValueAtTime(.0001,a+len);s.connect(z).connect(g).connect(o);s.start(a);s.stop(a+len+.02)}}}
 const SCALE=[0,2,4,7,9],root=n=>520*2**(SCALE[n%5]/12); // the note the nth score is built on
 function cheer(){const v=voice();if(!v)return;tuneDuck();v.tone(170,62,.20,.5);v.tone(1400,1390,.10,.10);if(SCORE.worth>2)v.tone(700,1400,.13,.07,0,.05)} // a curveball leans up into the break
@@ -202,21 +198,10 @@ function pip(n){const v=voice();if(!v)return;v.tone(390,387,.55,.20,0,.004);v.to
 function tick(n){const v=voice();if(!v)return;const f=n>1?780:1040;v.tone(f,f*.995,.16,.30,0,.002);v.tone(f*2,f*1.99,.09,.07,0,.002);v.tone(120,70,.08,.24);if(n<3)v.tone(f*1.5,f*1.49,.13,.14,.11,.002)}
 function timeUp(){const v=voice();if(!v)return;v.tone(1040,260,.80,.12,0,.006);v.tone(520,130,.85,.18,0,.006);v.tone(390,97,.80,.10,.02,.006);v.tone(110,38,.70,.30);v.air(2400,180,.60,.09);v.tone(260,65,.9,.05,.10,.02)}
 function newBest(){const v=voice();if(!v)return;[1,1.25,1.5,2].forEach((k,i)=>{v.tone(520*k,519*k,.40+.12*i,.10,.12+i*.10,.004);v.tone(260*k,260*k,.34,.045,.12+i*.10,.006)});v.tone(1560,1556,1.0,.055,.52,.006);v.tone(2080,2075,.8,.022,.54,.006)}
-// the box turns: a heavy glass thing in thick fluid. boxTurn: it groans and drags the fluid along, s seconds long; boxLand: it settles, a soft weight and one touch of glass. light: the side with the wheel, smaller and higher. Meant for twenty times an evening
-function boxTurn(s=.6,light=false,way=1){const v=voice(way*.25);if(!v)return;const k=(light?1.5:1)*(.97+Math.random()*.06),l=light?.62:1;v.tone(62*k,94*k,s*1.05,.27*l,0,s*.45);v.tone(186*k,248*k,s,.075*l,0,s*.5);v.tone(470*k,610*k,s*.95,.020*l,0,s*.5);v.air(240*k,820*k,s*1.05,.17*l,0,s*.5);v.air(1500*k,900*k,s*.9,.030*l,0,s*.4)}
-function boxLand(light=false){const v=voice();if(!v)return;const k=(light?1.45:1)*(.98+Math.random()*.04),l=light?.55:1;v.tone(108*k,41*k,.26,.42*l,0,.003);v.tone(470*k,190*k,.12,.17*l,0,.002);v.air(700*k,190,.34,.085*l,.01,.03);v.tone(1040*k,1036*k,.26,.052*l,.006,.002);v.tone(2410*k,2400*k,.10,.010*l,.006,.001)}
-// the skin of the thick fluid, touched. dent: it gives, softly and wet, and closes again (out). drawn: a finger goes through it, k 0..1 how fast, told every picture, like spin(). swish: a hard flick, a push into the deep. Quiet: the garden is for minutes. The koi themselves are never heard
-function dent(pan=0,out=false){const v=voice(pan);if(!v)return;const k=.93+Math.random()*.14;if(out){v.tone(190*k,430*k,.11,.060,0,.03);v.air(420,900,.10,.030,0,.03);return}v.tone(236*k,118*k,.18,.13,0,.012);v.tone(420*k,760*k,.10,.085,.040,.02);v.air(900*k,320,.18,.085,0,.012)}
-let wet=null,wetAt=0;
-function drawn(k,pan=0){k=on&&ac&&ac.state==='running'?clamp(k,0,1):0;if(!ac)return;const T=ac.currentTime;if(!wet){if(k<.03||!noise)return;const n=ac.createBufferSource(),z=ac.createBiquadFilter(),o=ac.createOscillator(),og=ac.createGain(),w=ac.createOscillator(),wg=ac.createGain(),g=ac.createGain();n.buffer=noise;n.loop=true;z.type='bandpass';z.Q.value=1.6;z.frequency.value=300;o.frequency.value=92;og.gain.value=.35;w.frequency.value=3.1;wg.gain.value=60;g.gain.value=.0001;w.connect(wg).connect(z.frequency);n.connect(z).connect(g);o.connect(og).connect(g);g.connect(out);for(const x of[n,o,w])x.start(T);wet={n,z,o,w,g};wetAt=0}
- if(k<.02&&T-wetAt>.7){for(const x of[wet.n,wet.o,wet.w])x.stop(T);wet.g.disconnect();wet=null;return}if(k<.02||T-wetAt<.05)return;wetAt=T;wet.z.frequency.setTargetAtTime(360+760*k,T,.08);wet.o.frequency.setTargetAtTime(84+46*k,T,.10);const p=wet.g.gain;p.cancelScheduledValues(T);p.setTargetAtTime(.085*k**.8,T,.07);p.setTargetAtTime(0,T+.22,.12)}
-function swish(q,pan=0){const v=voice(pan);if(!v)return;q=clamp(q,0,1);v.air(1000+700*q,240,.24+.18*q,.08+.18*q,0,.02);v.tone(168,58,.20+.10*q,.07+.12*q,0,.012);v.tone(420,190,.10,.025+.03*q,0,.01)}
-// a lily pad. padHit: a ball on it: a soft slap of something leathery, wet, and the water that answers from under it. padTouch: a finger: it dips; up: it is let go of and lifts. strength 0..1; x: where, 0..W in the room. Many at once step back
+// a ball strikes a lily pad: a soft slap of something leathery, wet, and the water that answers from under it. strength 0..1; x: where, 0..W in the room. Many at once step back
 let padAt=-9,padBusy=0;
 function padHit(q,x=W/2){const v=voice(clamp(x/W*2-1,-1,1)*.6);if(!v)return;padBusy*=Math.exp(-(v.T-padAt)/.35);if(v.T-padAt<.05)return;padAt=v.T;q=clamp(q,0,1);const k=.92+Math.random()*.16,l=(.25+.75*q)/(1+padBusy);padBusy+=.6;
  v.air(1150*k,360,.055+.03*q,.30*l,0,.002);v.tone(205*k,92*k,.13+.06*q,.30*l,0,.002);v.tone(326*k,171*k,.085,.21*l,0,.002);v.tone(540*k,300*k,.03,.08*l,0,.001);const at=.045+.02*Math.random();v.tone(250*k,560*k,.10+.04*q,.12*l,at,.02);v.air(700,230,.20+.14*q,.10*l,at,.03)}
-function padTouch(q,x=W/2,up=false){const v=voice(clamp(x/W*2-1,-1,1)*.5);if(!v)return;if(v.T-padAt<.05)return;padAt=v.T;q=clamp(q,0,1);const k=.93+Math.random()*.14,l=.4+.6*q;if(up){v.tone(130*k,236*k,.17,.075*l,0,.05);v.tone(480*k,820*k,.09,.060*l,.07,.02);v.air(380,900,.15,.032*l,0,.06);return}
- v.tone(188*k,104*k,.19,.13*l,0,.014);v.air(640*k,260,.12,.120*l,0,.010);v.tone(330*k,610*k,.09,.100*l,.06,.02)}
 // the dawn, s seconds long: light comes down. A low D opens under everything; glass notes fall from high up, slower and slower, each with its own shadow, on a path that is drawn anew every time, in the key of the song (D: D E F# A B, and now and then a G#); and they come to rest in an open chord that is left hanging. It only ever gets softer after that
 function sunrise(s=4,pan=0){const v=voice(pan*.2);if(!v)return;const f=m=>440*520/523.251*2**((m-69)/12),any=a=>a[Math.floor(Math.random()*a.length)],N=[98,95,93,92,90,88,86,83,81,78,76,74],n=Math.round(3+s*1.35);
  v.tone(f(38),f(38),s+2.6,.042,0,s*.55);v.tone(f(50)*1.002,f(50),s+2.4,.034,0,s*.6);v.tone(f(57),f(57)*1.001,s+2.2,.024,s*.15,s*.6);v.air(700,3600,s*1.1,.020,0,s*.6);v.air(3000,1500,s,.010,s*.7,s*.4);
@@ -723,30 +708,27 @@ function stirAt(x,y,z){if(!dabs.size&&!puffs.length&&!spots.length)return NOTHIN
 const stirring=()=>[...puffs,...[...dabs.values()].filter(f=>Math.hypot(...f.v)>15)].map(o=>({x:o.p[0],y:o.p[1],z:o.p[2],vx:o.v[0],vy:o.v[1],vz:o.v[2],r:(o.r||STIR.r)*.56,s:Math.hypot(...o.v)})).sort((a,b)=>b.s-a.s).slice(0,4);
 
 /* ===== 49-garden.js ===== */
-// ---------- the garden, for somebody who has just come: what is heard under a finger, how one finds out that it answers, and when the name goes. The fingers themselves are in 48-stir.js (dabs, puff, skinAt)
-// It opens almost dark. Within a second something breathes in there: a dent comes into the skin by itself, rests, goes, and comes again in the same place, under your thumb, and a curious koi comes to look. No sound and no words: no finger was there
-// THE DAWN is in 49-light.js (DAWN.k, dawnFrom). Every visit begins in the dark, because the light is the garden's answer to you; it does not grow dark again, for whoever only watches is not to be punished for it. Here is what wakes it, how it sounds and when the name goes
+// ---------- the garden, for somebody who has just come: how one finds out that it answers, and when the name goes. The fingers themselves are in 48-stir.js (dabs, puff, skinAt)
+// It opens almost dark. A finger leaves no trace on the water and makes no sound: what answers is the light, and the koi. Within a second the one that is still awake comes to look, by itself, and again every few seconds
+// THE DAWN is in 49-light.js (DAWN.k, dawnFrom). Every visit begins in the dark, because the light is the garden's answer to you; it does not grow dark again, for whoever only watches is not to be punished for it. Here is what wakes it (a finger on the water or on the marble, a key, a button), how it sounds and when the name goes
 const GARDEN={first:.7,every:4.4,rest:2.5,back:30};
 let touchedOnce=false;try{touchedOnce=!!localStorage.getItem('koi-touched')}catch(e){}
-let idle=0,rain=GARDEN.first,ghosts=0;
+let idle=0,lure=GARDEN.first,lures=0,thrown=0;
 function wakeUp(x=W/2){if(DAWN.at)return;dawnFrom(x);touchedOnce=true;sung=false;for(const f of dabs.values())if(f.ghost&&!f.called)f.down=false;try{localStorage.setItem('koi-touched','1')}catch(e){}}
 // the sound of the light. A phone lets no sound out before the first finger is lifted: then it joins the dawn where it is
 let sung=true;
 function dawnSings(){if(!sung&&ac&&ac.state==='running'){sung=true;sunrise(Math.max(1.6,DAWN.long*(1-DAWN.k)),DAWN.at[0]/W*2-1)}if(DAWN.at&&DAWN.k>.55&&!hid&&idle<GARDEN.back)hide()}
-const canStir=()=>typeof dabs!=='undefined'&&inGarden()&&!ROOM.wheel;
-// a dent without a finger, s seconds long
-function dentBy(x,y,s,who='drop'){if(!canStir())return false;const id=who+ghosts++;dabs.set(id,{p:skinAt(x,y),v:[0,0,0],x,y,down:true,on:0,log:[[0,x,y,0,0]],ends:s,ghost:true,called:who==='call'});return true}
-function callKoi(){if(!canStir())return false;wakeUp();if(!dentBy(W/2,H*.55,5,'call'))return false;dent();return true}
-function scatterKoi(){if(!canStir())return false;wakeUp();puff(skinAt(W/2,H*.5),[0,0,1900]);swish(.8);return true}
-// on a lily pad (49-lily.js) it sounds otherwise than on the bare skin
-// a finger is noted on the finger itself (known, gone), so that even a tap shorter than a picture is heard and brings the light
-function gardenStep(real){if(!canStir()){drawn(0);idle=0;sung=true;return}dawnSings();
- let touch=false,fast=0,pan=0,first,leaf;for(const f of dabs.values()){if(f.ghost){if(f.down&&(f.ends-=real)<=0)f.down=false;continue}
-  const side=clamp(f.x/W*2-1,-1,1)*.5,s=Math.hypot(...f.v);if(!f.known){f.known=touch=true;first=f.x;pan=side;(leaf=lilyUnder(f.x,f.y))?padTouch(.6,leaf.p.x+leaf.dx):dent(side)}if(f.down){touch=true;if(s>=fast){fast=s;pan=side}}
-  else if(!f.gone){f.gone=true;const L=f.log,z=L[L.length-1],a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000,q=d>.004?Math.hypot(z[3]-a[3],z[4]-a[4])/d:0;q>FLICK.from*3?swish((q-FLICK.from)/FLICK.full,side):(leaf=lilyUnder(f.x,f.y))?padTouch(.6,leaf.p.x,true):dent(side,true)}}
- drawn(clamp((fast-40)/1100,0,1),pan);
- if(touch){idle=0;wakeUp(first)}
- else{idle+=real;if(idle>GARDEN.back&&DAWN.at)hid=false;if(!DAWN.at&&(rain-=real)<=0){rain=GARDEN.every;dentBy(W*.5,H*.62,GARDEN.rest)}}}
+const canStir=()=>inGarden()&&!ROOM.wheel;
+// it calls the koi like a quiet finger, and nobody's finger is there, s seconds long
+function callTo(x,y,s,who='lure'){if(!canStir())return false;const id=who+lures++;dabs.set(id,{p:skinAt(x,y),v:[0,0,0],x,y,down:true,on:0,log:[[0,x,y,0,0]],ends:s,ghost:true,called:who==='call'});return true}
+function callKoi(){if(!canStir())return false;wakeUp();return callTo(W/2,H*.55,5,'call')}
+function scatterKoi(){if(!canStir())return false;wakeUp();puff(skinAt(W/2,H*.5),[0,0,1900]);return true}
+// a finger is noted on the finger itself (known), so that even a tap shorter than a picture brings the light
+function gardenStep(real){if(!canStir()){idle=0;sung=true;thrown=b.thrown;return}dawnSings();
+ let x=null;for(const f of dabs.values())if(f.ghost){if(f.down&&(f.ends-=real)<=0)f.down=false}else if(f.down||!f.known){f.known=true;x??=f.x}
+ for(const f of fing.values())x??=f.tx;if(b.thrown!==thrown||b.call){thrown=b.thrown;x??=b.x}
+ if(x!==null){idle=0;wakeUp(x);return}
+ idle+=real;if(idle>GARDEN.back&&DAWN.at)hid=false;if(!DAWN.at&&(lure-=real)<=0){lure=GARDEN.every;callTo(W*.5,H*.62,GARDEN.rest)}}
 
 /* ===== 49-light.js ===== */
 // ---------- the light of the room: sun through lily pads. There are no beams anywhere: 70-webgpu.js draws one small map of what the surface lets through (WG.light, from the pads and a slow swell), and shafts, pools, the light on the koi, on the dust and on the marble are all read from it, down along the sun
@@ -804,7 +786,7 @@ function lilyPress(p,dx,dz,h){const l=Math.hypot(1,...p.tilt),n=[-p.tilt[0]/l,1/
  if(a>.05){const k=LILY.press*h*.5*Math.min(1,a*2)/a/p.r;p.vx-=dx*k;p.vz-=dz*k}} // the fluid pressed out from under it goes the same way
 // and a finger that goes across takes it along, the more of the leaf it has crossed: a flick sends it off. The way since the last picture, in small pieces, so that no leaf is jumped over
 function lilyFinger(f,dt){const x0=f.lx??f.x,y0=f.ly??f.y,X=f.x-x0,Y=f.y-y0,n=Math.min(40,Math.ceil(Math.hypot(X,Y)/5));if(f.lx===undefined){const o=lilyUnder(f.x,f.y);if(o){ringOut(o.p.x+o.dx,o.p.z+o.dz,.45);lilyPress(o.p,o.dx,o.dz,.03)}}f.lx=f.x;f.ly=f.y;
- for(let i=1;i<=n;i++){const y=y0+Y*i/n,o=lilyUnder(x0+X*i/n,y);if(!o)continue;const{p}=o,z=EYE+p.z+o.dz,k=z/EYE,v=[X*k/dt,Y*Math.min(3*k,z/(H/2-y))/dt],s=Math.hypot(...v),q=Math.min(1,1400/s),c=1-Math.exp(-.9*s*dt/n/p.r);p.vx+=(v[0]*q-p.vx)*c;p.vz+=(v[1]*q-p.vz)*c;if(s>500&&t-(p.hit??-9)>.25){p.hit=t;ringOut(p.x,p.z,.8);padTouch(1,p.x)}}} // the surface is above your eye: up the screen is towards you
+ for(let i=1;i<=n;i++){const y=y0+Y*i/n,o=lilyUnder(x0+X*i/n,y);if(!o)continue;const{p}=o,z=EYE+p.z+o.dz,k=z/EYE,v=[X*k/dt,Y*Math.min(3*k,z/(H/2-y))/dt],s=Math.hypot(...v),q=Math.min(1,1400/s),c=1-Math.exp(-.9*s*dt/n/p.r);p.vx+=(v[0]*q-p.vx)*c;p.vz+=(v[1]*q-p.vz)*c;if(s>500&&t-(p.hit??-9)>.25){p.hit=t;ringOut(p.x,p.z,.8)}}} // the surface is above your eye: up the screen is towards you
 // once a picture; dt: the world's time
 function lilyStep(dt){if(!W||!gpu)return;if(!PADS.length)lilySow();if(W!==lilyW)lilyFit();for(const o of RINGS)o.age+=dt;if(!(dt>0))return;const ball=marbleLives();
  for(const p of PADS){ // the flow, felt in the middle and at four places of the rim: it carries, and where it is uneven it tips and turns
@@ -1706,20 +1688,20 @@ function setWheel(on){if(on===ROOM.wheel)return;ROOM.wheel=on;if(on)letLie();$('
 
 /* ===== 86-mode.js ===== */
 // ---------- the game switch. The score itself hangs in the fluid as a hologram for a moment after each basket; here it is only told to VoiceOver
-{const sw=$('mode'),told=$('told'),start=$('start');let was=0;tally=()=>{sw.setAttribute('aria-checked',ROOM.place==='gauntlet');const ask=!played&&ROOM.place==='garden'&&!ROOM.wheel&&!sw.hidden;sw.classList.toggle('new',ask);start.hidden=!ask;if(score!==was){was=score;if(score)told.textContent=(SCORE.worth>2?'Curveball! ':'')+score+' points'}};
+{const sw=$('mode'),told=$('told');let was=0;tally=()=>{sw.setAttribute('aria-checked',ROOM.place==='gauntlet');sw.classList.toggle('new',!played&&ROOM.place==='garden'&&!ROOM.wheel&&!sw.hidden);if(score!==was){was=score;if(score)told.textContent=(SCORE.worth>2?'Curveball! ':'')+score+' points'}};
  // the crown: the gauntlet begins, or ends, right here; the wheel, if it is up, goes
  crown=()=>{wake();const on=ROOM.place!=='gauntlet';click(on);setPlace(on);tally()};sw.addEventListener('click',crown);
  // what does without a finger: in the garden two buttons that are read out and never seen, and the space bar
  {const g=document.createElement('div');g.id='koido';g.setAttribute('role','group');g.setAttribute('aria-label','Koi');g.style.cssText='position:absolute;left:50%;top:40%;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none';for(const[n,f,w]of[['Call the koi',callKoi,'A few turn and come to look.'],['Scatter the koi',scatterKoi,'They bolt into the dark.']]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();const was=!!DAWN.at;if(f()&&was)told.textContent=w});g.append(a)}$('stage').append(g);
   c.addEventListener('keydown',e=>{if(e.key===' '&&inGarden()&&!ROOM.wheel){e.preventDefault();wake();const was=!!DAWN.at;if(callKoi()&&was)told.textContent='A few turn and come to look.'}})}
  // garden or gauntlet, wheel or not, dark or light: for buttons, focus and VoiceOver, watched from here once a picture
- const bead=$('bead'),dial=$('dial'),ring=$('ring'),card=$('end'),call=$('koido').firstChild,SAYS={dark:'A garden, almost dark. Something moves in there. Touch it, and light comes down.',garden:'The garden: light falls between lily pads into thick dark fluid, and hologram koi swim through it. Touch it and rest there, and the curious ones come to your finger; flick hard, and they bolt.',gauntlet:'The gauntlet: a glass marble, hoops, a clock and a few koi. Flick to throw the marble. Tap to pull it back to the glass; hold to gather strength, aim, and let go to throw. Circle first and it curves. The arrow keys throw it and call it back too.',wheel:'Koi in the color you choose.'};let key='',up='garden',had=false,dark=false;
+ const bead=$('bead'),dial=$('dial'),ring=$('ring'),card=$('end'),call=$('koido').firstChild,SAYS={dark:'A garden, almost dark: a glass marble, and koi asleep. Touch it, and light comes down.',garden:'The garden: light falls between lily pads into thick dark fluid, and hologram koi swim there with a glass marble. Rest a finger on the water, and the curious ones come; flick it hard, and they bolt. Take the marble and flick to throw it. The arrow keys throw it and call it back too.',gauntlet:'The gauntlet: a glass marble, hoops, a clock and a few koi. Flick to throw the marble. Tap to pull it back to the glass; hold to gather strength, aim, and let go to throw. Circle first and it curves. The arrow keys throw it and call it back too.',wheel:'Koi in the color you choose.'};let key='',up='garden',had=false,dark=false;
  onRoom=real=>{gardenStep(real);const night=inGarden()&&!DAWN.at,k=ROOM.place+ROOM.wheel+night+!!gpu;if(k===key)return;const first=!key;key=k;
   if(night!==dark){if(dark&&inGarden())told.textContent='Light comes down between the lily pads.';dark=night;call.setAttribute('aria-label',dark?'Let the light in':'Call the koi')}
   const wheel=ROOM.wheel,throws=document.querySelector('[role=group][aria-label=Marble]');if(gpu)c.setAttribute('aria-label',SAYS[wheel?'wheel':dark?'dark':ROOM.place]);if(throws)throws.inert=wheel;$('koido').inert=wheel||!inGarden();c.inert=card.inert=wheel;dial.inert=!wheel;bead.setAttribute('aria-expanded',wheel);tally();
   if(first)return;if(wheel&&!had){told.textContent='Color wheel.';ring.focus({preventScroll:true})}else if(had&&!wheel){if(ROUND.phase==='over')$('endhead').focus({preventScroll:true});else{bead.focus({preventScroll:true});if(ROUND.phase==='play')told.textContent='Go on. '+Math.ceil(ROUND.left)+' seconds.'}}else if(up!==ROOM.place&&inGarden())told.textContent='The garden.';
   had=wheel;up=ROOM.place};
- start.addEventListener('click',()=>sw.click());if(!navigator.gpu)sw.hidden=true;tally()}
+ if(!navigator.gpu)sw.hidden=true;tally()}
 
 
 /* ===== 90-input.js ===== */
