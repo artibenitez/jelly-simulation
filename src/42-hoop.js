@@ -20,8 +20,10 @@ function spawn(k,tries=0){const rnd=(a,b)=>a+Math.random()*(b-a),deep=k===undefi
 function carry(ow,oh){if(!hoop)return;const{home,sway,c,Q,T}=hoop,m=M+Q+T+R*.6;[[ow,W],[oh,H]].forEach(([o,n],i)=>{const k=(n-2*m)/(o-2*m);home[i]=m+(home[i]-m)*k;sway[i]*=Math.min(1,k)});place().forEach((x,i)=>c[i]=x);over=side();going=0}
 // a throw flown ahead in thought, by the same drag, weight and spin, to where the hoop will be by then: how far beside its middle it comes, or null when a wall or the fluid stops it first
 function fly(v,sp){const p=[b.x,b.y,b.z],h=1/60;v=[...v];
- for(let i=0;i<180;i++){const k=Math.exp(-(HEFT.thick+HEFT.form*Math.hypot(...v))*h);sp=whirl(v,sp,h);for(let a=0;a<3;a++)v[a]*=k;v[1]+=HEFT.pull*h;const z=p[2];for(let a=0;a<3;a++)p[a]+=v[a]*h;
-  if(p[2]>=hoop.c[2]){const g=(hoop.c[2]-z)/(p[2]-z)-1,c=place(h*(i+2+g));return[p[0]+v[0]*h*g-c[0],p[1]+v[1]*h*g-c[1]]}if(v[2]<25||p[0]<M+R||p[0]>W-M-R||p[1]<M+R||p[1]>H-M-R)return null}return null}
+ for(let i=0;i<180;i++){const o=[...p];sp=whirl(v,sp,h);glide(p,v,h);
+  if(p[2]>=hoop.c[2]){const g=(hoop.c[2]-o[2])/(p[2]-o[2]),c=place(h*(i+g));return[o[0]+(p[0]-o[0])*g-c[0],o[1]+(p[1]-o[1])*g-c[1]]}if(v[2]<25||p[0]<M+R||p[0]>W-M-R||p[1]<M+R||p[1]>H-M-R)return null}return null}
+// it is on its way through the hoop, or in it: then a tap has to wait
+const scoring=()=>!!hoop&&!hoop.won&&hoop.grow>=.6&&(going!==0||b.vz>25&&b.z<hoop.c[2]&&(()=>{const m=fly([b.vx,b.vy,b.vz],b.spin);return!!m&&Math.hypot(...m)<hoop.Q-R*.7})());
 // help with aiming, for a hold: the hoop glows while letting go now, standing still, would score
 function sure(){const f=fing.get(holder);if(!f||f.up||!hoop||hoop.won||b.hold<.25||b.z>REACH)return false;const s=arm(b.power),m=fly(under(f.tx,f.ty).ray.map(x=>x*s),b.spin);return!!m&&Math.hypot(...m)<hoop.Q-R*.95}
 // help for a flick, which nobody can aim to the point: one that would pass close by leaves the hand turned part of the way towards the hoop. A wild one gets nothing, the speed stays the flick's own, and late in the round it helps less
