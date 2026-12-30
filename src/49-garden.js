@@ -8,7 +8,7 @@ function wakeUp(x=W/2){if(DAWN.at)return;dawnFrom(x);touchedOnce=true;sung=false
 // the sound of the light. A phone lets no sound out before the first finger is lifted: then it joins the dawn where it is
 let sung=true;
 function dawnSings(){if(!sung&&ac&&ac.state==='running'){sung=true;sunrise(Math.max(1.6,DAWN.long*(1-DAWN.k)),DAWN.at[0]/W*2-1)}if(DAWN.at&&DAWN.k>.55&&!hid&&idle<GARDEN.back)hide()}
-const canStir=()=>typeof dabs!=='undefined'&&!!gpu&&sideUp()==='garden'&&!boxAway();
+const canStir=()=>typeof dabs!=='undefined'&&inGarden()&&!ROOM.wheel;
 // a dent without a finger, s seconds long
 function dentBy(x,y,s,who='drop'){if(!canStir())return false;const id=who+ghosts++;dabs.set(id,{p:skinAt(x,y),v:[0,0,0],x,y,down:true,on:0,log:[[0,x,y,0,0]],ends:s,ghost:true,called:who==='call'});return true}
 function callKoi(){if(!canStir())return false;wakeUp();if(!dentBy(W/2,H*.55,5,'call'))return false;dent();return true}

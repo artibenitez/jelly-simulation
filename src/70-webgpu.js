@@ -46,6 +46,16 @@ fn shafts(rd:vec2f)->f32{let K=u.padO[2].w;if(K<=0.){return 0.;}let n=u.LN.w;let
  var a=0.;var s0=1.;for(var i=1.;i<=n;i+=1.){let s1=1.+(end-1.)*pow(i/n,1.35);let s=mix(s0,s1,.5);let x=vec3f(u.S*.5+rd*s,(s-1.)*CAM);a+=max(sun(x)-.14,0.)*exp(-x.z*.0016)*(s1-s0)*CAM;s0=s1;}
  let v=normalize(vec3f(rd,CAM));let up=dot(v,-normalize(vec3f(u.padO[2].x,1.,u.padO[2].y)));let l=K*a*.00112*(.34+1.5*pow(clamp(up+.12,0.,1.),1.6));return l/(1.+.75*l);}
 @fragment fn fs(o:V)->@location(0) vec4f{return vec4f(shafts(o.v*u.S-u.S*.5),0.,0.,1.);}`,
+// what the surface lets through, seen from above: across is x, down is the depth of the room. Open water between leaves that nobody sees, darkness under each pad, and the light gathered along its rim. r, g, b: the same, softer and softer, for places deeper and deeper down
+light:WG_QUAD+`// w: how soft, in points
+fn through(p:vec2f,c:f32,w:f32)->f32{let e=smoothstep(0.,14.+w*1.9,min(p.x-M,u.S.x-M-p.x)+w*.12)*smoothstep(-30.,40.,p.y)*smoothstep(0.,60.+w,u.ZD.x-p.y);var open=.05+.95*smoothstep(.46-.001*w,.63+.0015*w,c);var shade=1.;
+ for(var i=0;i<i32(u.padO[1].w);i++){let a=u.PD[i*2];let d=p-a.xy;let l=length(d);let k=l-a.z;let o=max(k,0.);open+=.62*exp(-o*o/(w*w*1.6))*smoothstep(-w,w*.4,k)*min(1.,16./w+.35);
+  if(k<w){let g=atan2(d.y,d.x)-a.w;let an=abs(atan2(sin(g),cos(g)));let slit=smoothstep(.16+w*.004,.10,an)*smoothstep(a.z*.12,a.z*.5,l)*max(1.-w*.018,0.);shade*=1.-.97*smoothstep(w,-w,k)*(1.-slit);}}
+ open*=shade;for(var i=0;i<6;i++){let g=u.RG[i];if(g.w>0.){let k=(length(p-g.xy)-g.z*150.)/(w+4.);open+=g.w*1.3*exp(-k*k)*exp(-g.z*.9);}} // a ring on the surface gathers the light under it, and a bright hoop of it runs down with the shafts
+ return min(open,1.4)*e;}
+@fragment fn fs(o:V)->@location(0) vec4f{var p=vec2f(o.v.x*(u.S.x-2.*M)+M,o.v.y*u.ZD.x);let t=u.t;p+=vec2f(sin(p.y*.045+t*.7)+sin(p.x*.031-t*.53),cos(p.x*.052-t*.61)+sin(p.y*.027+t*.44))*3.2; // the slow swell bends the light, and the edges waver
+ let c=ns(p*vec2f(.0140,.0078)+vec2f(t*.018,-t*.012))*.65+ns(p*vec2f(.021,.017)+vec2f(-t*.02,t*.016)+9.)*.35;
+ return vec4f(vec3f(through(p,c,8.),through(p,c,18.),through(p,c,40.))*smoothstep(0.,300.,u.padO[2].z-length(p-vec2f(u.padO[0].w,u.padO[1].z))*.80),1.);}`,
 press:`@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var dst:texture_storage_2d<rgba16float,write>;
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){let n=vec2i(textureDimensions(src));let i=vec2i(id.xy);if(any(i>=n)){return;}let a=vec2i(0);let z=n-1;let c=textureLoad(src,i,0);
  let r=textureLoad(src,clamp(i+vec2i(1,0),a,z),0);let l=textureLoad(src,clamp(i-vec2i(1,0),a,z),0);let b=textureLoad(src,clamp(i+vec2i(0,1),a,z),0);let t=textureLoad(src,clamp(i-vec2i(0,1),a,z),0);
@@ -325,7 +335,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   if(WAVE.age<1.8){ua.set([...WAVE.at,Math.max(WAVE.age,.0001),...WAVE.axis,WAVE.amp],452);ua[431]=WAVE.Q;ua[435]=WAVE.shards;WAVE.shards=0}
   const go=marbleLives()?Math.hypot(b.vx,b.vy,b.vz):0;inkDue=go>140?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
   // the room as 49-light.js has it. padO[0]: how much of it is the garden, how loud the marble's own light is; [2]: how the sun leans, how far the dawn has come (points from the touched place), how strong; LN.w: steps along each line of sight
-  {const k=DAWN.k,q=k*k*(3-2*k),[a,c]=LEAN(),at=DAWN.at||[W/2,30],g=ROOM.garden;ua.set([g,ROOM.ball,0,at[0]],12);ua[18]=at[1];ua[19]=Math.min(9,PADS.length);
+  {const k=DAWN.k,q=k*k*(3-2*k),[a,c]=LEAN(),at=DAWN.at||[W/2,30],g=LIT.garden;ua.set([g,LIT.ball,0,at[0]],12);ua[18]=at[1];ua[19]=Math.min(9,PADS.length);
    ua.set([a,c,DAWN.at?2600*(.12*k+.88*q):0,(SUNS.gauntlet+(SUNS.garden-SUNS.gauntlet)*g)*Math.min(1,k*4)],20);ua[7]=(DAWN.dark+(1-DAWN.dark)*q)*(room+(1-room)*g);ua[379]=lightSteps;
    PADS.slice(0,9).forEach((p,i)=>ua.set([p.x,p.z,p.r,p.turn,p.tilt[0],p.tilt[1],p.dip,p.seed],544+i*8));RINGS.slice(0,6).forEach((o,i)=>o.age<6&&ua.set([o.x,o.z,o.age,o.f],616+i*4))}
   dev.queue.writeBuffer(ub,0,ua);if(inked!==written){dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);inked=written} // copying is slow on phones: only when the lettering is another

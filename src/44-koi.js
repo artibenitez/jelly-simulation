@@ -1,9 +1,9 @@
 // ---------- koi: holograms of fish. They swim about, in and out through the walls as if there were none, and know nothing of the marble or of the hoop. In the garden, and only there, they feel your finger through the fluid. Where the marble goes through one, its picture tears and knits together again; the fish swims on
 // Drawn by 70-webgpu.js from: p, 8 joints of the spine, nose first, evenly spaced, the last at the root of the tail fin; len, girth (half its height), kind (its coat), seed; fade, how present it is; blur, how torn; hit, where, carried along with the body;
 // dir, which way it swims; roll, how far it leans into a turn (radians, small)
-// Every side of the box (84-turn.js: TURN.show) has a school of its own, that waits where you left it. KOI is the one in sight
+// Garden and gauntlet (84-room.js: ROOM.place) have a school each, that waits where you left it. KOI is the one in sight
 // n: how many; len: how long, in points of the world (the marble is 62 across); pace: how briskly they go about; near, far: how many keep to the front, and how many to the deep; heal: seconds a tear takes to close
-const KOI=[],KH=1/120,KOIS={heal:2},SCHOOL={garden:{n:14,len:[46,150],pace:.72,near:5,far:4},gauntlet:{n:5,len:[62,112],pace:1,near:3,far:1},wheel:{n:8,len:[54,128],pace:.8,near:4,far:2}};
+const KOI=[],KH=1/120,KOIS={heal:2},SCHOOL={garden:{n:14,len:[46,150],pace:.72,near:5,far:4},gauntlet:{n:5,len:[62,112],pace:1,near:3,far:1}};
 let kS=null; // the school in sight
 let kTime=0,kNext=9,kLast=null,kDice=1+Math.floor(performance.now()*1000)%2147483000; // a dice of their own: the koi never change where a hoop comes
 const kr=(a=0,b=1)=>{kDice=kDice*16807%2147483647;return a+(b-a)*kDice/2147483647},turnTo=x=>Math.atan2(Math.sin(x),Math.cos(x));
@@ -103,11 +103,11 @@ function koiNear(a,c,p,q){const u=[0,1,2].map(i=>c[i]-a[i]),v=[0,1,2].map(i=>q[i
 // a school as it is met for the first time: already swimming for a while, spread over the room; the last one comes in past you a little later
 function koiSchool(){const who=Math.floor(kr(0,kS.n-.001));for(let i=0;i<kS.n;i++){const f={nerve:((i*9+who)%kS.n+.5)/kS.n,zone:i<kS.near?0:i<kS.near+kS.far?2:1,big:kS.n<9?undefined:((i*5)%kS.n+.5)/kS.n};if(f.big===undefined)delete f.big;KOI.push(f);koiNew(f,'swim');f.fade=1;f.woken=dawn()>.5;if(asleep(f)){f.at[1]=H-M-kr(24,H*.24);koiGoal(f);koiBody(f);f.old.set(f.cur)}}for(let i=0;i<240;i++)koiTick(KH);const f=KOI[kS.near-1];f.rest=3.5;f.fade=0;for(const g of KOI)g.p.set(g.cur)}
 // another side comes into view: its own school, where it was left
-function koiSide(){const s=SCHOOL[TURN.show]||SCHOOL.gauntlet;if(s===kS)return;if(kS){kS.fish=KOI.slice();kS.next=kNext}kS=s;KOI.length=0;KOI.push(...s.fish||[]);kNext=s.next??9;kLast=null}
+function koiSide(){const s=SCHOOL[ROOM.place];if(s===kS)return;if(kS){kS.fish=KOI.slice();kS.next=kNext}kS=s;KOI.length=0;KOI.push(...s.fish||[]);kNext=s.next??9;kLast=null}
 function koiStep(dt){if(!W)return;koiSide();if(!KOI.length)koiSchool();{const n=koiRoom();for(let i=0;i<KOI.length;i++)KOI[i].spare=i>=n}
  koiStep.left=(koiStep.left||0)+dt;let n=0;while(koiStep.left>=KH&&n++<12){koiStep.left-=KH;koiTick(KH)}const k=clamp(koiStep.left/KH,0,1);
  const m=[b.x,b.y,b.z],from=kLast&&Math.hypot(m[0]-kLast[0],m[1]-kLast[1],m[2]-kLast[2])<22000*dt+40?kLast:m;kLast=m;
  for(const f of KOI){for(let i=0;i<24;i++)f.p[i]=f.old[i]+(f.cur[i]-f.old[i])*k;if(f.rest>0){f.fade=0;continue}
-  let best=1e9;if(TURN.show==='gauntlet'&&f.fade>.25&&Math.hypot(m[0]-f.at[0],m[1]-f.at[1],m[2]-f.at[2])<f.len+R*2+Math.hypot(m[0]-from[0],m[1]-from[1],m[2]-from[2])){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.7;if(e<best){best=e;if(e<0)f.hitU=i+k}}}
+  let best=1e9;if(!inGarden()&&f.fade>.25&&Math.hypot(m[0]-f.at[0],m[1]-f.at[1],m[2]-f.at[2])<f.len+R*2+Math.hypot(m[0]-from[0],m[1]-from[1],m[2]-from[2])){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.7;if(e<best){best=e;if(e<0)f.hitU=i+k}}}
   f.blur=best<0?1:Math.max(0,f.blur-dt/KOIS.heal);
   const i=Math.min(6,Math.floor(f.hitU)),q=f.hitU-i;for(let a=0;a<3;a++)f.hit[a]=f.p[i*3+a]*(1-q)+f.p[i*3+3+a]*q}}
