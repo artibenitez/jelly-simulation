@@ -1,18 +1,27 @@
 // ---------- koi: holograms of fish. They swim about, in and out through the walls as if there were none, and know nothing of the marble, of the hoop or of you. Where the marble goes through one, its picture tears and knits together again; the fish swims on
 // Drawn by 70-webgpu.js from: p, 8 joints of the spine, nose first, evenly spaced, the last at the root of the tail fin; len, girth (half its height), kind (its coat), seed; fade, how present it is; blur, how torn; hit, where, carried along with the body;
 // dir, which way it swims; roll, how far it leans into a turn (radians, small)
-const KOI=[],KH=1/120,KOIS={n:7,len:[62,112],heal:2}; // how many; how long, in points of the world (the marble is 62 across); seconds a tear takes to close
+// Every side of the box (84-turn.js: TURN.show) has a school of its own, that waits where you left it. KOI is the one in sight
+// n: how many; len: how long, in points of the world (the marble is 62 across); pace: how briskly they go about; near, far: how many keep to the front, and how many to the deep; heal: seconds a tear takes to close
+const KOI=[],KH=1/120,KOIS={heal:2},SCHOOL={garden:{n:14,len:[46,150],pace:.72,near:5,far:4},gauntlet:{n:5,len:[62,112],pace:1,near:3,far:1},wheel:{n:8,len:[54,128],pace:.8,near:4,far:2}};
+let kS=null; // the school in sight
 let kTime=0,kNext=9,kLast=null,kDice=1+Math.floor(performance.now()*1000)%2147483000; // a dice of their own: the koi never change where a hoop comes
 const kr=(a=0,b=1)=>{kDice=kDice*16807%2147483647;return a+(b-a)*kDice/2147483647},turnTo=x=>Math.atan2(Math.sin(x),Math.cos(x));
-function koiNew(f,how){const len=kr(...KOIS.len);
- Object.assign(f,{p:new Float32Array(24),len,girth:len*.13,kind:Math.floor(kr(0,7.999)),seed:kr(),fade:0,blur:0,hit:[0,0,0],dir:[0,0,1],roll:0,mode:how,cruise:len*kr(.55,.8),v:50,w:0,wp:0,phase:kr(0,6),amp:.2,hitU:3,side:1,goalT:0,goal:null,gait:1,gaitT:kr(1,3),lag:new Float64Array(7),tilt:new Float64Array(7),cur:new Float64Array(24),old:new Float64Array(24)});
+function koiNew(f,how){const len=kS.len[0]+(kS.len[1]-kS.len[0])*(f.big??=kr())**1.35;
+ Object.assign(f,{p:new Float32Array(24),len,girth:len*.13,kind:koiCoat(f),seed:kr(),fade:0,blur:0,hit:[0,0,0],dir:[0,0,1],roll:0,mode:how,cruise:len**.7*3.9*kr(.55,.8)*kS.pace,v:50,w:0,wp:0,phase:kr(0,6),amp:.2,hitU:3,side:1,goalT:0,goal:null,gait:1,gaitT:kr(1,3),lag:new Float64Array(7),tilt:new Float64Array(7),cur:new Float64Array(24),old:new Float64Array(24)});
  f.dice=1+Math.floor(kr()*2147483000);
  if(how==='in'){const k=(EYE-300)/EYE,over=kr()<.35,s=kr()<.5?-1:1;f.at=over?[W/2+s*kr(10,70),H/2-H/2*k-30-kr(0,20),-300]:[W/2+s*(W/2*k+30+kr(0,25)),H/2+kr(-.18,.12)*H,-300];f.goal=[W/2-s*kr(10,80),H/2+kr(-.12,.18)*H,330];f.goalT=9;f.v=f.cruise*1.8;f.gaitT=5} // from behind your shoulder or over your head, close by, then in through the glass
- else{f.at=[kr(M,W-M),kr(M,H-M),kr(140,1300)];koiGoal(f)}
+ else{f.at=koiSpot(f,()=>[kr(M,W-M),kr(M+20,H-M-20),kr(...koiDeep(f))],o=>o.at);koiGoal(f)}
  const d=f.goal.map((g,i)=>g-f.at[i]);f.yaw=Math.atan2(d[0],d[2]);f.pitch=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.6,.6);f.lag.fill(f.yaw);f.tilt.fill(f.pitch);koiBody(f);f.old.set(f.cur);f.p.set(f.cur);return f}
-// where to next: across to the other side and often out through the wall, a turn in the dark, and back in somewhere else. Four of them keep to the front of the box, where you see them well
-function koiGoal(f){const far=f.at[0]<W/2?1:-1,front=KOI.filter(o=>o!==f&&o.front&&!(o.rest>0)).length;f.front=front<4&&(f.at[2]<800||front<2);
- f.goal=[W/2+far*(W/2+kr(-90,110)),clamp(f.at[1]+kr(-230,230),M-30,H-M+30),f.front?clamp(f.at[2]+kr(-160,160),130,620):kr(300,BACK+60)];f.goalT=kr(7,13)}
+// the coat that is worn least just now, so that all eight are to be seen
+function koiCoat(f){const n=Array(8).fill(0);for(const o of KOI)if(o!==f&&o.at)n[o.kind]++;const least=Math.min(...n),c=[];n.forEach((x,i)=>x===least&&c.push(i));return c[Math.floor(kr(0,c.length-.001))]}
+// how deep it likes to be: some near, where you see them well, some far down in the dark, the others between
+const koiDeep=f=>[[140,470],[380,900],[850,BACK-60]][f.zone];
+// of a few places the one that is farthest from where the others are, as you see it: never a crowd at one spot
+function koiSpot(f,make,where){let best=null,far=-1;for(let k=0;k<5;k++){const p=make(),a=project(p);let d=1e9;for(const o of KOI){if(o===f||!o.at||o.rest>0)continue;const q=where(o);if(q){const e=project(q);d=Math.min(d,Math.hypot(a.x-e.x,a.y-e.y)+Math.abs(p[2]-q[2])*.12)}}if(d>far){far=d;best=p}}return best}
+// where to next: across to the other side and often out through the wall, a turn in the dark, and back in somewhere else
+function koiGoal(f){const side=f.at[0]<W/2?1:-1,[a,b]=koiDeep(f);
+ f.goal=koiSpot(f,()=>[W/2+side*(W/2+kr(-110,80)),clamp(f.at[1]+kr(-260,260),M+10,H-M-10),clamp(f.at[2]+kr(-190,190),a,b)],o=>o.goal);f.goalT=kr(7,13)/kS.pace}
 // the spine from its angles, so its length can never change: where the body follows the head, plus the wave that grows towards the tail. Held at the third joint, so the head sways a little against the tail
 function koiBody(f){const n=7,g=f.len/n,Y=[],c=f.cur;for(let i=0;i<n;i++)Y[i]=f.lag[i]+f.amp*(.12+.88*(i/6)**1.4)*Math.sin(f.phase-i*.72);
  const most=.46;for(let i=3;i<n;i++)Y[i]=Y[i-1]+clamp(Y[i]-Y[i-1],-most,most);for(let i=1;i>=0;i--)Y[i]=Y[i+1]+clamp(Y[i]-Y[i+1],-most,most);
@@ -31,21 +40,24 @@ function koiMind(f,h){f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.a
  f.lag[0]=f.yaw;f.tilt[0]=f.pitch;const flow=Math.min(.9,(f.v/(f.len/7)+1.5)*h);for(let i=6;i>0;i--){f.lag[i]+=(f.lag[i-1]-f.lag[i])*flow;f.tilt[i]+=(f.tilt[i-1]-f.tilt[i])*flow}
  for(let i=1;i<7;i++){f.lag[i]=f.lag[i-1]+clamp(f.lag[i]-f.lag[i-1],-.3,.3);f.tilt[i]=f.tilt[i-1]+clamp(f.tilt[i]-f.tilt[i-1],-.2,.2)}
  const c=Math.cos(f.pitch);f.dir=[c*Math.sin(f.yaw),Math.sin(f.pitch),c*Math.cos(f.yaw)];for(let a=0;a<3;a++)f.at[a]+=f.dir[a]*f.v*h;f.roll+=(clamp(f.w*.28,-.45,.45)-f.roll)*(1-Math.exp(-5*h));koiBody(f);
- f.fade=Math.min(1,f.fade+h*(f.mode==='in'?4:.9));return f.mode==='out'&&f.cur[23]>BACK+40}
+ f.fade=clamp(f.fade+h*(f.spare?-.4:f.mode==='in'?4:.9),0,1);return f.mode==='out'&&f.cur[23]>BACK+40}
 function koiTick(h){kTime+=h;
- for(const f of KOI){f.old.set(f.cur);if(f.rest>0){if((f.rest-=h)<=0)koiNew(f,'in');continue}
+ for(const f of KOI){f.old.set(f.cur);if(f.rest>0){if((f.rest-=h)<=0)koiNew(f,'in');continue}if(f.spare&&!f.fade)continue; // rests, unseen, until the phone has room for it again
   const dice=kDice;kDice=f.dice;const gone=koiMind(f,h);f.dice=kDice;kDice=dice;if(gone){f.fade=0;f.blur=0;f.rest=kr(.5,3)}} // each has a dice of its own
  // now and then the one that is deepest leaves through the back, and another comes from where you are
- if((kNext-=h)<0){const c=KOI.filter(f=>f.mode==='swim'&&!(f.rest>0));if(c.length>KOIS.n-2){const f=c.reduce((a,x)=>x.at[2]>a.at[2]?x:a);f.mode='out';f.goal=[W/2+kr(-90,90),H/2+kr(-160,160),BACK+900];f.goalT=99}kNext=kr(14,28)}}
+ if((kNext-=h)<0){const c=KOI.filter(f=>f.mode==='swim'&&!(f.rest>0));if(c.length>kS.n-2){const f=c.reduce((a,x)=>x.at[2]>a.at[2]?x:a);f.mode='out';f.goal=[W/2+kr(-90,90),H/2+kr(-160,160),BACK+900];f.goalT=99}kNext=kr(14,28)}}
+// fewer on a phone that is short of breath: the last ones fade away, and come back, slowly. Never by a jump
+const koiRoom=()=>Math.max(4,Math.round(kS.n*(.45+.55*Math.min(1,koiDetail/.8))));
 // the nearest that the marble's way through this frame, a to c, comes to one bone of the spine, p to q: how far, and where along the bone (two straight pieces, closest points)
 function koiNear(a,c,p,q){const u=[0,1,2].map(i=>c[i]-a[i]),v=[0,1,2].map(i=>q[i]-p[i]),w=[0,1,2].map(i=>a[i]-p[i]),A=dot3(u,u),B=dot3(u,v),C=dot3(v,v),D=dot3(u,w),E=dot3(v,w),n=A*C-B*B;let s=n>1e-6?clamp((B*E-C*D)/n,0,1):0,k=clamp((B*s+E)/C,0,1);if(A>1e-9)s=clamp((B*k-D)/A,0,1);return[Math.hypot(...w.map((x,i)=>x+u[i]*s-v[i]*k)),k]}
-// they live on the arena side of the box and nowhere else (84-turn.js says which side is up). On the calm front there are none. As the arena comes into view a school is there already, swimming, three of them near; the last comes in past you a little later
-const koiHome=()=>TURN.side==='arena';
-function koiSchool(){kLast=null;koiStep.left=0;for(let i=0;i<KOIS.n;i++){const f=koiNew({},'swim');if(i<3){f.at[2]=kr(180,620);koiGoal(f)}f.fade=1;KOI.push(f)}for(let i=0;i<240;i++)koiTick(KH);const f=KOI[KOIS.n-1];f.rest=3.5;f.fade=0}
-function koiStep(dt){if(!W)return;if(!koiHome()){KOI.length=0;return}if(!KOI.length)koiSchool();
+// a school as it is met for the first time: already swimming for a while, spread over the room; the last one comes in past you a little later
+function koiSchool(){for(let i=0;i<kS.n;i++){const f={zone:i<kS.near?0:i<kS.near+kS.far?2:1,big:kS.n<9?undefined:((i*5)%kS.n+.5)/kS.n};if(f.big===undefined)delete f.big;KOI.push(f);koiNew(f,'swim');f.fade=1}for(let i=0;i<240;i++)koiTick(KH);const f=KOI[kS.near-1];f.rest=3.5;f.fade=0;for(const g of KOI)g.p.set(g.cur)}
+// another side comes into view: its own school, where it was left
+function koiSide(){const s=SCHOOL[TURN.show]||SCHOOL.gauntlet;if(s===kS)return;if(kS){kS.fish=KOI.slice();kS.next=kNext}kS=s;KOI.length=0;KOI.push(...s.fish||[]);kNext=s.next??9;kLast=null}
+function koiStep(dt){if(!W)return;koiSide();if(!KOI.length)koiSchool();{const n=koiRoom();for(let i=0;i<KOI.length;i++)KOI[i].spare=i>=n}
  koiStep.left=(koiStep.left||0)+dt;let n=0;while(koiStep.left>=KH&&n++<12){koiStep.left-=KH;koiTick(KH)}const k=clamp(koiStep.left/KH,0,1);
  const m=[b.x,b.y,b.z],from=kLast&&Math.hypot(m[0]-kLast[0],m[1]-kLast[1],m[2]-kLast[2])<22000*dt+40?kLast:m;kLast=m;
  for(const f of KOI){for(let i=0;i<24;i++)f.p[i]=f.old[i]+(f.cur[i]-f.old[i])*k;if(f.rest>0){f.fade=0;continue}
-  let best=1e9;if(f.fade>.25&&Math.hypot(m[0]-f.at[0],m[1]-f.at[1],m[2]-f.at[2])<f.len+R*2+Math.hypot(m[0]-from[0],m[1]-from[1],m[2]-from[2])){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.7;if(e<best){best=e;if(e<0)f.hitU=i+k}}}
+  let best=1e9;if(TURN.show==='gauntlet'&&f.fade>.25&&Math.hypot(m[0]-f.at[0],m[1]-f.at[1],m[2]-f.at[2])<f.len+R*2+Math.hypot(m[0]-from[0],m[1]-from[1],m[2]-from[2])){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.7;if(e<best){best=e;if(e<0)f.hitU=i+k}}}
   f.blur=best<0?1:Math.max(0,f.blur-dt/KOIS.heal);
   const i=Math.min(6,Math.floor(f.hitU)),q=f.hitU-i;for(let a=0;a<3;a++)f.hit[a]=f.p[i*3+a]*(1-q)+f.p[i*3+3+a]*q}}
