@@ -2,6 +2,8 @@
 
 ## Studio, not released (2026-12-29)
 - Over the plain marble: kinder words, and the reason in small print.
+- For Safari on iOS 26: no override constants, no names that start with an underscore; errors of the graphics chip are heard there too, and #check tells which line of which program was refused.
+- The score screen: the ball beside the ring is gone.
 
 ## 1.6.2, never black (2026-12-29)
 - No more black screen: a phone that is slow to start shows how far it is, one that refuses gets the plain marble and is told why, and `#check` at the end of the address shows every step (seen black on an iPhone 16).

@@ -73,7 +73,7 @@ ${wg}if(!inn(i)){return;}let x=textureLoad(X,i,0);var v=x.xyz;let c=pr(i);
  middle:`@group(0) @binding(1) var X:texture_3d<f32>;@group(0) @binding(2) var Y:texture_3d<f32>;@group(0) @binding(3) var o:texture_storage_3d<rgba16float,write>;
 ${wg}textureStore(o,i,mix(textureLoad(X,i,0),textureLoad(Y,i,0),.5));}`};
  // 5. pressure, solved on three grids at once so that a push in one end is felt at the other in the same instant
- const mh=`override nx:i32;override ny:i32;override nz:i32;override of0:i32;override of1:i32;override col:i32=0;
+ const mh=`
 @group(0) @binding(0) var<storage,read_write> P:array<f32>;@group(0) @binding(1) var<storage,read_write> R:array<f32>;@group(0) @binding(2) var<storage,read_write> W:array<vec4f>;
 fn ix(i:vec3i)->i32{return of0+i.x+nx*(i.y+ny*i.z);}
 fn nb(i:vec3i,c:i32)->f32{let w=W[c];var s=0.;if(i.x>0){s+=w.x*P[c-1];}if(i.y>0){s+=w.y*P[c-nx];}if(i.z>0){s+=w.z*P[c-nx*ny];}
@@ -92,9 +92,10 @@ fn cf(I:vec3i,a:i32)->f32{var s=0.;for(var n=0;n<4;n++){var o=vec3i(0);o[(a+1)%3
  const tex=l=>{const t=dev.createTexture({label:l,size:dims,dimension:'3d',format:F16,usage:TU.TEXTURE_BINDING|TU.STORAGE_BINDING|TU.COPY_SRC|TU.COPY_DST});return{t,v:t.createView()}};
  const vol=tex('fluid'),E=[tex('stretch0'),tex('stretch1')],A=tex('tmpA'),B=tex('tmpB'),buf=(n,s,u=BU.STORAGE|BU.COPY_SRC)=>dev.createBuffer({label:n,size:s,usage:u});
  const Pb=buf('pressure',total*4),Rb=buf('excess',total*4),Wb=buf('openings',total*16),ua=new Float32Array(28+64),ub=[0,1].map(i=>buf('fluid'+i,ua.byteLength,BU.UNIFORM|BU.COPY_DST)),sm=dev.createSampler({magFilter:'linear',minFilter:'linear'});
- const pipe={};for(const k in code)pipe[k]=dev.createComputePipeline({label:k,layout:'auto',compute:{module:dev.createShaderModule({label:k,code:head+code[k]}),entryPoint:'main'}});
- const ml=dev.createBindGroupLayout({entries:[0,1,2].map(binding=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type:'storage'}}))}),pl=dev.createPipelineLayout({bindGroupLayouts:[ml]}),mm={};for(const k in mg)mm[k]=dev.createShaderModule({label:k,code:mh+mg[k]});
- const mp=(k,l,col)=>dev.createComputePipeline({label:k+l,layout:pl,compute:{module:mm[k],entryPoint:'main',constants:{nx:L[l][0],ny:L[l][1],nz:L[l][2],of0:off[l],of1:off[l+1]??0,...(k==='smooth'?{col}:{})}}});
+ const told=(k,m)=>typeof BOOT==='undefined'?m:BOOT.read(k,m);
+ const pipe={};for(const k in code)pipe[k]=dev.createComputePipeline({label:k,layout:'auto',compute:{module:told('fluid '+k,dev.createShaderModule({label:k,code:head+code[k]})),entryPoint:'main'}});
+ const ml=dev.createBindGroupLayout({entries:[0,1,2].map(binding=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type:'storage'}}))}),pl=dev.createPipelineLayout({bindGroupLayouts:[ml]}),most=(l,col)=>Object.entries({nx:L[l][0],ny:L[l][1],nz:L[l][2],of0:off[l],of1:off[l+1]??0,col:col||0}).map(([n,v])=>`const ${n}:i32=${v};`).join(''); // written into the text: Safari 26 stumbles over override constants
+ const mp=(k,l,col)=>dev.createComputePipeline({label:k+l,layout:pl,compute:{module:told('fluid '+k+l,dev.createShaderModule({label:k+l,code:most(l,col)+mh+mg[k]})),entryPoint:'main'}});
  const sweep=[0,1,2].map(l=>[mp('smooth',l,0),mp('smooth',l,1)]),down=[mp('down',0),mp('down',1)],sizes=[mp('sizes',0),mp('sizes',1)],up=[mp('up',0),mp('up',1)];
  const set=(k,...r)=>dev.createBindGroup({layout:pipe[k].getBindGroupLayout(0),entries:r.map((x,binding)=>({binding,resource:x.v||(x instanceof GPUBuffer?{buffer:x}:x)}))});
  const mb=dev.createBindGroup({layout:ml,entries:[Pb,Rb,Wb].map((b,binding)=>({binding,resource:{buffer:b}}))});
