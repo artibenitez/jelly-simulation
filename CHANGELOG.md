@@ -1,6 +1,6 @@
 # Changelog
 
-## Studio, not released (2026-12-29)
+## 1.6.3, for Safari 26 (2026-12-29)
 - Over the plain marble: kinder words, and the reason in small print.
 - For Safari on iOS 26: no override constants, no names that start with an underscore; errors of the graphics chip are heard there too, and #check tells which line of which program was refused.
 - The score screen: the ball beside the ring is gone.
