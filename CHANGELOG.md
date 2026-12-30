@@ -1,6 +1,6 @@
 # Changelog
 
-## Studio, not released: The Koi Gauntlet (2026-12-29)
+## 1.5.0, The Koi Gauntlet (2026-12-29)
 - A new name, and a game: the switch starts thirty seconds to score as high as you can. SIMULATION INITIATED types itself on, the room dims behind it, and the clock counts down to the hundredth in big figures on the back wall, red and pulsing from five. A throw in the air at zero still counts. The page opens as the quiet toy.
 - The end screen, made to be screenshot: score, best, Play again, Send to a friend (a text message, already written, with the score and the link; you pick the friend and send it). Nothing is collected; the best score stays on the device.
 - Shooter hands: nothing touches the marble in flight. A still finger anywhere calls it back to the glass. Every flick throws, also from beside the marble, after circling it, and when the finger rests a moment before it lifts.
