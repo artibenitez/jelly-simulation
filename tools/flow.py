@@ -8,7 +8,7 @@ s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=
 def ok(n,v,x=''):
     global bad;bad+=not v;print('ok  ' if v else 'FAIL',n,x,flush=True)
 # a stand-in for the graphics chip, so that there is a garden and hoops come; the sounds are written down
-READY="""gpu={hits:[],draw(){this.hits.length=0;stats.drawn++}};$('mode').hidden=false;window.L=[];for(const n of['boot','pip','tuneStop','tick','timeUp','newBest','click','whoosh','sound','pulled','landed','sunrise','padHit']){const f=eval(n);eval(n+'=(...a)=>{L.push([n,...a]);return f(...a)}')}voice=()=>null;soon=f=>f();tuneStart=(s=0)=>{L.push(['tuneStart',+s.toFixed(2)])};1"""
+READY="""DAWN.at=null;DAWN.k=0;hid=false;thrown=b.thrown;gpu={hits:[],draw(){this.hits.length=0;stats.drawn++}};$('mode').hidden=false;window.L=[];for(const n of['boot','pip','tuneStop','tick','timeUp','newBest','click','whoosh','sound','pulled','landed','sunrise','padHit']){const f=eval(n);eval(n+'=(...a)=>{L.push([n,...a]);return f(...a)}')}voice=()=>null;soon=f=>f();tuneStart=(s=0)=>{L.push(['tuneStart',+s.toFixed(2)])};1"""
 ST="[ROUND.phase,ROOM.place,ROOM.wheel,game].join()";WORLD="JSON.stringify([ROUND.phase,ROUND.left,ROUND.age,b.x,b.y,b.z,b.vx,b.vy,b.vz,score,SCORE.age,hoop?hoop.c[0]:0,hoop?hoop.c[2]:0])"
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-angle=swiftshader'])
@@ -20,7 +20,7 @@ with sync_playwright() as p:
         if phase!='intro':ev(g,f"roundTo('{phase}');{'ROUND.left=0;' if phase=='last' else ''}{'score=8;' if phase=='over' else ''}1")
         g.wait_for_timeout(700 if phase=='over' else 250);log(g)
     # the crown
-    g=page();log(g);ev(g,"window.P=[b.x,b.y,b.z];1");g.click('#mode');g.wait_for_timeout(120);l=names(g);ok('crown in the garden: the round begins on the spot, the marble stays where it was',st(g)=='intro,gauntlet,false,true' and l.count('click')==1 and l.count('boot')==1 and ev(g,"Math.hypot(b.x-P[0],b.y-P[1],b.z-P[2])<60&&clockText()==='30.00'&&!hoop") and said(g)=='Get ready. 30 seconds.',[st(g),l,said(g)])
+    g=page();log(g);ev(g,"window.P=[b.x,b.y,b.z];window.Q=null;$('mode').addEventListener('click',()=>{Q=Math.hypot(b.x-P[0],b.y-P[1],b.z-P[2])});$('mode').addEventListener('click',()=>{P=[b.x,b.y,b.z]},{capture:true});1");g.click('#mode');g.wait_for_timeout(120);l=names(g);ok('crown in the garden: the round begins on the spot, the marble stays where it was',st(g)=='intro,gauntlet,false,true' and l.count('click')==1 and l.count('boot')==1 and ev(g,"Q===0&&clockText()==='30.00'&&!hoop") and said(g)=='Get ready. 30 seconds.',[st(g),l,said(g)])
     seen=[]
     for k in range(3):g.wait_for_function(f"__ev('ROUND.phase===\"count\"&&figure()==={3-k}')",timeout=9000);g.wait_for_timeout(150);seen.append(ev(g,"$('teach').hidden?'':$('teach').querySelectorAll('path').length+' '+$('teach').querySelector('path').getAttribute('d').length"))
     ok('first round: a word on every figure of the countdown',all(seen) and len(set(seen))==3,seen);g.wait_for_function("__ev('ROUND.phase===\"play\"')");g.wait_for_timeout(60);ok('gone when the clock runs',ev(g,"$('teach').hidden"));ev(g,"roundTo('over');roundTo('count');1");g.wait_for_timeout(120);ok('and not shown again after a finished round',ev(g,"$('teach').hidden"));g.context.close()
@@ -64,6 +64,6 @@ with sync_playwright() as p:
     dark=lambda:(ev(g,'clear();stirClear();b.call=null;DAWN.at=null;DAWN.k=0;1'),g.wait_for_timeout(500),ev(g,'!DAWN.at'))[-1]
     a=dark();g.touchscreen.tap(x,y);g.wait_for_timeout(200);ok('a short tap is enough, and the next dawn is shorter',a and ev(g,'!!DAWN.at&&DAWN.long===DAWN.again'))
     ev(g,'Object.assign(b,{x:W/2,y:H/2,z:R,vx:0,vy:0,vz:0});1');a=dark();q=ev(g,'(()=>{const r=c.getBoundingClientRect(),p=shown(seen().x,seen().y);return[p[0]+r.left,p[1]+r.top]})()');g.mouse.move(*q);g.mouse.down();g.wait_for_timeout(200);ok('the marble in the dark: it is in the hand, and that brings the light too',a and ev(g,'holder!==null&&!!DAWN.at&&!dabs.size'));g.mouse.move(q[0]+30,q[1]-90,steps=3);g.mouse.up();g.wait_for_timeout(200);n=names(g);ok('and flies, and is heard as in the gauntlet','whoosh' in n,n)
-    ev(g,'Object.assign(b,{x:W/2,y:H/2,z:R,vx:0,vy:0,vz:0});b.thrown=0;1');a=dark();g.focus('#c');g.keyboard.press('ArrowUp');g.wait_for_timeout(200);ok('so does an arrow key',a and ev(g,'!!DAWN.at'))
+    ev(g,'Object.assign(b,{x:W/2,y:H/2,z:R,vx:0,vy:0,vz:0});1');a=dark();g.focus('#c');g.keyboard.press('ArrowUp');g.wait_for_timeout(200);ok('so does an arrow key',a and ev(g,'!!DAWN.at'))
     ok('without a finger: call and scatter',g.evaluate("[...document.querySelectorAll('#koido button')].map(b=>{b.click();return document.getElementById('told').textContent})")==['A few turn and come to look.','They bolt into the dark.'] and ev(g,"[...dabs.values()].some(f=>f.ghost)&&puffs.length>0"));g.click('#mode');g.wait_for_timeout(150);ok('and none of it in the gauntlet',ev(g,"$('koido').inert&&!callKoi()&&!scatterKoi()&&DAWN.k===1&&!dabs.size") and not g.er,g.er[:2]);g.context.close()
 print(f'{bad} FAILED' if bad else 'all ok');sys.exit(bad>0)

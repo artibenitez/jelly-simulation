@@ -3,7 +3,7 @@
 // THE DAWN is in 49-light.js (DAWN.k, dawnFrom). Every visit begins in the dark, because the light is the garden's answer to you; it does not grow dark again, for whoever only watches is not to be punished for it. Here is what wakes it (a finger on the water or on the marble, a key, a button), how it sounds and when the name goes
 const GARDEN={first:.7,every:4.4,rest:2.5,back:30};
 let touchedOnce=false;try{touchedOnce=!!localStorage.getItem('koi-touched')}catch(e){}
-let idle=0,lure=GARDEN.first,lures=0,thrown=0;
+let idle=0,lure=GARDEN.first,lures=0,thrown=b.thrown;
 function wakeUp(x=W/2){if(DAWN.at)return;dawnFrom(x);touchedOnce=true;sung=false;for(const f of dabs.values())if(f.ghost&&!f.called)f.down=false;try{localStorage.setItem('koi-touched','1')}catch(e){}}
 // the sound of the light. A phone lets no sound out before the first finger is lifted: then it joins the dawn where it is
 let sung=true;
