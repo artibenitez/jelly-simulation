@@ -21,7 +21,7 @@ def grab(g,f):
 with P() as p:
     br=p.chromium.launch(args=['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan','--use-vulkan=swiftshader','--use-angle=vulkan']);x=br.new_context(viewport={'width':393,'height':760},device_scale_factor=2,has_touch=True);g=x.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)));g.on('console',lambda m:er.append(m.text) if 'GPU stall' not in m.text else 0)
     g.add_init_script("window.__still=1;window.V=[];navigator.vibrate=n=>{V.push(n);return true}")
-    g.goto(f'http://127.0.0.1:{s.server_port}/index.html'+('#webgl' if mode=='gl' else ''));J=lambda:g.evaluate('__jelly()')
+    g.goto(f'http://127.0.0.1:{s.server_port}/index.html'+('#webgl' if mode=='gl' else ''));J=lambda:g.evaluate('__koi()')
     g.wait_for_timeout(15000);print(grab(g,S+'m1.png'));s1=J();print(s1);print(er[:3])
     g.mouse.move(s1['x'],s1['y']);g.mouse.down();print('held',J()['holder']);g.mouse.move(200,500,steps=3);g.mouse.move(330,120,steps=2);g.mouse.up()
     for i in(2,3):g.wait_for_timeout(700);print(grab(g,S+f'm{i}.png'))

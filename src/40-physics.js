@@ -1,7 +1,7 @@
-// ---------- physics: a glass marble in a closed glass box of thick jelly. Six rules, and nothing else moves it
-// 1. Weight. The jelly bears most of it, so it sinks slowly: HEFT.pull, the same everywhere, towards the floor
-// 2. Drag, against the jelly around it: a = -(thick + form * speed) * speed. Stokes drag when it is slow, the push of the jelly in front when it is fast; alike in every direction
-// 3. Walls are flat (only their look is curved) and give back a little less than they get, less still when it comes slowly: the jelly squeezed out between them eats a slow hit whole (Joseph et al. 2001, restitution against Stokes number)
+// ---------- physics: a glass marble in a closed glass box of thick fluid. Six rules, and nothing else moves it
+// 1. Weight. The fluid bears most of it, so it sinks slowly: HEFT.pull, the same everywhere, towards the floor
+// 2. Drag, against the fluid around it: a = -(thick + form * speed) * speed. Stokes drag when it is slow, the push of the fluid in front when it is fast; alike in every direction
+// 3. Walls are flat (only their look is curved) and give back a little less than they get, less still when it comes slowly: the fluid squeezed out between them eats a slow hit whole (Joseph et al. 2001, restitution against Stokes number)
 // 4. The hand. A finger held still is a magnet on the glass: it calls the marble back from any depth to the inside of the glass right under it. The longer the hold, the stronger the throw. Nothing but a hold touches it: no poke, no push
 // 5. A throw flies along your line of sight: to what the finger points at, straight on the screen
 // 6. A flick throws as hard as it is quick, into the box and on the way the finger went. Only a marble within REACH can be thrown. Nothing is random
@@ -25,7 +25,7 @@ function letGo([x,y],f){const s0=Math.hypot(x,y),s=s0>FLICK.from?s0:0,shot=f.sho
  const to=d.map(e=>e/l*v);[b.vx,b.vy,b.vz]=s?help(to,b.spin):to;whoosh(q)}
 // 7. Spin. While you hold it, circles of the finger wind the marble up: b.spin, -1 to 1. Clockwise as you see it is plus and bends the throw to your RIGHT; counterclockwise is minus and bends it to your left, the exact mirror
 // The force is Rubinow and Keller's for a ball spinning in thick fluid: across the way it flies, as strong as spin times speed. So the path turns at a rate set by the spin alone, a slow throw bends as readily as a fast one, and speed is neither won nor lost
-// The jelly brakes a spin 10/3 times as fast as it brakes the flight (torque 8 pi mu r^3 against drag 6 pi mu r, for a solid ball), so every curve runs out by itself
+// The fluid brakes a spin 10/3 times as fast as it brakes the flight (torque 8 pi mu r^3 against drag 6 pi mu r, for a solid ball), so every curve runs out by itself
 const SPIN={turn:.95,brake:j=>j.thick*10/3,rate:12,grip:.5,dead:.4,full:1.7}; // radians a second the path turns at full spin; full spin in radians a second; how well the glass grips; turns of the finger that do nothing yet, and that wind it full
 // a stretch of flight with spin s: turns the speed v about the upright axis and gives back what is left of the spin
 function whirl(v,s,h){if(!s)return 0;const k=SPIN.brake(HEFT),a=SPIN.turn*s*(1-Math.exp(-k*h))/k,S=Math.sin(a),C=Math.cos(a),x=v[0];v[0]=x*C+v[2]*S;v[2]=v[2]*C-x*S;s*=Math.exp(-k*h);return Math.abs(s)<.002?0:s}
@@ -59,7 +59,7 @@ function step(h,k){const V=view(),{eye:E,right:r,up:p,fwd:w}=V,dot=(a,x,y,z)=>a[
  b.sv+=(-b.s*1100-b.sv*19)*h;b.s=clamp(b.s+b.sv*h,-.2,.13);
  // the marble turns as it travels
  const wx=-b.vy/R*.42+.10,wy=b.vx/R*.42+.16,wz=-b.spin*16,[a,x,y,z]=q,hh=h/2;q=[a-(x*wx+y*wy+z*wz)*hh,x+(a*wx-z*wy+y*wz)*hh,y+(a*wy+z*wx-x*wz)*hh,z+(x*wy-y*wx+a*wz)*hh];const l=Math.hypot(...q);q=q.map(v=>v/l)}
-function jelly(h){if(!gpu)for(let i=0;i<P.length;i++){const p=P[i],mote=i<NM;if(!mote&&p.l<=0)continue;
+function fluid(h){if(!gpu)for(let i=0;i<P.length;i++){const p=P[i],mote=i<NM;if(!mote&&p.l<=0)continue;
   const push=(px,py,vx,vy,r,s)=>{const dx=p.x-px,dy=p.y-py,d=Math.hypot(dx,dy);if(d<r){const z=(1-d/r)**2*s;p.vx+=vx*z*h;p.vy+=vy*z*h;if(d<R*1.04&&r>R*2){p.vx+=dx/(d+1)*900*h;p.vy+=dy/(d+1)*900*h}}};
   push(lie().x,lie().y,b.vx,b.vy,R*3,8);for(const f of fing.values())push(f.x,f.y,f.vx,f.vy,F*4,5);
   if(mote){const hx=M+p.hx*(W-2*M)+Math.sin(t*.3+p.k*40)*14,hy=M+p.hy*(H-2*M)+Math.cos(t*.23+p.k*70)*18;p.vx+=(hx-p.x)*5*h;p.vy+=(hy-p.y)*5*h}else p.l-=h;

@@ -1,7 +1,7 @@
 """usage: prof.py [WEBDIR]  Milliseconds each stage takes on the graphics chip, by the chip's own clock; walls at rest, then bulging. The chip here is software: compare one build with another, not with a phone."""
 import sys,pathlib,tempfile
 here=pathlib.Path(__file__).resolve().parent;src=(here/'capture.py').read_text();head=src[:src.index("    g.wait_for_timeout(15000)")]
-web=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else here.parent);t=tempfile.mkdtemp();h=(web/'index.html').read_text();i=h.rindex('window.__jelly=');(pathlib.Path(t)/'index.html').write_text(h[:i]+'window.__ev=s=>eval(s);'+h[i:])
+web=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else here.parent);t=tempfile.mkdtemp();h=(web/'index.html').read_text();i=h.rindex('window.__koi=');(pathlib.Path(t)/'index.html').write_text(h[:i]+'window.__ev=s=>eval(s);'+h[i:])
 sys.argv=['x','gpu',t+'/out',t]
 head=head.replace('g.add_init_script("window.__still=1;','''g.add_init_script("""{const A=GPUAdapter.prototype,r=A.requestDevice;A.requestDevice=function(o={}){return r.call(this,{...o,requiredFeatures:['timestamp-query']}).then(d=>{window.TS={d,n:0,names:[],on:false,set:d.createQuerySet({type:'timestamp',count:128}),b:d.createBuffer({size:1024,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC})};return d})};
 for(const k of['beginRenderPass','beginComputePass']){const P=GPUCommandEncoder.prototype,f=P[k];P[k]=function(d={}){const T=window.TS;if(T&&T.on&&T.n<120){d={...d,timestampWrites:{querySet:T.set,beginningOfPassWriteIndex:T.n,endOfPassWriteIndex:T.n+1}};T.names.push(k==='beginComputePass'?(d.label||'motes'):'draw'+T.names.filter(x=>x[0]==='d').length);T.n+=2}return f.call(this,d)}}

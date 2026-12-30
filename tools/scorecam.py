@@ -2,7 +2,7 @@
 import sys,pathlib,tempfile
 here=pathlib.Path(__file__).resolve().parent;src=(here/'capture.py').read_text();head=src[:src.index("    g.wait_for_timeout(15000)")]
 out=sys.argv[1];wall=sys.argv[2] if len(sys.argv)>2 else '4'
-t=tempfile.mkdtemp();h=(here.parent/'index.html').read_text();i=h.rindex('window.__jelly=');(pathlib.Path(t)/'index.html').write_text(h[:i]+'window.__ev=s=>eval(s);'+h[i:])
+t=tempfile.mkdtemp();h=(here.parent/'index.html').read_text();i=h.rindex('window.__koi=');(pathlib.Path(t)/'index.html').write_text(h[:i]+'window.__ev=s=>eval(s);'+h[i:])
 sys.argv=['x','gpu',out,t]
 exec(compile(head+f'''
     WALL={wall}

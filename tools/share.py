@@ -2,7 +2,7 @@
 import sys,http.server,threading,functools,pathlib,urllib.parse
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parent.parent;out=pathlib.Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=True);w=out/'web';w.mkdir(exist_ok=True)
-h=(ROOT/'index.html').read_text();i=h.rindex('window.__jelly=');(w/'index.html').write_text(h[:i]+'window.__ev=s=>eval(s);'+h[i:]);(w/'frame.html').write_text('<!doctype html><body style="margin:0"><iframe sandbox="allow-scripts" src="index.html#webgl" style="border:0;width:390px;height:844px"></iframe>')
+h=(ROOT/'index.html').read_text();i=h.rindex('window.__koi=');(w/'index.html').write_text(h[:i]+'window.__ev=s=>eval(s);'+h[i:]);(w/'frame.html').write_text('<!doctype html><body style="margin:0"><iframe sandbox="allow-scripts" src="index.html#webgl" style="border:0;width:390px;height:844px"></iframe>')
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(*a):pass
 s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(w)));threading.Thread(target=s.serve_forever,daemon=True).start();U=f'http://127.0.0.1:{s.server_port}/';bad=0

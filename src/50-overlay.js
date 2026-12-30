@@ -16,7 +16,7 @@ function wallClock(){const p=ROUND.phase,n=Math.round(+clockText()*100),l=ROUND.
  const f=(.5+.5*Math.cos(6.28318*(5-l)*(calm?1:2)))**1.4,a=calm?.4+.25*f:.14+.86*f;return{n,light:.42+.63*a,alarm:a}}
 function overlay(){const say=saying(),key=[hw,hh,hintOn>.02&&scoreOn<=.02?hintOn.toFixed(2):'',scoreOn>.02?board():'',say?say+ROUND.phase:''].join('|');if(key===written&&gpu)return;written=key;hx.globalCompositeOperation='source-over';hx.fillStyle='#000';hx.fillRect(0,0,hw,hh);hx.globalCompositeOperation='lighter';
  if(hintOn>.02&&scoreOn<=.02){const z=Math.max(2,Math.floor(Math.min(hw,hh*.55)/34));ink('b',hintOn);['HOLD','AIM','THROW'].forEach((s,i)=>type(s,(hw-wide(s,z))/2,hh*.30+i*z*7.5,z))}
- // the points, for the hologram to read; the picture hangs them in the jelly
+ // the points, for the hologram to read; the picture hangs them in the fluid
  if(scoreOn>.02){const s=board(),z=HOLO.z=Math.max(2,Math.floor(Math.min((hw-4)/(s.length*4),hh/7)));ink('b',1);type(s,Math.round((hw-wide(s,z))/2),Math.round(hh/2-z*2.5),z)}
  if(say){const z=sayZ();ink('w',1);say.forEach((l,i)=>type(l,Math.round((hw-wide(l,z))/2),Math.round(hh*sayY()+(i?1:-1)*z*3.7-z*2.5),z))}
 }

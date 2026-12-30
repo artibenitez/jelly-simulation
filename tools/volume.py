@@ -1,10 +1,10 @@
-"""usage: volume.py OUTDIR [WEBDIR]  The flat jelly (top) and the volume (bottom) at the same moments: at rest, then just after each of three throws. One page, both fluids running. Saves side.png."""
+"""usage: volume.py OUTDIR [WEBDIR]  The flat fluid (top) and the volume (bottom) at the same moments: at rest, then just after each of three throws. One page, both fluids running. Saves side.png."""
 import sys,pathlib
 from PIL import Image
 D=pathlib.Path(sys.argv[1]);D.mkdir(parents=True,exist_ok=True);web=sys.argv[2] if len(sys.argv)>2 else str(pathlib.Path(__file__).resolve().parent.parent)
 src=(pathlib.Path(__file__).parent/'capture.py').read_text();head=src[:src.index("    g.wait_for_timeout(15000)")]
 sys.argv=['x','gpu',str(D),web]
-# our own clock: every frame is 1/60 s and waits until the last one is drawn, so slow software drawing cannot make the jelly miss time. __ms=0 all but stops it (1 ms a frame)
+# our own clock: every frame is 1/60 s and waits until the last one is drawn, so slow software drawing cannot make the fluid miss time. __ms=0 all but stops it (1 ms a frame)
 CLOCK='''window.__ms=1000/60;window.__n=0;{let clock=1000,open=0;const raf=requestAnimationFrame.bind(window),sub=GPUQueue.prototype.submit;GPUQueue.prototype.submit=function(...a){sub.apply(this,a);open++;const f=()=>open--;this.onSubmittedWorkDone().then(f,f)};
 let seen=0;window.requestAnimationFrame=cb=>raf(function go(){if(open>0)return raf(go);clock+=__ms;__n++;cb(clock)})}'''
 head=head.replace("    g.goto(","    g.add_init_script(CLOCK);g.goto(")

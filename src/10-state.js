@@ -2,7 +2,7 @@ const $=i=>document.getElementById(i),c=$('c'),calm=matchMedia('(prefers-reduced
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),M=12,N=64,F=24;
 let gl=null,gpu=null; // one of these draws: WebGPU where the phone has it, WebGL otherwise
 const EYE=487; // depth of the viewer, in front of the glass
-// game mode: hoops to score through, and a marble with more weight. Without it, the jelly and the marble alone. The box is the same
+// game mode: hoops to score through, and a marble with more weight. Without it, the fluid and the marble alone. The box is the same
 // It never starts by itself (46-round.js)
 let game=false;if(window.__game!==undefined)game=window.__game;
 // the world: its shorter side is SIDE, its longer side follows the screen, and its depth is to the shorter side a little over three to 1: a long well. The screen only zooms it (45-size.js): width, height and depth grow together
@@ -18,7 +18,7 @@ function oklch(L,C,h){const a=Math.cos(h*Math.PI/180),b=Math.sin(h*Math.PI/180),
 // light and dark of one hue; yellows are drawn lighter, or they would look like olives
 function shades(h){if(Math.abs(h-BLUE)<.5)return[[...PAL[0][0]],[...PAL[0][1]]];const y=Math.exp(-((((h-100+540)%360-180)/55)**2));return[oklch(.68+.18*y,.21,h),oklch(.44+.12*y,.20,h)]}
 let [marA,marB]=shades(tint);
-// motes drifting in the jelly, then sparks thrown off by hits
+// motes drifting in the fluid, then sparks thrown off by hits
 const NM=300,NS=220,P=[];for(let i=0;i<NM+NS;i++)P.push({x:0,y:0,hx:Math.random(),hy:Math.random(),vx:0,vy:0,l:i<NM?1:0,k:Math.random(),g:Math.random()<.07});
 const pbuf=new Float32Array((NM+NS)*4);let ns=0;
 

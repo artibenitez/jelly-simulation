@@ -89,7 +89,7 @@ def main():
         cor=rim&(np.abs(nx).min(-1)>.2);uc=(v[...,:2]*nx).sum(-1)[cor]
         check(f'walls 1/{n}',leak<.05 and out==0,f'net flow through any plane clear of the marble {leak*100:.1f}% of the traffic; outside the corners {out:.3f}; into flat+round wall, first cell: rms {rms(un)/sp*100:.1f}% of mean speed, round corners only {rms(uc)/sp*100:.1f}%')
     for n in(120,30):
-        f=IN&away(glide(.2,0));print('  same jelly at 1/%d and 1/60: differs by %.0f%%'%(n,100*rms((res[n]-res[60])[f][:,:3])/rms(res[60][f][:,:3])))
+        f=IN&away(glide(.2,0));print('  same fluid at 1/%d and 1/60: differs by %.0f%%'%(n,100*rms((res[n]-res[60])[f][:,:3])/rms(res[60][f][:,:3])))
     f=IN&away(glide(.2,0));check('frame rate',max(rms((res[n]-res[60])[f][:,:3])/rms(res[60][f][:,:3]) for n in(120,30))<.35,'see above')
     # 2. energy after a finger swipe, a corner push and a hit, nothing touching afterwards
     for n in(120,60,30):
@@ -105,7 +105,7 @@ def main():
         for i in range(round(1/dt/2)):
             o=go([still]*2,['vol','stretch']);E.append(ke(o['vol'])+pe(o['stretch'],300))
         E=np.array(E);up=max(0,(E[1:]/E[:-1]).max()-1);check(f'still marble 1/{n}',up<.002 and E[-1]<.1*E[0],f'largest rise {up*100:.2f}%, left after 1 s {E[-1]/E[0]*100:.1f}%, top {np.abs(o["vol"][...,:3]).max():.1f} pt/s')
-    # 3. recoil: push, let go, watch the jelly where it was pushed
+    # 3. recoil: push, let go, watch the fluid where it was pushed
     for n in(120,60,30):
         dt=1/n;tr={}
         for G in(300,0):
@@ -128,7 +128,7 @@ def main():
             o=go(ps);ok=all(np.isfinite(x).all() for x in o.values());worst=max(worst,np.linalg.norm(o['vol'][...,:3],axis=-1).max()) if ok else np.inf;l,r=left(o);ll=max(ll,l/r)
         q0=ke(o['vol'])+pe(o['stretch'],300);o=go([dict(dt=dt)]*n);q1=ke(o['vol'])+pe(o['stretch'],300)
         check(f'wild 1/{n}',np.isfinite(worst) and worst<3010 and q1<q0*.05,f'top speed {worst:.0f}, pressure left at worst {ll:.2f}, a second later {q1/q0*100:.2f}% of the energy')
-    # 4b. the ways of saving must not change what the jelly does, only how finely: same push, marble and time, against the full 1/60
+    # 4b. the ways of saving must not change what the fluid does, only how finely: same push, marble and time, against the full 1/60
     def show(ps,**k):
         fresh();return go([dict(q,**k) for q in ps],['vol'])['vol'][IN][:,:3]
     S=lambda n:seq(1/n,.4,lambda t:dict(marble=glide(t,1/n)));full=show(S(60));d=lambda a:rms(a-full)/rms(full)

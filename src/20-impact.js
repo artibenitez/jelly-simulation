@@ -7,7 +7,7 @@ function hit(kind,speed,nx,ny,n3=0){if(speed<45)return;const now=performance.now
  const f=force(speed),z=kind[0]==='z',w=kind[0]==='w'||z,m=lie(),px=m.x+nx*m.r,py=m.y+ny*m.r;if(!z)b.a=Math.atan2(ny,nx);b.sv-=f*(calm?2:8);
  if(w&&!z){const i='lrtb'.indexOf(kind[1]),W1=wall[i],along=i<2?(py-M)/(H-2*M):(px-M)/(W-2*M),L=i<2?H:W;
   for(let n=1;n<N-1;n++){const d=Math.abs(n/(N-1)-along)*L;if(d<R*2.4)W1.w[n]+=f*(calm?90:560)*Math.cos(d/(R*2.4)*1.5708)**2}}
- // the same hit in the room itself: where, and which way the marble struck. In through the glass pushes the jelly inward; out of it draws the jelly after
+ // the same hit in the room itself: where, and which way the marble struck. In through the glass pushes the fluid inward; out of it draws the fluid after
  let at3={wx:b.x+nx*R,wy:b.y+ny*R,wz:b.z,nz:0,rx:nx,ry:ny};if(kind==='zb'||kind==='zg')at3={...at3,wz:kind==='zb'?BACK:0,nz:kind==='zb'?1:-1};
  else if(kind==='rim')at3={wx:b.x+nx*R,wy:b.y+ny*R,wz:b.z+n3*R,rx:nx,ry:ny,nz:n3};
  else if(kind==='stick'){const V=view(),n=[0,1,2].map(i=>V.right[i]*nx+V.up[i]*ny);at3={wx:b.x+n[0]*R,wy:b.y+n[1]*R,wz:b.z+n[2]*R,rx:n[0],ry:n[1],nz:n[2]}} // a finger's normal is the screen's; walls speak box

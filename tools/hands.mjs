@@ -13,7 +13,7 @@ for(const game of[true,false]){console.log(game?'with hoops':'without');const fa
   let edge=true,stay=0;for(const[dx,dy]of[[1,0],[-1,0],[0,-1],[.7,.7]]){const a=await go(-1,dx,dy);a.s.run(700);edge&&=a.s.J().holder===1;const e=a.s.J().seen;stay=Math.max(stay,Math.hypot(e.x-a.m.x-dx*(a.m.r-1),e.y-a.m.y-dy*(a.m.r-1)));}
   ok(` held at its very edge it comes under the finger (${x},${y},${z})`,edge&&stay<1.5,['off',stay.toFixed(2)])}
 }
-{const R=[];for(const d of[[1,0,0],[-1,0,0],[0,-1,0],[0,0,1],[0,0,-1],[.6,0,.8]]){const s=await load(root,{});s.ev(`wait=99;HEFT.pull=0;Object.assign(b,{x:212,y:212,z:362,vx:${d[0]*380},vy:${d[1]*380},vz:${d[2]*380},fz:0})`);s.run(400);R.push(Math.hypot(s.b.x-212,s.b.y-212,s.b.z-362))}ok('the jelly is as thick in every direction',Math.max(...R)-Math.min(...R)<.5,R.map(x=>+x.toFixed(1)))}
+{const R=[];for(const d of[[1,0,0],[-1,0,0],[0,-1,0],[0,0,1],[0,0,-1],[.6,0,.8]]){const s=await load(root,{});s.ev(`wait=99;HEFT.pull=0;Object.assign(b,{x:212,y:212,z:362,vx:${d[0]*380},vy:${d[1]*380},vz:${d[2]*380},fz:0})`);s.run(400);R.push(Math.hypot(s.b.x-212,s.b.y-212,s.b.z-362))}ok('the fluid is as thick in every direction',Math.max(...R)-Math.min(...R)<.5,R.map(x=>+x.toFixed(1)))}
 ok('and the same with and without hoops',Math.abs(all[0][0]-all[1][0])<40,all.map(f=>Math.round(f[0])));
 // flicks
 {const G={},turn=(a,b)=>Math.abs(((a-b)%360+540)%360-180);for(const[n,o]of CASES)G[n]=await flick(root,o);const v=n=>Math.round(G[n].V),far=['ball at depth 500','ball at depth 900','ball at the back, brushed','ball flying away, z 600'];

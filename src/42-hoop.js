@@ -1,8 +1,8 @@
-// ---------- the hoop: a rigid glass ring that floats in the jelly, always square to you, near or far. Clean through it, from either side, scores
+// ---------- the hoop: a rigid glass ring that floats in the fluid, always square to you, near or far. Clean through it, from either side, scores
 const RIM={near:2.25,far:2.5,tube:.17,e:.65,mu:.25}; // radii in marble radii, a far one a little larger; how much a hit on the rim gives back, and how much it grips
 let hoop=null,score=0,wait=.9,lastZ=-9999,over=0,rimmed=-9,scoreOn=0,going=0,dim=1;
 const SCORE={age:9,clean:0,broke:true,n:0,worth:2},WAVE={age:9,at:[0,0,0],amp:0,shards:0,axis:[0,1,0],Q:1};
-const HEFT={pull:150,thick:.60,form:.00055}; // the marble in the jelly: its weight less what the jelly bears and must be pushed aside, then how thick the jelly is, slow and fast
+const HEFT={pull:150,thick:.60,form:.00055}; // the marble in the fluid: its weight less what the fluid bears and must be pushed aside, then how thick the fluid is, slow and fast
 // anywhere in the box: k is how deep, 0 near to 1 far; the farther, the harder. Never at the depth of the last one, never on top of the marble
 const SPOT={near:260,far:BACK-150},deepOf=z=>clamp((z-SPOT.near)/(SPOT.far-SPOT.near),0,1);
 // the depths come in phrases of four: one close, one farther, one far, one farther still, and home again. Each step is a stretch, not a point
@@ -18,7 +18,7 @@ function spawn(k,tries=0){const rnd=(a,b)=>a+Math.random()*(b-a),deep=k===undefi
  hoop={c,home:[...c],sway,age:0,axis:[0,0,1],Q,T,grow:0,v:0,glow:0,hit:0};over=side();going=0;rimmed=-9;pop(.62,260,.75)}
 // the room changes shape: the hoop keeps its place in it
 function carry(ow,oh){if(!hoop)return;const{home,sway,c,Q,T}=hoop,m=M+Q+T+R*.6;[[ow,W],[oh,H]].forEach(([o,n],i)=>{const k=(n-2*m)/(o-2*m);home[i]=m+(home[i]-m)*k;sway[i]*=Math.min(1,k)});place().forEach((x,i)=>c[i]=x);over=side();going=0}
-// a throw flown ahead in thought, by the same drag, weight and spin, to where the hoop will be by then: how far beside its middle it comes, or null when a wall or the jelly stops it first
+// a throw flown ahead in thought, by the same drag, weight and spin, to where the hoop will be by then: how far beside its middle it comes, or null when a wall or the fluid stops it first
 function fly(v,sp){const p=[b.x,b.y,b.z],h=1/60;v=[...v];
  for(let i=0;i<180;i++){const k=Math.exp(-(HEFT.thick+HEFT.form*Math.hypot(...v))*h);sp=whirl(v,sp,h);for(let a=0;a<3;a++)v[a]*=k;v[1]+=HEFT.pull*h;const z=p[2];for(let a=0;a<3;a++)p[a]+=v[a]*h;
   if(p[2]>=hoop.c[2]){const g=(hoop.c[2]-z)/(p[2]-z)-1,c=place(h*(i+2+g));return[p[0]+v[0]*h*g-c[0],p[1]+v[1]*h*g-c[1]]}if(v[2]<25||p[0]<M+R||p[0]>W-M-R||p[1]<M+R||p[1]>H-M-R)return null}return null}
@@ -27,7 +27,7 @@ function sure(){const f=fing.get(holder);if(!f||f.up||!hoop||hoop.won||b.hold<.2
 // help for a flick, which nobody can aim to the point: one that would pass close by leaves the hand turned part of the way towards the hoop. A wild one gets nothing, the speed stays the flick's own, and late in the round it helps less
 const HELP={near:150,pull:.72};
 function help(v,sp){if(!hoop||hoop.won||hoop.grow<.6)return v;const m=fly(v,sp),l=m?Math.hypot(...m):1e9;if(l>HELP.near)return v;const k=HELP.pull*(1-.4*hard())*Math.min(1,2-2*l/HELP.near)*v[2]/(hoop.c[2]-b.z),d=[v[0]-m[0]*k,v[1]-m[1]*k,v[2]],q=Math.hypot(...v)/Math.hypot(...d);return d.map(x=>x*q)}
-// a pop in the jelly where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
+// a pop in the fluid where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
 // the score as a hologram: where the glass broke, moved in just far enough to be read whole, facing you and swinging a little. Gives its middle, its right and up, and how far it is unfolded
 const HOLO={at:[0,0,0],from:.11,len:.80,flip:.36,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+'+SCORE.worth:String(score); // first what it was worth, then what you have; folded up again as the next hoop lights
 function hologram(){const a=SCORE.age-HOLO.from;if(!scoreOn||a<0||a>HOLO.len||!SCORE.broke)return null;const V=view(),n=board().length*4-1,p=project(HOLO.at),k=1/p.s,cell=Math.min(W*.62/n,H*.05,20),hw2=n*cell/2+14,hh2=cell*2.5+14;
