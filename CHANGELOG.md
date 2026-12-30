@@ -1,6 +1,6 @@
 # Changelog
 
-## Studio, not released: harder, faster, louder (2026-12-29)
+## 1.6.0, harder, faster, louder (2026-12-29)
 - A stronger arm, about twice the old one at full load; a full throw leaves a white hot thread. One exact law of drag and weight for every throw.
 - A tap pulls the marble back to the glass in about a quarter of a second, by a real force through the fluid.
 - The gauntlet: still hoops for ten seconds, then they set off, cross the room, and circle in depth. The marble bounces off a moving rim by the rim's own speed.
