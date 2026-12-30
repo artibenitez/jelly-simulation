@@ -5,6 +5,8 @@
 - The end screen, made to be screenshot: score, best, Play again, Send to a friend (a text message, already written, with the score and the link; you pick the friend and send it). Nothing is collected; the best score stays on the device.
 - Shooter hands: nothing touches the marble in flight. A still finger anywhere calls it back to the glass. Every flick throws, also from beside the marble, after circling it, and when the finger rests a moment before it lifts.
 - The box is a fifth shallower. Hoops get smaller from halfway and drift in the last ten seconds; the glow that says a throw would score knows it. The next hoop comes sooner.
+- The first visit: the name over the room, GRAB SPIN FLICK, and a switch whose lamp breathes beside "Play 30 seconds" until a round has been played.
+- A koi swims under the score on the end screen. A picture for text messages (preview.jpg).
 - A new hoop: eight glass blocks, turning slowly, that close into a whole ring when a throw would score.
 
 ## 1.4.1, real koi (2026-12-29)
