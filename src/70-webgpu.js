@@ -174,7 +174,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
    if(u.HF.y>0.&&u.HF.w>.02){let hc=on(u.HC.xyz);I*=mix(1.,mix(.40,1.,smoothstep(1.2,1.6,length(p-hc.xy)/(u.HC.w*hc.z))),min(u.HF.w,1.));}} // the clock steps back where the hoop hangs before it
   // the thick rim bends the room behind, gently; the gel itself is not bent
   // the fluid: planes facing the viewer, a quarter of the box apart. One rides at the marble's depth and takes the others with it; they fade in and out at both ends
-  var put=ho<=.01;wake+=u.FX.y*u.FX.y*exp(-abs(d-u.X.w-14.)*.045)*.22;
+  var put=ho<=.01;
   if(VOL){let D=u.ZD.x;let gp=D*.25;let sm=clamp(u.wb.z,D*.08,D*.88);let km=(CAM+sm)/CAM;
    for(var j=i32(floor((D-sm)/gp));j>=i32(ceil(-sm/gp));j--){let s=sm+f32(j)*gp;let k=(CAM+s)/CAM;let X=eye+r1*k;if((k>tm&&r2<.85)||sdw(X.xy,rest())>18.){continue;}
     if(!put&&k<th){put=true;red*=1.-ho;I=mix(I,max(I*.75,hI),ho);C=mix(C,.02,ho);T*=1.-ho*.75;}
@@ -201,8 +201,11 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
   // spun: a spiral of three bright arms in the glass and nowhere else, turning the way the marble turns, clockwise or counterclockwise, its arms trailing; a dark twin behind each
   if(spa>.03){let sg=sign(u.SP.x);let rr=sqrt(r2);let ph=3.*(atan2(q.y,q.x)-u.SP.y+sg*1.25*rr);let k=min(spa*1.6,1.)*smoothstep(.10,.34,rr)*smoothstep(1.,.86,rr);let c1=.5+.5*cos(ph);let c2=.5+.5*cos(ph+sg*1.15);E=E*(1.-.62*k*pow(c2,3.))+k*(.95*pow(c1,8.)+.20*pow(c1,2.5));}
   E=(E+max(u.HT.w-.5,0.)*.35)*(1.-.45*dz);let A=smoothstep(1.,.95,sqrt(r2))*(1.-ho*step(th,tm));red*=1.-A;I=mix(I,max(E,veil*max(dz,0.)*.9),A);C=mix(C,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);T=mix(T,1.,A);}
- // the load: a soft glow round the marble, wider and a little warmer the more it holds, and never so bright that it pulls the eye from the hoop. X.w: how far a finger hides it (90-input.js)
- if(u.X.z>0.){let w=(u.X.w-rs)*.55+rs*(.16+.42*u.X.z);let g=exp(-max(d-rs,0.)/w)*step(rs,d)*(.07+.25*u.X.z)*(1.-.85*ho);I+=g;T=max(T,min(g*3.5,1.));}
+ // the power ring round the marble: X.w its radius (90-input.js), and the wider it opens the finer and quieter it is, so the light stays the same; it fills clockwise from the top, and burns when it is full
+ if(u.X.z>0.){let full=step(.999,u.X.z);let wide=min(1.,(rs+9.)/u.X.w);let rr=u.X.w+full*sin(u.t*26.)*1.2;let band=1.-smoothstep(1.9*wide,3.1*wide,abs(d-rr));let an=fract(atan2(pm.x,-pm.y)/6.28318+1.);let on=1.-smoothstep(u.X.z-.004,u.X.z+.004,an);
+  let tick=step(.10,abs(fract(an*8.+.5)-.5)*2.);let m=band*wide*(.13+on*(.55+.35*u.X.z+.5*full))*mix(.35,1.,tick);let halo=exp(-abs(d-rr)*.16)*on*wide*wide*wide*(.10+.22*full);red*=1.-band;I=max(I*(1.-band*.7),m)+halo;T=max(T,max(band,min(halo*3.,1.)));C=mix(C,mix(.35,0.,u.X.z),band);}
+ // a flare across the picture when the ring is full, as cheap lenses and cheap games have it
+ if(u.X.z>.6){let f=smoothstep(.6,1.,u.X.z);let a=exp(-abs(pm.y)*.55)*exp(-abs(pm.x)*.014)*.34*f*step(rs,d);I+=a;T=max(T,min(a*4.,1.));}
  let hol=holo(rd,p.y);I=I*(1.-.6*min(hol,1.))+hol;T=max(T,min(hol*2.,1.));C=mix(C,.12,min(hol*2.,1.));
  // the words of a round, on the glass: typed on, torn a little while they come and go, folded into a line at the end. RO.y how much is typed (0..2 lines), RO.z how far it is folded open; TX: half the width of either line, and their middle; HT.z half the way between them
  if(u.RO.z>0.){let row=floor(p.y/4.);let beat=floor(u.t*16.);let raw=1.-smoothstep(.25,1.,u.RO.z)+.22*smoothstep(2.,1.8,u.RO.y);let tear=raw*.8+.12*step(.975,hs(vec2f(row*.31,beat)));let sl=(hs(vec2f(row,beat+3.))-.5)*tear*.16*(1.-u.calm);
@@ -280,8 +283,8 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
    was=v;from={x:b.x,y:b.y,z:b.z};while(way.length&&way[way.length-1].age>STIR)way.pop();
    [now,...way].slice(0,14).forEach((o,i)=>{const k=EYE/Math.max(60,EYE+o.z),p={x:W/2+(o.x-W/2)*k,y:H/2+(o.y-H/2)*k,s:k},g=o.h*Math.max(0,1-o.age/(HOT*(.55+.45*o.h)))**1.5,s=o.w*Math.max(0,1-o.age/STIR);if(g>0||s>0)ua.set([p.x,p.y,R*p.s,Math.floor(clamp(g,0,1)*255)+Math.min(.99,Math.max(s,.001))],480+i*4)});
    if(now.w>0&&(!way.length||Math.hypot(way[0].x-b.x,way[0].y-b.y,way[0].z-b.z)>110)){way.unshift(now);if(way.length>13)way.length=13}
-   ua.set([blow.x,blow.y,blow.age,blow.age<1.2?blow.by:0],536);const load=mine?b.power:0,k=kickAt<.5&&!calm?.024*kickBy*Math.min(1,kickAt/.03)*Math.exp(-Math.max(0,kickAt-.03)/.075):0;ua.set([k,clamp((load-.66)/.34,0,1),...countdown()],540)}
-  ua.set(beam(flip),376);{const k=Math.exp(-dt*(holder!==null?7:1.2)),keep=(old,now)=>Math.abs(now)>=Math.abs(old*k)?now:old*k;seenSpin=keep(seenSpin,b.spin||0)}whirl=(whirl+seenSpin*17*dt)%6.2831853;ua.set([seenSpin,whirl],380); // the eye keeps the whirl a little longer than the fluid lets it push
+   ua.set([blow.x,blow.y,blow.age,blow.age<1.2?blow.by:0],536);const k=kickAt<.5&&!calm?.024*kickBy*Math.min(1,kickAt/.03)*Math.exp(-Math.max(0,kickAt-.03)/.075):0;ua.set([k,0,...countdown()],540)}
+  ua.set(beam(flip),376);{const k=Math.exp(-dt*(holder!==null?7:1.2)),keep=(old,now)=>now*old<0||Math.abs(now)>=Math.abs(old*k)?now:old*k;seenSpin=keep(seenSpin,b.spin||0)}whirl=(whirl+(seenSpin?Math.sign(seenSpin)*(3+8*Math.abs(seenSpin)):0)*dt)%6.2831853;ua.set([seenSpin,whirl],380); // the eye keeps the whirl a little longer than the fluid lets it push
  ua.set([b.x,b.y,b.z,R],392);ua.set([...marA,0,...marB,0],428);
   ua[476]=game?Math.min(1,.35+(holder!==null?.65:0)+Math.hypot(b.vx,b.vy,b.vz)/900):0;ua[477]=hoop&&!hoop.won?Math.min(1,hoop.grow):0;ua[478]=holder!==null&&b.power>0?b.power:0;ua[479]=ringAt();ua[460]=BACK;ua[461]=hw;ua[462]=hh;{const o=hologram();if(o){ua.set([...o.at,o.open,...o.right,o.cell/HOLO.z,...o.up,o.a],464)}ua[463]=scoreOn>.02?1:0}
   
