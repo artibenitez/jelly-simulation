@@ -31,8 +31,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #mode[aria-checked=true] .bat{transform:translateX(26px)}
 #mode:active .bat{filter:brightness(.86)}
 /* the color wheel: over everything, at its full light; the world behind it goes dimmer while it is up */
-#dial{position:fixed;inset:0;z-index:4;touch-action:none;opacity:0;visibility:hidden;background:#01020780;transition:opacity .2s,visibility 0s .2s}
+#dial{position:fixed;inset:0;z-index:4;touch-action:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
 #dial.on{opacity:1;visibility:visible;transition:opacity .2s}
+/* the room dims in the engine (LIT.dim); what lies over the picture dims here, and in the older engine the picture too */
+.set,#end{transition:opacity .2s}body:has(#dial.on) :is(.set,#end){opacity:.5}#stage:has(#old:not([hidden])) #dial{background:#01020780}
 #ring{position:absolute;left:50%;top:42%;width:min(276px,80vw,72vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .2s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(circle,#0000 66%,#0008 67% 68%,#0000 69%),radial-gradient(circle at 36% 26%,#33363d,#15171b 58%,#0b0c0f);box-shadow:0 14px 34px #000d,0 0 0 1.5px #000,0 0 0 3px #4a4e57,inset 0 2px 2px #fff4,inset 0 -3px 8px #000}
 #dial.on #ring{transform:translate(-50%,-50%)}
 /* the score card steps aside for the wheel */
