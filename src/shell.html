@@ -30,28 +30,25 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #mode .bat svg{position:absolute;inset:4px;width:18px;height:18px}#mode .bat .cr{fill:#24272e;transition:fill .16s}#mode[aria-checked=true] .bat .cr{fill:var(--n)}
 #mode[aria-checked=true] .bat{transform:translateX(26px)}
 #mode:active .bat{filter:brightness(.86)}
-#dial{position:absolute;inset:0;z-index:2;touch-action:none;visibility:hidden;transform-style:preserve-3d}
-#dial.on{visibility:visible}
-/* the sides of the box while it turns: see 83-box.js */
-#old{transition:opacity .15s}#stage:has(#dial.on)>#old{opacity:0}
-/* the wheel is a ring of dark glass and steel, open in the middle, and as thick as a thumb: the rings behind it are its side, seen only as it turns */
-.disc{position:absolute;left:50%;top:50%;width:min(276px,80vw,60vh);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) translateZ(var(--z,0px));pointer-events:none}
-i.disc{border:1.5px solid #23283c}i.disc::after{content:"";position:absolute;inset:27.5%;border-radius:50%;border:1.5px solid #171b2b}
-#ring{position:absolute;left:50%;top:50%;width:min(276px,80vw,60vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(circle closest-side,#0000 43.5%,#04050af2 44% 64%,#0a0c16e6 66%,#060810e0 96%,#2a3050 98%);box-shadow:0 0 0 1px #000a,inset 0 1px 1px #cfd8ff66,inset 0 -1px 1px #7f8cff33}
+/* the color wheel: over everything, at its full light; the world behind it goes dimmer while it is up */
+#dial{position:fixed;inset:0;z-index:4;touch-action:none;opacity:0;visibility:hidden;background:#01020780;transition:opacity .2s,visibility 0s .2s}
+#dial.on{opacity:1;visibility:visible;transition:opacity .2s}
+#ring{position:absolute;left:50%;top:42%;width:min(276px,80vw,72vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .2s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(circle,#0000 66%,#0008 67% 68%,#0000 69%),radial-gradient(circle at 36% 26%,#33363d,#15171b 58%,#0b0c0f);box-shadow:0 14px 34px #000d,0 0 0 1.5px #000,0 0 0 3px #4a4e57,inset 0 2px 2px #fff4,inset 0 -3px 8px #000}
+#dial.on #ring{transform:translate(-50%,-50%)}
 #ring svg{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 #ring:focus-visible{outline:2px solid #fff;outline-offset:6px}
-#knob{position:absolute;inset:18.5%;border-radius:50%;filter:brightness(.6);-webkit-mask:radial-gradient(circle closest-side,#0000 70%,#000 71%);mask:radial-gradient(circle closest-side,#0000 70%,#000 71%)}
-#ring::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:repeating-linear-gradient(#0000 0 1px,#0004 1px 2px);-webkit-mask:radial-gradient(circle closest-side,#0000 43.5%,#000 44%);mask:radial-gradient(circle closest-side,#0000 43.5%,#000 44%)} /* the lines of the tube go over it too */
+#knob{position:absolute;inset:18.5%;border-radius:50%;background:#7a7e88;box-shadow:0 9px 16px #000e,0 2px 3px #000,0 0 0 1px #000}
 #knob::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#d9dbe0 0 2.5deg,#4f535c 2.5deg 5deg)}
 #knob::after{content:"";position:absolute;inset:5%;border-radius:50%;background:conic-gradient(from 35deg,#f5f6f8,#989ca6 9%,#dfe1e6 21%,#80848e 34%,#eceef1 47%,#969aa4 59%,#e4e6ea 71%,#7c808a 86%,#f5f6f8);box-shadow:inset 0 1px 2px #fff,inset 0 -2px 4px #0006,0 0 2px #000c}
 #mark{position:absolute;inset:18.5%;pointer-events:none}
 #mark::before{content:"";position:absolute;left:50%;top:8%;width:5px;height:19%;margin-left:-2.5px;border-radius:3px;background:var(--m);box-shadow:inset 0 1px 2px #000b,0 1px 0 #fffb,0 0 7px var(--m)}
 #again{position:absolute;left:50%;top:50%;width:74px;height:74px;transform:translate(-50%,-50%);border:0;padding:0;border-radius:50%;background:none;cursor:pointer;touch-action:manipulation}
-#again::before{content:"";position:absolute;inset:23px;border-radius:50%;background:linear-gradient(145deg,#4c505a,#c9ccd3);box-shadow:inset 0 2px 4px #000a}
-#again::after{content:"";position:absolute;inset:25px;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff 0 8%,#fff0 16%),radial-gradient(circle at 66% 78%,#fff6,#fff0 36%),radial-gradient(circle at 40% 34%,var(--m),var(--n) 74%,#000 120%);box-shadow:inset 0 0 5px 1px #0009,0 0 14px -2px var(--m)}
+#again::before{content:"";position:absolute;inset:11px;border-radius:50%;background:linear-gradient(145deg,#4c505a,#c9ccd3);box-shadow:inset 0 2px 4px #000a}
+#again::after{content:"";position:absolute;inset:15px;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff 0 8%,#fff0 16%),radial-gradient(circle at 66% 78%,#fff6,#fff0 36%),radial-gradient(circle at 40% 34%,var(--m),var(--n) 74%,#000 120%);box-shadow:inset 0 0 5px 1px #0009,0 0 14px -2px var(--m)}
 #again:active::after{transform:scale(.95)}
+#old{transition:opacity .15s}#stage:has(#dial.on)>#old{opacity:0}
 button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24px}
-@media (prefers-reduced-motion:reduce){#mode .bat{transition:none!important}#mode.new .slot::after{left:auto;right:10px;animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#dial,#ring,#mode .bat{transition:none!important}#mode.new .slot::after{left:auto;right:10px;animation:none;opacity:1}}
 /* after a round: the whole screen, made to be a screenshot. The room goes on, dim, behind it; only the two buttons take a touch */
 /* every measure on the card hangs on the room there really is (cqw, cqh), so nothing can be pushed into anything else */
 #end{container-type:size;position:absolute;inset:0;z-index:2;text-align:center;color:#cfd6ff;pointer-events:none;animation:on .3s steps(6)}
@@ -77,7 +74,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 @media (prefers-reduced-motion:reduce){#end{animation:none}}
 </style>
 <div id="stage"><canvas id="c" tabindex="0" role="application" aria-label="Koi swimming in dark water."></canvas>
-<div id="dial"><i class="disc" style="--z:-16px"></i><i class="disc" style="--z:-13px"></i><i class="disc" style="--z:-10px"></i><i class="disc" style="--z:-7px"></i><i class="disc" style="--z:-4px"></i><i class="disc" style="--z:-1.5px"></i><div id="ring" role="slider" tabindex="-1" aria-label="Color" aria-valuemin="0" aria-valuemax="359"></div></div>
+<div id="dial"><div id="ring" role="slider" tabindex="-1" aria-label="Color" aria-valuemin="0" aria-valuemax="359"></div></div>
 <button id="bead" class="set" type="button" aria-label="Color" aria-expanded="false" aria-controls="dial"></button>
 <button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="30 second game"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="#fff" fill-opacity=".85" transform="translate(0 .6)"><path d="M3.5 10.9 2.2 5.1 5.4 7.6 8 3.1 10.6 7.6 13.8 5.1 12.5 10.9ZM3.6 11.9h8.8v1.5H3.6Z"/><circle cx="2.1" cy="4.5" r="1.05"/><circle cx="8" cy="2.5" r="1.15"/><circle cx="13.9" cy="4.5" r="1.05"/></g><g class="cr"><path d="M3.5 10.9 2.2 5.1 5.4 7.6 8 3.1 10.6 7.6 13.8 5.1 12.5 10.9ZM3.6 11.9h8.8v1.5H3.6Z"/><circle cx="2.1" cy="4.5" r="1.05"/><circle cx="8" cy="2.5" r="1.15"/><circle cx="13.9" cy="4.5" r="1.05"/></g></svg></span></span></span></button>
 <span id="start" aria-hidden="true" hidden>Play 30 seconds</span>
