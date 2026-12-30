@@ -10,7 +10,6 @@ const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],
 const PULL={soft:18,firm:55,near:300,most:3e5};
 Object.assign(b,{power:0,hold:0,far:0,call:null,want:null,thrown:-1e9}); // hold: seconds in the hand; call: it was tapped for and comes by itself, {x,y,t}; want: tapped for, but it is about to score, so afterwards; thrown: when, ms
 const glass=(a,s)=>s>0?(a<2?M:0):[W-M,H-M,BACK][a],sideNo=(a,s)=>a*2+(s>0?0:1),limit=(a,s)=>glass(a,s)+s*R; // a: axis, s: which way is in; how far the marble's middle may go there
-function push3(u,v){const{right:r,up:p}=view();b.vx+=r[0]*u+p[0]*v;b.vy+=r[1]*u+p[1]*v;b.vz+=r[2]*u+p[2]*v} // a push in the plane that faces you
 function softly(v){return 45+(v-45)*.327} // the front glass sounds half as hard as a wall
 // which way is down. Tipped a little, the box keeps its own floor; tipped far or turned over, the marble falls to whatever is lowest on the screen
 function down(u){const k=clamp((.83-u[1])/.38,0,1),t=k*k*(3-2*k),g=[u[0]*t,1-t+u[1]*t,u[2]*t],l=Math.hypot(...g)||1;return g.map(x=>x/l)}
