@@ -28,7 +28,7 @@ with sync_playwright() as p:
     g=page('closed');g.locator('#endsend').tap();g.wait_for_timeout(150);ok('sheet closed by the player: no fuss',say(g)=='');g.context.close()
     for k in('refuses','throws','absent'):
         g=page(k,permissions=['clipboard-write','clipboard-read']);g.locator('#endsend').tap();g.wait_for_timeout(150);ok(k+': copied, and says so',g.evaluate('navigator.clipboard.readText()')==TEXT and say(g).startswith('Copied'),say(g));g.context.close()
-    g=page(score=0);ok('nothing scored: still polite',g.evaluate("s=>__ev(s)",'shareText()').startswith('I missed every hoop') and not g.er);g.keyboard.press('Escape');ok('Escape leaves',g.evaluate("s=>__ev(s)","ROUND.phase+game")=='offfalse');g.context.close()
+    g=page(score=0);ok('nothing scored: still polite',g.evaluate("s=>__ev(s)",'shareText()').startswith('THE KOI GAUNTLET beat me') and not g.er);g.keyboard.press('Escape');ok('Escape leaves',g.evaluate("s=>__ev(s)","ROUND.phase+game")=='offfalse');g.context.close()
     for n,ua in(('computer',None),('iPhone',IOS)):
         x=br.new_context(viewport={'width':390,'height':844},has_touch=True,**({'user_agent':ua} if ua else {}));g=x.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)));g.goto(U+'frame.html');g.wait_for_timeout(1200);f=g.frames[1];f.evaluate('s=>__ev(s)',OVER%(0,7));g.wait_for_timeout(1000);f.locator('#endsend').tap();g.wait_for_timeout(300);t=f.locator('#endsay').inner_text();ok('sandboxed frame, '+n+': answers',bool(t) and not er,[t,er[:2]]);g.screenshot(path=str(out/f'frame-{n}.png'));x.close()
 print(f'{bad} FAILED' if bad else 'all ok');sys.exit(bad>0)
