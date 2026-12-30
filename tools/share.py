@@ -8,7 +8,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(w)));threading.Thread(target=s.serve_forever,daemon=True).start();U=f'http://127.0.0.1:{s.server_port}/';bad=0
 def ok(n,v,x=''):
     global bad;bad+=not v;print('ok  ' if v else 'FAIL',n,x,flush=True)
-TEXT='I scored 14 in 30 seconds. Beat me:\nhttps://artibenitez.github.io/jelly-simulation/';IOS='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';DROID='Mozilla/5.0 (Linux; Android 15; Pixel 9)'
+TEXT='I scored 14 in THE KOI GAUNTLET. You get 30 seconds. Beat me:\nhttps://artibenitez.github.io/jelly-simulation/';IOS='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';DROID='Mozilla/5.0 (Linux; Android 15; Pixel 9)'
 STUB={'opens':"navigator.share=d=>{S.push([navigator.userActivation.isActive,d.text,d.url,!!d.files]);return Promise.resolve()}",'closed':"navigator.share=()=>Promise.reject(new DOMException('x','AbortError'))",'refuses':"navigator.share=()=>Promise.reject(new DOMException('x','NotAllowedError'))",'throws':"navigator.share=()=>{throw new TypeError('x')}",'absent':"Object.defineProperty(navigator,'share',{value:undefined})"}
 HOLD="addEventListener('click',e=>{const a=e.target.closest('a');if(a&&!e.defaultPrevented){S.push(a.getAttribute('href'));e.preventDefault()}})" # in place of the phone opening its messages
 OVER="hid=true;ROUND.best=%d;setGame(true);roundTo('play');score=%d;roundTo('over');1"

@@ -2,11 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta property="og:title" content="Jelly marble"><meta property="og:description" content="30 seconds. How many hoops can you hit?">
+<meta property="og:title" content="The Koi Gauntlet"><meta property="og:description" content="30 seconds. How many hoops can you hit?">
 <meta property="og:type" content="website"><meta property="og:url" content="https://artibenitez.github.io/jelly-simulation/"><meta name="description" content="A glass marble in dark jelly. 30 seconds. How many hoops can you hit?">
 <link rel="icon" href="data:,">
 </head><body>
-<title>Jelly marble</title>
+<title>The Koi Gauntlet</title>
 <meta name="claude:search" content="A one-screen touch toy with a retro console look: a glowing 3D glass marble floats in dark jelly made of flowing dashes, drawn in dithered pixels with bloom and scanlines. Grab and throw it, or push it with a finger. Hits make glass sounds, sparks and ripples, and the hardest ones glitch the screen to a new colour.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -50,11 +50,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24px}
 @media (prefers-reduced-motion:reduce){#dial,#ring,#mode .bat{transition:none!important}}
 /* after a round: the whole screen, made to be a screenshot. The room goes on, dim, behind it; only the two buttons take a touch */
-#end{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + clamp(14px,6vh,54px)) 24px 16px;text-align:center;color:#cfd6ff;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0004 2px 3px),radial-gradient(90% 55% at 50% 40%,#0508209c,#010208d9 78%);animation:on .3s steps(6)}
+#end{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + clamp(14px,6vh,54px)) 24px 16px;text-align:center;color:#cfd6ff;pointer-events:none;background:#02030c73;animation:on .3s steps(6)}
 @keyframes on{from{opacity:0;clip-path:inset(49% 0)}to{opacity:1;clip-path:inset(0)}}
 #end svg{display:block;overflow:visible}#end svg path{fill:currentColor}
 #end h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);outline:0}
-#endname{width:min(216px,56vw);color:#93a3ff;filter:drop-shadow(0 0 6px #5468ff)}
+#endname{width:min(300px,78vw);color:#93a3ff;filter:drop-shadow(0 0 6px #5468ff)}
 #endhoop{position:relative;width:min(306px,78vw,42vh);aspect-ratio:1;display:grid;place-items:center;flex:none}
 #endhoop>svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 5px #5b70ff) drop-shadow(0 0 20px #4257ffaa)}
 #endhoop i{position:absolute;right:5%;bottom:5%;width:19%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 27%,#fff 0 8%,#fff0 16%),radial-gradient(circle at 66% 78%,#fff5,#fff0 34%),radial-gradient(circle at 40% 34%,var(--m),var(--n) 74%,#000 120%);box-shadow:0 0 26px 0 var(--m)}
@@ -414,7 +414,7 @@ function roundStep(s){if(ROUND.phase==='off')return;if(!(s>0)||s>.5)s=0;ROUND.ag
 
 /* ===== 47-share.js ===== */
 // ---------- after the round: a screen worth a screenshot, with two buttons: play again, and send to a friend. Nothing leaves the phone by itself: the player picks the friend and presses send. No server, nothing collected; the best score stays on this device
-const LINK='https://artibenitez.github.io/jelly-simulation/',shareText=()=>score?`I scored ${score} in 30 seconds. Beat me:`:'I missed every hoop for 30 seconds. Your turn:';
+const LINK='https://artibenitez.github.io/jelly-simulation/',shareText=()=>score?`I scored ${score} in THE KOI GAUNTLET. You get 30 seconds. Beat me:`:'THE KOI GAUNTLET beat me: 30 seconds, no points. Your turn:';
 // words in the toy's own dots, as a small drawing
 const dots=s=>{let x=0,p='';for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{const w=gw(ch);for(let i=0;i<w;i++)if(r>>(w-1-i)&1)p+=`M${x+i} ${j}h.88v.88h-.88z`});x+=gw(ch)+1}return`<svg viewBox="0 0 ${x-1} 5" aria-hidden="true"><path d="${p}"/></svg>`};
 {const card=$('end'),a=$('endsend'),box=$('endtext'),say=t=>{$('endsay').textContent=t},ua=navigator.userAgent||'',apple=/iP(hone|ad|od)/.test(ua)||/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1,phone=apple||/Android/.test(ua);
@@ -431,7 +431,7 @@ const dots=s=>{let x=0,p='';for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{co
  addEventListener('keydown',e=>{if(e.key==='Escape'&&ROUND.phase!=='off'&&!$('dial').classList.contains('on'))setGame(false)});
  onRound=()=>{const up=ROUND.phase==='over',told=$('told');if(ROUND.phase==='intro')told.textContent='Get ready. 30 seconds.';if(ROUND.phase==='play')told.textContent='Go.';if(ROUND.phase==='last')told.textContent='Time is up.';
   if(!up){if(!card.hidden){if(card.contains(document.activeElement))$('mode').focus({preventScroll:true});card.hidden=true}return}
-  $('endname').innerHTML=dots('JELLY MARBLE');box.hidden=true;nothing=false;say('');a.href='sms:'+(apple?'&':'?')+'body='+encodeURIComponent(whole()); // an iPhone wants the & form, Android the ?
+  $('endname').innerHTML=dots('THE KOI GAUNTLET');box.hidden=true;nothing=false;say('');a.href='sms:'+(apple?'&':'?')+'body='+encodeURIComponent(whole()); // an iPhone wants the & form, Android the ?
   $('endhead').textContent=score+(score===1?' point':' points')+' in 30 seconds';$('endscore').innerHTML=dots(String(score));$('endscore').className='n'+Math.min(3,String(score).length);$('endbest').innerHTML=ROUND.record?dots('NEW BEST'):dots('BEST '+ROUND.best);$('endbest').setAttribute('aria-label',ROUND.record?'New best':'Best '+ROUND.best);card.classList.toggle('record',ROUND.record);
   for(const v of['--m','--n'])card.style.setProperty(v,$('mode').style.getPropertyValue(v));card.hidden=false;$('endhead').focus({preventScroll:true})}}
 
@@ -983,7 +983,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  // the words of a round, on the glass: typed on, torn a little while they come and go, folded into a line at the end. RO.y how much is typed (0..2 lines), RO.z how far it is folded open; TX: half the width of either line, and their middle; HT.z half the way between them
  if(u.RO.z>0.){let row=floor(p.y/4.);let beat=floor(u.t*16.);let raw=1.-smoothstep(.25,1.,u.RO.z)+.22*smoothstep(2.,1.8,u.RO.y);let tear=raw*.8+.12*step(.975,hs(vec2f(row*.31,beat)));let sl=(hs(vec2f(row,beat+3.))-.5)*tear*.16*(1.-u.calm);
   let y=u.TX.z+(o.v.y-u.TX.z)/max(u.RO.z,.02);let v=vec2f(o.v.x+sl,y);let two=step(u.TX.z,y);let hf=mix(u.TX.x,u.TX.y,two);let at=(v.x-.5+hf)/(2.*hf);let ty=clamp(u.RO.y-two,0.,1.);
-  let near=smoothstep(3.6*u.HT.z,2.3*u.HT.z,abs(y-u.TX.z));I*=1.-.72*near;G*=1.-.5*near;red*=1.-near;
+  let dimmed=.55*u.RO.z;I*=1.-dimmed;G*=1.-dimmed; // the whole room dims behind them, no black band
   if(all(v>vec2f(0.))&&all(v<vec2f(1.))){let g=textureSampleLevel(K,smp,v,0.).r*step(at,ty);let gh=textureSampleLevel(K,smp,v+vec2f(.007,0.),0.).r*step(at,ty);let cur=step(ty,at)*step(at,ty+.055)*step(.02,ty)*step(ty,.99)*step(abs(y-u.TX.z-mix(-1.,1.,two)*u.HT.z),.68*u.HT.z);
    let k=max(g*(.86+.14*step(.5,fract(p.y/4.))),cur*.8);I=max(I,k*1.05);I+=max(gh-g,0.)*.34;T=mix(T,0.,g);C=mix(C,0.,g);red*=1.-g;}}
  return vec4f(max(I+G,0.),clamp(C,0.,1.),clamp(T,0.,1.),1.-clamp(red,0.,1.));}`,

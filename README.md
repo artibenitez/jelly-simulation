@@ -1,4 +1,4 @@
-# Jelly simulation
+# The Koi Gauntlet
 
 A glass marble in a tank of glowing jelly. Hold it to gather strength, aim, let go to throw. Tap it and it bounces away from your finger. The jewel in the corner changes the colour. The switch in the lower left adds hoops, two points each, three with spin: circle the marble while you hold it. Hologram koi swim through it all; their shape was made with Higgsfield's text to 3D, the rest of them is ours. Sound on.
 
