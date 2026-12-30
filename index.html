@@ -105,7 +105,7 @@ const EYE=487; // depth of the viewer, in front of the glass
 let game=false;if(window.__game!==undefined)game=window.__game;
 // the world: its shorter side is SIDE, its longer side follows the screen, and its depth is to the shorter side a little over three to 1: a long well. The screen only zooms it (45-size.js): width, height and depth grow together
 const SIDE=424,BACK=1350,REST=140; // the back wall, and the depth where the marble lies
-let W=0,H=0,R=31,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:REST,vz:0,lift:0},q=[1,0,0,0],fing=new Map(),last={},flash=0,glitch=0,swap=-9,pal=0,seed=1;
+let W=0,H=0,R=31,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:REST,vz:0,lift:0},q=[1,0,0,0],fing=new Map(),last={},flash=0,glitch=0,pal=0,seed=1;
 const wall=[0,1,2,3].map(()=>({d:new Float32Array(N),w:new Float32Array(N)}));
 const PAL=[[[.40,.52,1],[.17,.20,.80]]]; // ultramarine and lavender; one palette, no colour jumps
 let colA=[...PAL[0][0]],colB=[...PAL[0][1]];
@@ -758,7 +758,6 @@ function dawnStep(real){if(game&&!DAWN.at){dawnFrom(W/2);DAWN.long=1.4}if(DAWN.a
  const night=calm?.34:.22+.26*(.5-.5*Math.cos(t*1.25))**2,day=.48+(holder!==null?.30:0),g=LIT.garden,to=(1-g)+g*(night+(day-night)*DAWN.k);LIT.ball+=(to-LIT.ball)*(1-Math.exp(-real*5))}
 // how light it is at a place, 0 to 1, for whoever wants to know: under a pad it is dark
 const LEAN=()=>[.12+.05*Math.sin(t*.031),-.30+.04*Math.sin(t*.023)];
-function shadeAt(x,y,z){const[a,c]=LEAN(),d=Math.max(0,y-SURF),X=x-a*d,Z=z-c*d,s=10+d*.07;let k=0;for(const p of PADS)k=Math.max(k,clamp((p.r+s-Math.hypot(X-p.x,Z-p.z))/(2*s),0,1));return k}
 
 /* ===== 49-lily.js ===== */
 // ---------- lily pads: 7 light, round, stiff leaves on the surface of the fluid, at the top of the box. They belong to the water, not to the round: like the koi they go on while the wheel is open. No finger moves them, only the fluid, the marble, a hoop and each other
@@ -921,7 +920,7 @@ const KOI_TRIS=3084,KOI_SHAPE="CMA4/fj/AAAA/gAAlkYEABjAePv4/wAAAP4AAIvPAABJwKj7C
 
 /* ===== 60-webgl.js ===== */
 // ---------- the room as the unturned eye knows it. The fluid field is a cone of rays from that eye: a point (x,y,z) looks itself up at middle+(x-middle)*EYE/(EYE+z).
-// lie() is where the marble lies in that field; hits, ripples and stirring live there and never move when the box turns. seen() is for the screen only.
+// lie() is where the marble lies in that field; hits, ripples and stirring live there and never move when the view does. seen() is for the screen only.
 const lie=()=>{const s=EYE/(EYE+b.z);return{x:W/2+(b.x-W/2)*s,y:H/2+(b.y-H/2)*s,r:R*s}};
 // ---------- the gel moves: a small grid of flow and light, stirred by marble, fingers and hits
 const FW=32,FH=64,fx=new Float32Array(FW*FH),fy=fx.slice(),fd=fx.slice(),gx=fx.slice(),gy=fx.slice(),gd=fx.slice(),fbytes=new Uint8Array(FW*FH*4);
