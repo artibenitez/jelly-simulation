@@ -47,6 +47,6 @@ c.setAttribute('aria-label','A glass marble floating in a box of fluid. Flick it
  for(const[n,f]of[['Throw the marble',()=>nudge(0,-1)],['Throw the marble left',()=>nudge(-1,0)],['Throw the marble right',()=>nudge(1,0)]]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();hide();f()});g.append(a)}$('stage').append(g)}
 c.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});c.addEventListener('webglcontextrestored',()=>{init();ok=true});
 (async()=>{let g=null;if(!/webgl/.test(location.hash))try{g=await startGPU()}catch(e){console.info('WebGPU not used:',e.message);BOOT.err('modern graphics: '+e.message)}
- if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl';$('mode').hidden=true;BOOT.done=true;BOOT.step('older engine');$('old').hidden=false}tally();
+ if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl';$('mode').hidden=true;BOOT.done=true;BOOT.step('older engine');plainWords()}tally();
  new ResizeObserver(size).observe($('stage'));size();requestAnimationFrame(n=>{prev=n;requestAnimationFrame(frame)})})();
 window.__koi=()=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,W,H,R,M,holder,pal,z:b.z,power:b.power,lw,lh,cell,...stats,ac:ac&&ac.state,vz:b.vz,view:view(),seen:seen(),fingers:fing.size});
