@@ -20,6 +20,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 [hidden]{display:none!important}
 #boot{position:absolute;left:0;right:0;top:44%;z-index:1;text-align:center;font-size:14px;line-height:1.7;letter-spacing:.08em;white-space:pre-line;color:#93a3ff;pointer-events:none}#boot.check{inset:0;top:0;z-index:5;padding:max(12px,env(safe-area-inset-top)) 14px;overflow:auto;text-align:left;font-size:11px;line-height:1.45;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere;background:#000c;color:#dfe4ff}
 #old{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 18px);text-align:center;font-size:13px;line-height:1.5;color:#b4bfff;pointer-events:none}
+#old small{display:block;margin-top:6px;font-size:10px;line-height:1.4;color:#7480c4;overflow-wrap:anywhere}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center;font-size:16px}
 /* two small instruments let into the glass, lit from the upper left. Right: the jewel that opens the colour dial. Left: the game switch */
 .set{--rim:linear-gradient(145deg,#8d929c,#3b3e46 38%,#17191d 62%,#5b5f69);position:fixed;bottom:max(6px,env(safe-area-inset-bottom));height:48px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;z-index:3;-webkit-appearance:none;appearance:none}
@@ -89,7 +90,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 <div id="endhoop"><svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none"><path style="fill:none" stroke="#5c70f0" stroke-opacity=".78" stroke-width="11" d="M186.15 112.1A87 87 0 0 1 155.04 167.38M152.36 169.48A87 87 0 0 1 91.27 186.56M87.9 186.15A87 87 0 0 1 32.62 155.04M30.52 152.36A87 87 0 0 1 13.44 91.27M13.85 87.9A87 87 0 0 1 44.96 32.62M47.64 30.52A87 87 0 0 1 108.73 13.44M112.1 13.85A87 87 0 0 1 167.38 44.96M169.48 47.64A87 87 0 0 1 186.56 108.73"/><path style="fill:none" stroke="#c9d3ff" stroke-width="1.6" d="M191.09 112.9A92 92 0 0 1 158.28 171.19M155.29 173.53A92 92 0 0 1 90.88 191.55M87.1 191.09A92 92 0 0 1 28.81 158.28M26.47 155.29A92 92 0 0 1 8.45 90.88M8.91 87.1A92 92 0 0 1 41.72 28.81M44.71 26.47A92 92 0 0 1 109.12 8.45M112.9 8.91A92 92 0 0 1 171.19 41.72M173.53 44.71A92 92 0 0 1 191.55 109.12M181.2 111.4A82 82 0 0 1 151.87 163.51M149.36 165.48A82 82 0 0 1 91.77 181.59M88.6 181.2A82 82 0 0 1 36.49 151.87M34.52 149.36A82 82 0 0 1 18.41 91.77M18.8 88.6A82 82 0 0 1 48.13 36.49M50.64 34.52A82 82 0 0 1 108.23 18.41M111.4 18.8A82 82 0 0 1 163.51 48.13M165.48 50.64A82 82 0 0 1 181.59 108.23"/><path style="fill:none" stroke="#f3f5ff" stroke-width="2.2" d="M186.75 117.5A88.5 88.5 0 0 1 159.97 165.09M148.97 173.72A88.5 88.5 0 0 1 96.38 188.43M82.5 186.75A88.5 88.5 0 0 1 34.91 159.97M26.28 148.97A88.5 88.5 0 0 1 11.57 96.38M13.25 82.5A88.5 88.5 0 0 1 40.03 34.91M51.03 26.28A88.5 88.5 0 0 1 103.62 11.57M117.5 13.25A88.5 88.5 0 0 1 165.09 40.03M173.72 51.03A88.5 88.5 0 0 1 188.43 103.62"/><path style="fill:none" stroke="#6b7ef5" stroke-opacity=".6" stroke-width="1.1" d="M198 100A98 98 0 1 1 2 100A98 98 0 1 1 198 100"/></g></svg><div id="endscore"></div><i></i></div>
 <div id="endunder"><p aria-hidden="true">points in 30 seconds</p><div id="endbest" role="img"></div></div>
 <div id="enddo"><button id="endagain" class="b" type="button">Play again</button><a id="endsend" class="b" href="sms:">Send to a friend</a><textarea id="endtext" readonly hidden aria-label="Message to a friend"></textarea><div id="endsay" role="status"></div></div></div><div id="endlink"><span>artibenitez.github.io</span><span>/koi-gauntlet</span></div></div>
-<div id="boot" role="status" hidden></div><div id="old" hidden>The Koi Gauntlet needs newer graphics than this browser gives it. Update your phone (iOS 26 or later) and open it in Safari. Until then, here is the marble.</div><div id="fail" hidden>This browser can't draw 3D graphics, so the marble can't be shown here.</div></div>
+<div id="boot" role="status" hidden></div><div id="old" hidden></div><div id="fail" hidden>This browser can't draw 3D graphics, so the marble can't be shown here.</div></div>
 <script>{
 
 /* ===== 10-state.js ===== */
@@ -929,7 +930,10 @@ BOOT.tick=setInterval(()=>BOOT.done&&!BOOT.check?clearInterval(BOOT.tick):BOOT.s
 addEventListener('error',e=>BOOT.err(e.message));addEventListener('unhandledrejection',e=>BOOT.err(e.reason&&e.reason.message||e.reason));
 const inTime=(p,s,what)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error(what+' took more than '+s+' s')),s*1000))]);
 // the last resort: the plain marble of the older engine, which needs a fresh page because a canvas serves one engine for life
-function plain(why){BOOT.err(why);if(BOOT.check)return;location.hash='webgl';location.reload()}
+function plain(why){BOOT.err(why);if(BOOT.check)return;try{sessionStorage.setItem('koi-why',BOOT.bad.join(' | ').slice(0,300))}catch(e){}location.hash='webgl';location.reload()}
+// what stands over the plain marble. Small print: why, so that a picture of the screen tells us
+function plainWords(){let why='';try{why=sessionStorage.getItem('koi-why')||''}catch(e){}why=why||BOOT.bad.join(' | ').slice(0,300);const e=$('old');
+ e.textContent=navigator.gpu?'The Koi Gauntlet can\u2019t run on this phone yet. Enjoy this marble!':'The Koi Gauntlet needs a newer phone system (iOS 26 or later). Enjoy this marble!';if(why&&navigator.gpu){const m=document.createElement('small');m.textContent=why;e.append(m)}e.hidden=false}
 
 /* ===== 70-webgpu.js ===== */
 // ---------- WebGPU: a real fluid, thousands of motes and the picture, all on the graphics chip
@@ -1438,7 +1442,7 @@ c.setAttribute('aria-label','A glass marble floating in a box of fluid. Flick it
  for(const[n,f]of[['Throw the marble',()=>nudge(0,-1)],['Throw the marble left',()=>nudge(-1,0)],['Throw the marble right',()=>nudge(1,0)]]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();hide();f()});g.append(a)}$('stage').append(g)}
 c.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});c.addEventListener('webglcontextrestored',()=>{init();ok=true});
 (async()=>{let g=null;if(!/webgl/.test(location.hash))try{g=await startGPU()}catch(e){console.info('WebGPU not used:',e.message);BOOT.err('modern graphics: '+e.message)}
- if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl';$('mode').hidden=true;BOOT.done=true;BOOT.step('older engine');$('old').hidden=false}tally();
+ if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl';$('mode').hidden=true;BOOT.done=true;BOOT.step('older engine');plainWords()}tally();
  new ResizeObserver(size).observe($('stage'));size();requestAnimationFrame(n=>{prev=n;requestAnimationFrame(frame)})})();
 window.__koi=()=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,W,H,R,M,holder,pal,z:b.z,power:b.power,lw,lh,cell,...stats,ac:ac&&ac.state,vz:b.vz,view:view(),seen:seen(),fingers:fing.size});
 

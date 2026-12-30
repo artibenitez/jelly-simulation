@@ -9,4 +9,7 @@ BOOT.tick=setInterval(()=>BOOT.done&&!BOOT.check?clearInterval(BOOT.tick):BOOT.s
 addEventListener('error',e=>BOOT.err(e.message));addEventListener('unhandledrejection',e=>BOOT.err(e.reason&&e.reason.message||e.reason));
 const inTime=(p,s,what)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error(what+' took more than '+s+' s')),s*1000))]);
 // the last resort: the plain marble of the older engine, which needs a fresh page because a canvas serves one engine for life
-function plain(why){BOOT.err(why);if(BOOT.check)return;location.hash='webgl';location.reload()}
+function plain(why){BOOT.err(why);if(BOOT.check)return;try{sessionStorage.setItem('koi-why',BOOT.bad.join(' | ').slice(0,300))}catch(e){}location.hash='webgl';location.reload()}
+// what stands over the plain marble. Small print: why, so that a picture of the screen tells us
+function plainWords(){let why='';try{why=sessionStorage.getItem('koi-why')||''}catch(e){}why=why||BOOT.bad.join(' | ').slice(0,300);const e=$('old');
+ e.textContent=navigator.gpu?'The Koi Gauntlet can\u2019t run on this phone yet. Enjoy this marble!':'The Koi Gauntlet needs a newer phone system (iOS 26 or later). Enjoy this marble!';if(why&&navigator.gpu){const m=document.createElement('small');m.textContent=why;e.append(m)}e.hidden=false}
