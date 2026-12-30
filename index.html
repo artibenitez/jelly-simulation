@@ -720,6 +720,17 @@ function gardenStep(real){if(!canStir()){fingered.clear();drawn(0);idle=playing=
  if(real1){idle=0;playing+=real;if(playing>GARDEN.enough)hide();if(!touchedOnce){touchedOnce=true;for(const f of dabs.values())if(f.ghost)f.down=false;try{localStorage.setItem('koi-touched','1')}catch(e){}}}
  else{idle+=real;if(idle>GARDEN.back&&hid){hid=false;playing=0}if(!touchedOnce&&(rain-=real)<=0){rain=GARDEN.every;dentBy(W*(.3+.4*Math.random()),H*(.48+.22*Math.random()),GARDEN.rest)}}}
 
+/* ===== 49-lily.js ===== */
+// ---------- lily pads: 7 light, round, stiff leaves on the surface of the fluid, at the top of the box. The same school on every side. They belong to the water, not to the round: like the koi they go on while the box turns and while the wheel is open
+// for whoever draws them: PADS = [{x,z,r,turn,tilt:[a,b],dip,vx,vz,spin,seed}]. The leaf is flat; its height at dx,dz from its middle is padY(p,dx,dz) = SURF + dip + a*dx + b*dz (y grows downwards, dip > 0: pressed under). turn: which way its slit points, radians in the x-z plane, from x towards z. seed: 0 to 1, its own
+// RINGS: the rings that go out on the surface from a touch, a hit or a flick: {x,z,age (seconds of the world),f 0..1}; age counts on, the oldest is replaced
+const LILY={sizes:[62,34,50,27,56,40,31],under:18,m:.16,e:0},SURF=M+LILY.under,PADS=[],RINGS=Array.from({length:6},()=>({x:0,z:0,age:99,f:0}));
+const padY=(p,dx,dz)=>SURF+p.dip+p.tilt[0]*dx+p.tilt[1]*dz;
+let lilyDice=1+Math.floor(performance.now()*977)%2147483000,lilyW=0; // a dice of their own: they never change where a hoop comes
+const lilyRnd=(a=0,b=1)=>{lilyDice=lilyDice*16807%2147483647;return a+(b-a)*lilyDice/2147483647};
+function lilySow(){PADS.length=0;lilyW=W;const n=LILY.sizes.length;LILY.sizes.forEach((r,i)=>{const z=clamp(BACK*(i+.5+lilyRnd(-.25,.25))/n,r+8,BACK-r-8),x=W/2+(i%2?1:-1)*lilyRnd(.12,.5)*(W-2*M-2*r-8);PADS.push({x,z,r,turn:lilyRnd(0,6.283),tilt:[0,0],dip:0,vx:0,vz:0,spin:0,seed:lilyRnd(),vd:0,vt:[0,0],m:LILY.m*(r/50)**2})})}
+function lilyStep(dt){if(!W)return;if(!PADS.length)lilySow();for(const o of RINGS)o.age+=dt}
+
 /* ===== 50-overlay.js ===== */
 // ---------- overlay: the lettering, drawn once and read by the picture: the first hint, the points, and the words that open and close a round
 const FONT={};'A2,5,7,5,5 B6,5,6,5,6 C3,4,4,4,3 D6,5,5,5,6 E7,4,6,4,7 F7,4,6,4,4 G3,4,5,5,3 H5,5,7,5,5 I7,2,2,2,7 J1,1,1,5,2 K5,5,6,5,5 L4,4,4,4,7 M17,27,21,17,17 N9,13,11,9,9 O2,5,5,5,2 P6,5,6,4,4 Q2,5,5,7,3 R6,5,6,5,5 S3,4,2,1,6 T7,2,2,2,2 U5,5,5,5,7 V5,5,5,5,2 W17,17,21,21,10 X5,5,2,5,5 Y5,5,2,2,2 Z7,1,2,4,7 07,5,5,5,7 12,6,2,2,7 26,1,2,4,7 36,1,2,1,6 45,5,7,1,1 57,4,6,1,6 63,4,7,5,7 77,1,2,2,2 87,5,7,5,7 97,5,7,1,6 .0,0,0,0,2 :0,2,0,2,0 -0,0,7,0,0 +0,2,7,2,0'.split(' ').forEach(s=>FONT[s[0]]=s.slice(1).split(',').map(Number));
@@ -1542,7 +1553,7 @@ let pulling=false;
 function pullEar(){const f=holder===null?null:fing.get(holder),c=!!b.call||!!(f&&f.called&&!f.up);if(c&&!pulling&&b.z>REACH){pulling=true;pulled()}else if(pulling&&b.z<R*2.2){pulling=false;landed()}else if(pulling&&!c&&b.z>REACH)pulling=false}
 function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),live=marbleLives(),dt=real*PACE*(live?tempo(real):1);onBox(real);roundStep(boxAway()?0:(now-prev)/1000);hoopFrame(real,live?dt:0);spin(live?Math.abs(b.spin||0):0);pace(now-prev);prev=now;t+=dt;if(live)settle();else{rimmed+=dt;b.rim+=dt}let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
  for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,real*PACE);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
- if(live){const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n)}stirStep(dt,real);fluid(dt);koiStep(dt);if(live)pullEar(); // live: the marble moves; while the box turns, or shows another side, it waits (84-turn.js)
+ if(live){const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n)}stirStep(dt,real);fluid(dt);koiStep(dt);lilyStep(dt);if(live)pullEar(); // live: the marble moves; while the box turns, or shows another side, it waits (84-turn.js)
 
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}{const w=tint===seenT?tones:(seenT=tint,tones=shades(tint)),k=1-Math.exp(-real*12);for(let i=0;i<3;i++){marA[i]+=(w[0][i]-marA[i])*k;marB[i]+=(w[1][i]-marB[i])*k}}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-real*4));
