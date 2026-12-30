@@ -297,12 +297,12 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   if(hoop){const g=clamp(hoop.grow,0,1.15),sh=hoop.won&&!calm?Math.max(0,1-SCORE.age/.14)*3.2:0,j=[0,1,2].map(()=>(Math.random()-.5)*2*sh);ua.set([...hoop.c.map((x,i)=>x+j[i]),hoop.Q*(.25+.75*g),...hoop.axis,hoop.T*Math.min(1,g*1.4),0,0,0,g,hoop.lit||0,0,0,hoop.hit*.7+.22+(hoop.won?.5+SCORE.age*5:Math.max(0,1-WAVE.age*2.4)*.6)],436)}
   {const w=wallClock(),f=words();ua[444]=w.n;ua[445]=w.light;ua[446]=w.alarm;if(f){ua[385]=f.typed;ua[386]=f.open;ua.set(f.box,388);ua[450]=f.half}}
   if(WAVE.age<1.8){ua.set([...WAVE.at,Math.max(WAVE.age,.0001),...WAVE.axis,WAVE.amp],452);ua[431]=WAVE.Q;ua[435]=WAVE.shards;WAVE.shards=0}
-  const go=Math.hypot(b.vx,b.vy,b.vz);inkDue=go>140?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
+  const go=marbleLives()?Math.hypot(b.vx,b.vy,b.vz):0;inkDue=go>140?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
   dev.queue.writeBuffer(ub,0,ua);if(inked!==written){dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);inked=written} // copying is slow on phones: only when the lettering is another
   
   const vol=f3&&!window.__flat,en=dev.createCommandEncoder();
-  const both=window.__both;if(f3&&(vol||both)){const fingers=[];for(const f of fing.values())fingers.push({x:W/2+(f.tx-W/2)*mz,y:H/2+(f.ty-H/2)*mz,z:b.z,vx:f.vx*mz*.7,vy:f.vy*mz*.7,vz:0,r:F});
-   f3.step(en,{dt,box:[M,M,W-M,H-M,BACK],marble:{x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,r:R},fingers,hits:hits.map(h=>({x:h.wx,y:h.wy,z:h.wz,nx:h.rx,ny:h.ry,nz:h.nz,f:h.f*(h.w?1:.35)}))})}
+  const both=window.__both;if(f3&&(vol||both)){const fingers=[],live=marbleLives()?1:0;for(const f of fing.values())fingers.push({x:W/2+(f.tx-W/2)*mz,y:H/2+(f.ty-H/2)*mz,z:b.z,vx:f.vx*mz*.7,vy:f.vy*mz*.7,vz:0,r:F});fingers.push(...stirring()); // the garden's fingers, 48-stir.js
+   f3.step(en,{dt,box:[M,M,W-M,H-M,BACK],corner:Math.min(R*.76,60),marble:marbleHere()?{x:b.x,y:b.y,z:b.z,vx:b.vx*live,vy:b.vy*live,vz:b.vz*live,r:R}:{},fingers,hits:hits.map(h=>({x:h.wx,y:h.wy,z:h.wz,nx:h.rx,ny:h.ry,nz:h.nz,f:h.f*(h.w?1:.35)}))})}
   const cp=en.beginComputePass(),run=(p,id,r,w,h=1)=>{if((window.__skip||[]).includes(p.label))return;cp.setPipeline(p);cp.setBindGroup(0,bind(p,id,r));cp.dispatchWorkgroups(w,h)},gx=Math.ceil(tx.f0.w/8),gy=Math.ceil(tx.f0.h/8);
   const A='f'+fl,B0='f'+(fl^1);if(!vol||both){run(advect,'ad'+fl,[U0,[1,smp],[2,tx[A].v],[3,tx[B0].v]],gx,gy);run(diverge,'di'+fl,[U0,[2,tx[B0].v],[3,tx.p0.v]],gx,gy);
   for(let n=0;n<18;n++)run(press,'pr'+(n&1),[U0,[2,tx['p'+(n&1)].v],[3,tx['p'+(n&1^1)].v]],gx,gy);run(project,'pj'+fl,[U0,[2,tx[B0].v],[3,tx[A].v],[4,tx.p0.v]],gx,gy);}
