@@ -28,7 +28,7 @@ let pulling=false;
 function pullEar(){const f=holder===null?null:fing.get(holder),c=!!b.call||!!(f&&f.called&&!f.up);if(c&&!pulling&&b.z>REACH){pulling=true;pulled()}else if(pulling&&b.z<R*2.2){pulling=false;landed()}else if(pulling&&!c&&b.z>REACH)pulling=false}
 function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),live=marbleLives(),dt=real*PACE*(live?tempo(real):1);roundStep(boxAway()?0:(now-prev)/1000);hoopFrame(real,live?dt:0);spin(live?Math.abs(b.spin||0):0);pace(now-prev);prev=now;t+=dt;if(live)settle();else{rimmed+=dt;b.rim+=dt}let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
  for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,real*PACE);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
- if(live){const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n)}fluid(dt);koiStep(dt);if(live)pullEar(); // live: the marble moves; while the box turns, or shows another side, it waits (84-turn.js)
+ if(live){const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n)}stirStep(dt,real);fluid(dt);koiStep(dt);if(live)pullEar(); // live: the marble moves; while the box turns, or shows another side, it waits (84-turn.js)
 
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}{const w=tint===seenT?tones:(seenT=tint,tones=shades(tint)),k=1-Math.exp(-real*12);for(let i=0;i<3;i++){marA[i]+=(w[0][i]-marA[i])*k;marB[i]+=(w[1][i]-marB[i])*k}}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-real*4));
