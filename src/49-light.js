@@ -12,4 +12,3 @@ function dawnStep(real){if(game&&!DAWN.at){dawnFrom(W/2);DAWN.long=1.4}if(DAWN.a
  const night=calm?.34:.22+.26*(.5-.5*Math.cos(t*1.25))**2,day=.48+(holder!==null?.30:0),g=LIT.garden,to=(1-g)+g*(night+(day-night)*DAWN.k);LIT.ball+=(to-LIT.ball)*(1-Math.exp(-real*5));LIT.dim=clamp(LIT.dim+(ROOM.wheel?real:-real)/.2,0,1)}
 // how light it is at a place, 0 to 1, for whoever wants to know: under a pad it is dark
 const LEAN=()=>[.12+.05*Math.sin(t*.031),-.30+.04*Math.sin(t*.023)];
-function shadeAt(x,y,z){const[a,c]=LEAN(),d=Math.max(0,y-SURF),X=x-a*d,Z=z-c*d,s=10+d*.07;let k=0;for(const p of PADS)k=Math.max(k,clamp((p.r+s-Math.hypot(X-p.x,Z-p.z))/(2*s),0,1));return k}
