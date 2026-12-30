@@ -4,7 +4,7 @@
 // ONE SCHOOL IN ONE ROOM. When a round begins most of it swims off into the depth and fades, one by one; when it ends they come back the same way, the same fish. rank: who stays longest, also on a phone that is short of breath
 // len: how long, in points of the world (the marble is 62 across); near, far: how many keep to the front, and how many to the deep; heal: seconds a tear takes to close. n: how many there are; pace: how briskly they go about
 const KOI=[],KH=1/120,KOIS={heal:2,len:[46,150],near:5,far:4},SCHOOL={garden:{n:14,pace:.72},gauntlet:{n:5,pace:1}};
-const koiHere=()=>SCHOOL[sideUp()]||SCHOOL.garden;
+const koiHere=()=>SCHOOL[ROOM.place];
 let koiMinds=true,koiPace=SCHOOL.garden.pace; // koiMinds: are they their own masters, curious, shy and sleepy? Not while a round is on
 let kTime=0,kNext=9,kLast=null,kDice=1+Math.floor(performance.now()*1000)%2147483000; // a dice of their own: the koi never change where a hoop comes
 const kr=(a=0,b=1)=>{kDice=kDice*16807%2147483647;return a+(b-a)*kDice/2147483647},turnTo=x=>Math.atan2(Math.sin(x),Math.cos(x));

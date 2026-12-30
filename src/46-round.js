@@ -6,12 +6,10 @@ try{const s=Math.floor(+localStorage.getItem('marble-best'));if(s>0&&s<1e4)ROUND
 let played=ROUND.best>0;try{played||=!!localStorage.getItem('marble-played')}catch(e){} // has a round ever been played to its end on this device? Until then the switch asks for it
 const press=()=>ROUND.phase==='play'||ROUND.phase==='last'?clamp(1-ROUND.left/ROUND_LEN,0,1):0,clockText=()=>Math.max(0,ROUND.left).toFixed(2);
 const inHand=()=>{const f=holder===null?null:fing.get(holder);return!!f&&!f.up}; // a finger that has just let go has thrown
-// the round and the turning box. While the box turns or the colour wheel is up, everything of a round stands: clock, words, hoops, a marble in flight, the song. It goes on from the same spot when the arena has landed. A marble in the hand is let go of, not thrown, and its charge is lost: a pause buys no aim
-const roundStands=()=>boxAway()&&/intro|count|play|last/.test(ROUND.phase);let stood=false,stoodAt=0;
-// which side of the box is up: 'garden' (koi), 'gauntlet' (marble, hoops, clock), 'wheel'. The tests of the game have only the gauntlet
-const sideUp=()=>typeof TURN==='undefined'?'gauntlet':TURN.show;
+// while the color wheel is up, everything of a round stands behind it: clock, words, hoops, a marble in flight, the song. It goes on from the same spot. A marble in the hand is let go of, not thrown, and its charge is lost: a pause buys no aim
+const roundStands=()=>ROOM.wheel&&/intro|count|play|last/.test(ROUND.phase);let stood=false,stoodAt=0;
 let crown=()=>{}; // what the crown does; Escape does it too
-let onBox=()=>{}; // called every frame: tells buttons, focus and VoiceOver which side is up; see 86-mode.js
+let onRoom=()=>{}; // called every frame: tells buttons, focus and VoiceOver what the room is; see 86-mode.js
 function holdRound(on){stood=on;if(on){clear();tuneStop(.12);stoodAt=performance.now();return}
  b.thrown+=performance.now()-stoodAt;if(ROUND.phase==='play')soon(()=>{if(ROUND.phase==='play'&&!roundStands())tuneStart(ROUND_LEN-ROUND.left)})}
 let onRound=()=>{}; // tells the card, the switch and VoiceOver; see 47-share.js
