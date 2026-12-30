@@ -5,7 +5,7 @@ const PANES=[0,1].map(()=>{const p=document.createElement('div');p.className='pa
 function light(e,deg){const a=Math.abs(deg)/57.2958,s=Math.min(1,Math.sin(a)),both=Math.max(0,Math.sin(2*a));if(e===$('dial')){$('shade').style.opacity=(.8*s**1.3).toFixed(3);return}
  const p=PANES[e===c?0:1],[dusk,sheen,rim]=p.children,{transform,visibility}=e.style;p.hidden=false;p.classList.toggle('right',deg>0);Object.assign(p.style,{transform,visibility});
  dusk.style.opacity=Math.min(1,1.15*s**1.3).toFixed(3);sheen.style.transform=`translateX(${(-70+170*(deg>0?1-s:s)).toFixed(1)}%)`;sheen.style.opacity=both.toFixed(3);rim.style.opacity=both.toFixed(3);
- if((e===c?TURN.show:TURN.from)==='gauntlet')Object.assign($('end').style,{transform,visibility})}
-function unlight(e){if(e===$('dial')){$('shade').style.opacity=0;return}PANES[e===c?0:1].hidden=true;Object.assign($('end').style,{transform:'',visibility:TURN.show==='gauntlet'?'':'hidden'})}
+ if((e===c?TURN.show:TURN.from)==='gauntlet')Object.assign($('end').style,{transform,visibility,opacity:(1-.8*Math.min(1,1.15*s**1.3)).toFixed(3)})}
+function unlight(e){if(e===$('dial')){$('shade').style.opacity=0;return}PANES[e===c?0:1].hidden=true;Object.assign($('end').style,{transform:'',opacity:'',visibility:TURN.show==='gauntlet'?'':'hidden'})}
 // ---------- the skin of the fluid, in the garden: a real sheet, heavy and slow, that a finger dents and drags. 70-webgpu.js lets it swing (WG.skin) and bends the room and the fish behind it. calm for how long: after SKIN.rests seconds it lies flat and costs nothing
 const SKIN={rests:8,quiet:99,cell:6};
