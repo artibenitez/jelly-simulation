@@ -16,7 +16,7 @@ function face(e,deg,off=0){const w=$('stage').clientWidth,u=Math.cos(deg/57.2958
 const flat=e=>{e.style.transform=e.style.opacity=e.style.visibility=''};
 // 80-loop.js calls this right after a picture is drawn, while the canvas still holds it. A frame the chip had no time for holds none: then the next one
 function takeStill(late=false){const fresh=stats.drawn!==stillDrawn;stillDrawn=stats.drawn;if(!wantStill||!fresh&&!late)return;const f=wantStill;wantStill=null;f()}
-function picture(f){wantStill=f;leg.since=performance.now()}
+function picture(f){askStill(ghost);wantStill=f;leg.since=performance.now()}
 // the only thing the buttons do is say what they want. A press during a turn is kept: the way back is taken from the angle there is, anywhere else when it has landed
 function openWheel(){TURN.want.wheel=true;turnOn()}
 function closeWheel(done){if(TURN.want.wheel)early.clear();TURN.want.wheel=false;turnOn(done)}

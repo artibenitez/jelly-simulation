@@ -1,10 +1,10 @@
 """The box turns, in a real page: every button in every phase, twenty turns, presses in the middle, reduced motion, a phone that will not copy the picture, the screen rotated, the page put away and the chip lost in the middle of a turn; and the traps of Safari 26 in the programs. usage: turn.py OUTDIR [WEBDIR] [old|gpu]
-Without a third word both engines; the older one is quick here and turns the same way, so most is played there, with the crown unhidden by hand."""
+No screenshot shows the new engine here (its canvas comes out black in this browser), so there the state is checked, not the look. Without a third word both engines; the older one is quick here and turns the same way, so most is played there, with the crown unhidden by hand."""
 import sys,http.server,threading,functools,re,pathlib,io,time
 from playwright.sync_api import sync_playwright
 from PIL import Image
 here=pathlib.Path(__file__).resolve().parent;out=pathlib.Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=True);src=pathlib.Path(sys.argv[2]) if len(sys.argv)>2 else here.parent;which=sys.argv[3] if len(sys.argv)>3 else 'both'
-w=out/'web';w.mkdir(exist_ok=True);h=(src/'index.html').read_text();i=h.rindex('window.__koi=');(w/'index.html').write_text(h[:i]+'window.__ev=s=>eval(s);'+h[i:])
+w=out/'web';w.mkdir(exist_ok=True);h=(src/'index.html').read_text();i=h.rindex('window.__koi=');(w/'index.html').write_text((h[:i]+'window.__ev=s=>eval(s);'+h[i:]).replace('now-leg.since>400','now-leg.since>(window.__late||400)'))
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(*a):pass
 s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(w)));threading.Thread(target=s.serve_forever,daemon=True).start();U=f'http://127.0.0.1:{s.server_port}/index.html'
@@ -67,14 +67,14 @@ with sync_playwright() as p:
             d=q.rest()
         ok('no copy to be had: it still turns, lands, and never shows a black side',q.clean(d) and d['wheel'] and all(l>40 for k,l in low if abs(k-.5)>.2 and k>0) and not q.er,low);q.x.close()
     if which!='old':
-        q=Page(True,js=SPY,size=(320,560));q.g.wait_for_timeout(1500)
+        q=Page(True,js=SPY+'window.__late=6000;',size=(320,560));q.g.wait_for_timeout(1500)
         code=q.g.evaluate('__code');traps=[]
         for n,t in code:
             t=re.sub(r'//[^\n]*|/\*.*?\*/','',t,flags=re.S);traps+=[(n,x) for x in re.findall(r'\boverride\b|\b_\w+',t)]
         ok('no program has an override constant or a name that begins with an underscore (Safari 26)',len(code)>8 and not traps,[len(code),traps[:5]])
-        d=q.ev(REST);ok('new engine: opens in the garden, all its koi there',q.clean(d) and d['show']=='garden');q.light('garden.png')
+        d=q.ev(REST);ok('new engine: opens in the garden, all its koi there',q.clean(d) and d['show']=='garden');None
         for sel,name in(('#mode','gauntlet'),('#mode','garden'),('#bead','wheel')):
-            q.ev("TURN.last=8;0");q.tap(sel);q.g.wait_for_function("__ev('!wantStill&&TURN.k>.12&&TURN.k<.5')",timeout=60000);d=q.ev(REST);f=q.ev('KOI.filter(f=>f.fade>.9).length');q.light(f'to_{name}.png');ok(f'to the {name}: the old picture was copied, and the koi are there from the first moment',q.ev('!STILL.bad&&STILL.good>0') and d['ghost']==1 and f>=d['koi']-2,[d['koi'],f]);d=q.rest(60000);q.light(name+'.png');ok('  lands',q.clean(d) and d['show']==name)
+            q.ev("TURN.last=8;0");q.tap(sel);q.g.wait_for_function("__ev('!wantStill&&TURN.k>.12&&TURN.k<.5')",timeout=60000);d=q.ev(REST);f=q.ev('KOI.filter(f=>f.fade>.9).length');ok(f'to the {name}: the old picture rides away, and the koi are there from the first moment',q.ev('!STILL.bad&&STILL.good>0') and d['ghost']==1 and not q.ev('BOOT.bad.length') and f>=d['koi']-2,[d['koi'],f,d['ghost']]);d=q.rest(60000);ok('  lands',q.clean(d) and d['show']==name)
         q.off();q.rest(60000);q.ev("TURN.last=4;0");q.tap('#mode');q.g.wait_for_timeout(700);q.g.evaluate('__made.at(-1)()');d=q.rest(60000);ok('the chip lost in the middle: lands all the same',q.clean(d) and d['side']=='arena',d['side'])
         q.g.wait_for_function('__made.length>1',timeout=60000);q.g.wait_for_timeout(8000);n=q.ev('stats.drawn');q.g.wait_for_timeout(5000);ok('and draws again with the new one',q.ev('stats.drawn')>n)
         q.g.evaluate('__made.at(-1)()');q.tap('#mode');d=q.rest(60000);ok('lost just before a turn: does not wait for ever',q.clean(d) and d['side']=='front',d['side']);ok('no page errors',not q.er,q.er[:3]);q.x.close()

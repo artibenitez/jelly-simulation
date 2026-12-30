@@ -1328,6 +1328,8 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   flip^=1;const G='g'+flip,O='g'+(flip^1);pass(tx[G].v,'clear',r=>tri(r,grade,'gr'+flip,[U0,[1,smp],[2,tx.a.v],[3,tx[O].v]]));
   const bl=(o,s,p,id)=>pass(tx[o].v,'clear',r=>tri(r,p,id,[U0,[1,smp],[2,tx[s].v]]));bl('b1',G,blurX,'b1'+flip);bl('b2','b1',blurY,'b2');bl('c1','b2',wideX,'c1');bl('c2','c1',wideY,'c2');
   pass(ctx.getCurrentTexture().createView(),'clear',r=>tri(r,tube,'tu'+flip,[U0,[1,smp],[2,tx[G].v],[3,tx.b2.v],[4,tx.c2.v],[5,tx.d.v]]));
+  // the still for a turn of the box: the same last step once more, into a canvas of its own (83-still.js)
+  if(this.still){const g=this.still;this.still=null;try{g.width=c.width;g.height=c.height;const x=g.getContext('webgpu');x.configure({device:dev,format:fmt,alphaMode:'opaque'});pass(x.getCurrentTexture().createView(),'clear',r=>tri(r,tube,'tu'+flip,[]));this.gave=true}catch(e){BOOT.err('still: '+e.message)}}
   // test hook: read a finished frame back from the graphics chip
   let shot=null;if(window.__cap){const w=c.width,h=c.height,row=Math.ceil(w*4/256)*256,o=dev.createTexture({size:[w,h],format:fmt,usage:TU.RENDER_ATTACHMENT|TU.COPY_SRC});pass(o.createView(),'clear',r=>tri(r,tube,'tu'+flip,[]));shot={f:window.__cap,w,h,row,b:dev.createBuffer({size:row*h,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})};en.copyTextureToBuffer({texture:o},{buffer:shot.b,bytesPerRow:row},[w,h]);window.__cap=null}
   dev.queue.submit([en.finish()]);busy++;dev.queue.onSubmittedWorkDone().then(()=>busy--,()=>busy--);if(!BOOT.done)firstLight();if(shot)shot.b.mapAsync(GPUMapMode.READ).then(()=>shot.f({w:shot.w,h:shot.h,row:shot.row,bgra:fmt[0]==='b',d:new Uint8Array(shot.b.getMappedRange()).slice()}))}}}
@@ -1448,15 +1450,19 @@ function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}cons
 
 
 /* ===== 83-still.js ===== */
-// ---------- the still: a copy of the picture that rides the side of the box that leaves, while the live canvas rides the one that comes
-// It must be taken in the very moment a picture has been drawn, or the canvas is empty by then. And a phone may refuse to copy such a canvas, or hand over a black one: so the first copies are looked at, and one that is no good is never shown
+// ---------- the still: the last picture of the side that leaves, while the live canvas rides the one that comes
+// The new engine paints it itself: its last step runs once more, into the still. No WebGPU canvas is ever copied with drawImage: whether every phone can is not known, and here, where it cannot, it hands over black without a word
+// The older engine is copied, in the very moment a picture has been drawn; the first copies are looked at, and a black one is never shown: then the box turns with the one live canvas (84-turn.js)
 const STILL={good:0,bad:false};
-function makeStill(g){if(STILL.bad)return false;try{g.width=c.width;g.height=c.height;const x=g.getContext('2d',{alpha:false});x.drawImage(c,0,0);
+const askStill=g=>{if(gpu&&gpu.dev){gpu.gave=false;gpu.still=g}};
+function makeStill(g){g.style.padding=c.style.padding;
+ if(gpu){const got=!!gpu.gave;gpu.still=null;gpu.gave=false;if(!got)dropStill(g);else STILL.good++;return got}
+ if(STILL.bad)return false;try{g.width=c.width;g.height=c.height;const x=g.getContext('2d',{alpha:false});x.drawImage(c,0,0);
   if(STILL.good<2){ // a thin strip down the middle crosses the frame of the box twice, which is never dark
    const s=document.createElement('canvas');s.width=8;s.height=c.height;const y=s.getContext('2d',{willReadFrequently:true});y.drawImage(g,c.width>>1,0,8,c.height,0,0,8,c.height);const d=y.getImageData(0,0,8,c.height).data;let m=0;for(let i=0;i<d.length;i++)if(i%4<3&&d[i]>m)m=d[i];s.width=s.height=1;if(m<24)throw Error('black');STILL.good++}
   return true}catch(e){STILL.bad=true;BOOT.log.push('no still: '+e.message);dropStill(g);return false}}
 // ten megabytes on a large phone: given back as soon as the turn is over
-const dropStill=g=>{g.width=g.height=1;g.hidden=true};
+function dropStill(g){if(gpu&&gpu.dev)try{g.getContext('webgpu').unconfigure()}catch(e){}g.width=g.height=1;g.hidden=true}
 
 /* ===== 84-turn.js ===== */
 // ---------- the box turns, and only for the two buttons. It has three sides: the garden in front, the gauntlet on its left, the wheel on its right. Never in play
@@ -1477,7 +1483,7 @@ function face(e,deg,off=0){const w=$('stage').clientWidth,u=Math.cos(deg/57.2958
 const flat=e=>{e.style.transform=e.style.opacity=e.style.visibility=''};
 // 80-loop.js calls this right after a picture is drawn, while the canvas still holds it. A frame the chip had no time for holds none: then the next one
 function takeStill(late=false){const fresh=stats.drawn!==stillDrawn;stillDrawn=stats.drawn;if(!wantStill||!fresh&&!late)return;const f=wantStill;wantStill=null;f()}
-function picture(f){wantStill=f;leg.since=performance.now()}
+function picture(f){askStill(ghost);wantStill=f;leg.since=performance.now()}
 // the only thing the buttons do is say what they want. A press during a turn is kept: the way back is taken from the angle there is, anywhere else when it has landed
 function openWheel(){TURN.want.wheel=true;turnOn()}
 function closeWheel(done){if(TURN.want.wheel)early.clear();TURN.want.wheel=false;turnOn(done)}
