@@ -40,8 +40,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #mode[aria-checked=true] .bat{transform:translateX(26px)}
 #mode:active .bat{filter:brightness(.86)}
 /* the color wheel: over everything, at its full light; the world behind it goes dimmer while it is up */
-#dial{position:fixed;inset:0;z-index:4;touch-action:none;opacity:0;visibility:hidden;background:#01020780;transition:opacity .2s,visibility 0s .2s}
+#dial{position:fixed;inset:0;z-index:4;touch-action:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
 #dial.on{opacity:1;visibility:visible;transition:opacity .2s}
+/* the room dims in the engine (LIT.dim); what lies over the picture dims here, and in the older engine the picture too */
+.set,#end{transition:opacity .2s}body:has(#dial.on) :is(.set,#end){opacity:.5}#stage:has(#old:not([hidden])) #dial{background:#01020780}
 #ring{position:absolute;left:50%;top:42%;width:min(276px,80vw,72vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .2s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(circle,#0000 66%,#0008 67% 68%,#0000 69%),radial-gradient(circle at 36% 26%,#33363d,#15171b 58%,#0b0c0f);box-shadow:0 14px 34px #000d,0 0 0 1.5px #000,0 0 0 3px #4a4e57,inset 0 2px 2px #fff4,inset 0 -3px 8px #000}
 #dial.on #ring{transform:translate(-50%,-50%)}
 #ring svg{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
@@ -751,11 +753,12 @@ const SUNS={garden:1,gauntlet:.34},DAWN={first:3.6,again:2.0,dark:.26,at:null,k:
 // 49-garden.js calls it, for a finger, however short its tap, and for the button. long: seconds
 function dawnFrom(x,z=30){if(DAWN.at)return;DAWN.at=[x,z];DAWN.long=calm?.8:touchedOnce?DAWN.again:DAWN.first}
 // LIT: garden: 1 the garden, 0 the gauntlet, and it goes over in about a second and a half. ball: how loud the marble's own light is. In the gauntlet it lights the room; in the garden the sun does, and the marble is no louder than the koi. In the dark before the first touch it is an ember that breathes: that is the invitation
-const LIT={garden:1,ball:.3};
+// dim: 1 while the color wheel is up. It is done to the light itself, not with a veil over the picture: a veil turns what is brighter than white into gray, which looks brown beside so much blue
+const LIT={garden:1,ball:.3,dim:0};
 // DAWN.k: 0 dark, 1 broad day. Whoever goes straight to the gauntlet gets the light on the way, quickly
 function dawnStep(real){if(game&&!DAWN.at){dawnFrom(W/2);DAWN.long=1.4}if(DAWN.at&&DAWN.k<1)DAWN.k=Math.min(1,DAWN.k+real/DAWN.long);
  const go=clamp(real/(calm?.3:1.5),0,1);LIT.garden=clamp(LIT.garden+(game?-go:go),0,1);
- const night=calm?.34:.22+.26*(.5-.5*Math.cos(t*1.25))**2,day=.48+(holder!==null?.30:0),g=LIT.garden,to=(1-g)+g*(night+(day-night)*DAWN.k);LIT.ball+=(to-LIT.ball)*(1-Math.exp(-real*5))}
+ const night=calm?.34:.22+.26*(.5-.5*Math.cos(t*1.25))**2,day=.48+(holder!==null?.30:0),g=LIT.garden,to=(1-g)+g*(night+(day-night)*DAWN.k);LIT.ball+=(to-LIT.ball)*(1-Math.exp(-real*5));LIT.dim=clamp(LIT.dim+(ROOM.wheel?real:-real)/.2,0,1)}
 // how light it is at a place, 0 to 1, for whoever wants to know: under a pad it is dark
 const LEAN=()=>[.12+.05*Math.sin(t*.031),-.30+.04*Math.sin(t*.023)];
 function shadeAt(x,y,z){const[a,c]=LEAN(),d=Math.max(0,y-SURF),X=x-a*d,Z=z-c*d,s=10+d*.07;let k=0;for(const p of PADS)k=Math.max(k,clamp((p.r+s-Math.hypot(X-p.x,Z-p.z))/(2*s),0,1));return k}
@@ -1451,7 +1454,7 @@ fn h1(n:f32)->f32{return fract(sin(n*91.7+u.sd)*4371.3);}
  var mk=select(vec3f(.90,1.10,.90),vec3f(1.10,.90,1.10),fc.x%2.<1.);if(u.LN.y>.5){let tr=fc.x%3.;mk=vec3f(select(.84,1.32,tr<.5),select(.84,1.32,tr>.5&&tr<1.5),select(.84,1.32,tr>1.5))*select(1.03,.85,(fc.y+floor(fc.x/3.)%2.*3.)%6.<1.);}p*=mix(mk,vec3f(1.),lum*.4);
  let roll=exp(-pow((fract(v.y-t*.07)-.5)*9.,2.));let hal=textureSampleLevel(K,smp,q,0.).rgb;let hl=dot(hal,vec3f(.33));var c=p*(1.+roll*.06)+textureSampleLevel(Y,smp,q,0.).rgb*.35+mix(hal,vec3f(hl),.18)*.66;
  let gl=textureSampleLevel(D,smp,v,0.);c=c*gl.g+vec3f(.85,.9,1.)*gl.b*(.07+hl*.75);
- c+=(h1(dot(fc,vec2f(1.,157.))%911.+floor(t*30.))-.5)*.022;return vec4f(c,1.);}`};
+ c+=(h1(dot(fc,vec2f(1.,157.))%911.+floor(t*30.))-.5)*.022;return vec4f(c*(1.-.5*u.padO[0].z),1.);}`};
 async function startGPU(){if(!navigator.gpu)throw Error('not available');const ad=await Promise.race([navigator.gpu.requestAdapter({powerPreference:'high-performance'}),new Promise(r=>setTimeout(r,2500))]);if(!ad)throw Error('no adapter');{const i=ad.info||{};BOOT.step('adapter '+[i.vendor,i.architecture,i.device,i.description].filter(Boolean).join(' '))}const dev=await inTime(ad.requestDevice(),8,'the device'),fmt=navigator.gpu.getPreferredCanvasFormat(),F16='rgba16float',TU=GPUTextureUsage;
  let dead=false;dev.lost.then(i=>{dead=true;BOOT.err('chip lost: '+i.reason+' '+i.message);const again=n=>startGPU().then(g=>gpu=g).catch(()=>{n?setTimeout(again,1000,n-1):$('fail').hidden=false});if(i.reason!=='destroyed')again(5)});dev.addEventListener('uncapturederror',e=>{console.error(e.error.message);BOOT.err(e.error.message)});BOOT.step('device');
  // numbers a program is built with are written into its text: 'override' constants are not to be trusted in Safari 26
@@ -1508,8 +1511,8 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   {const w=wallClock(),f=words();ua[444]=w.n;ua[445]=w.light;ua[446]=w.alarm;if(f){ua[385]=f.typed;ua[386]=f.open;ua.set(f.box,388);ua[450]=f.half}}
   if(WAVE.age<1.8){ua.set([...WAVE.at,Math.max(WAVE.age,.0001),...WAVE.axis,WAVE.amp],452);ua[431]=WAVE.Q;ua[435]=WAVE.shards;WAVE.shards=0}
   const go=marbleLives()?Math.hypot(b.vx,b.vy,b.vz):0;inkDue=go>140?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
-  // the room as 49-light.js has it. padO[0]: how much of it is the garden, how loud the marble's own light is; [2]: how the sun leans, how far the dawn has come (points from the touched place), how strong; LN.w: steps along each line of sight
-  {const k=DAWN.k,q=k*k*(3-2*k),[a,c]=LEAN(),at=DAWN.at||[W/2,30],g=LIT.garden;ua.set([g,LIT.ball,0,at[0]],12);ua[18]=at[1];ua[19]=Math.min(9,PADS.length);
+  // the room as 49-light.js has it. padO[0]: how much of it is the garden, how loud the marble's own light is, how far the room is dimmed behind the wheel; [2]: how the sun leans, how far the dawn has come (points from the touched place), how strong; LN.w: steps along each line of sight
+  {const k=DAWN.k,q=k*k*(3-2*k),[a,c]=LEAN(),at=DAWN.at||[W/2,30],g=LIT.garden;ua.set([g,LIT.ball,LIT.dim,at[0]],12);ua[18]=at[1];ua[19]=Math.min(9,PADS.length);
    ua.set([a,c,DAWN.at?2600*(.12*k+.88*q):0,(SUNS.gauntlet+(SUNS.garden-SUNS.gauntlet)*g)*Math.min(1,k*4)],20);ua[7]=(DAWN.dark+(1-DAWN.dark)*q)*(room+(1-room)*g);ua[379]=lightSteps;
    PADS.slice(0,9).forEach((p,i)=>ua.set([p.x,p.z,p.r,p.turn,p.tilt[0],p.tilt[1],p.dip,p.seed],544+i*8));RINGS.slice(0,6).forEach((o,i)=>o.age<6&&ua.set([o.x,o.z,o.age,o.f],616+i*4))}
   dev.queue.writeBuffer(ub,0,ua);if(inked!==written){dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);inked=written} // copying is slow on phones: only when the lettering is another
