@@ -1,0 +1,5 @@
+// What a hard-playing hand makes the marble say: every sound of some full throws, with its time, as JSON for tools/arm.py. usage: node tools/salvo.mjs [every so many ms] [throws] [power]
+import {load} from './sim.mjs';import path from 'path';import {fileURLToPath} from 'url';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),[gap,n,q]=[+process.argv[2]||1000,+process.argv[3]||10,+(process.argv[4]||1)];const s=await load(root,{seed:5});s.g.__L=[];s.ev("setGame(true);roundTo('play');ROUND.left=30;ROUND.shut=false;for(const k of ['sound','whoosh','cheer','crack']){const f=eval(k);eval(k+'=(...a)=>{__L.push([performance.now(),k,...a]);return f(...a)}')}");
+s.run(200);s.ev('hoop=null;wait=1e9');const t0=s.now;for(let i=0;i<n;i++){s.g.__L.push([s.now,'pulled',.3]);s.ev('tired=0');s.run(300);s.g.__L.push([s.now,'landed']);s.ev(`b.x=${150+i*37%140};b.y=${300+i*53%200};b.z=R;b.vx=${(i%3-1)*180};b.vy=${(i%2)*-160};b.vz=arm(${q});whoosh(${q})`);s.run(gap-300)}s.run(2500);
+console.log(JSON.stringify(s.g.__L.map(([t,...a])=>[+((t-t0)/1000).toFixed(4),...a])));process.exit(0)
