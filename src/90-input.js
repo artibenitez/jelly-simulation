@@ -3,9 +3,7 @@
 // where a finger is: the point of the picture that is seen under it, then the point of the screen itself
 const at=e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return[...seenAt(x,y),x,y]},hide=()=>hid=true;
 const GRACE=45,MOVED=12,GRAB=64,CALL=150,FRESH=250; // GRAB: how far beside a marble within reach a finger may land, in points of the screen; CALL: ms a finger must lie still, beside a marble that is at the glass, to bring it over; FRESH: ms after a throw in which no touch pulls it back. A hand is as big on every screen: all of it counts in points of the screen, not of the world
-const inReach=()=>b.z<REACH&&b.vz<250,onMarble=(sx,sy)=>inReach()&&overMarble(sx,sy); // one that is flying off is out of your hands
-// IN THE GARDEN a finger that comes down on the marble or close beside it, however deep it lies or flies, has to do with the marble, and all is as in the gauntlet: near, it is in the hand; far, a tap or a hold pulls it back. Anywhere else it is on the water, and the koi answer (48-stir.js)
-const overMarble=(sx,sy)=>{const m=seen(),[x,y]=shown(m.x,m.y);return Math.hypot(x-sx,y-sy)<Math.max(GRAB,m.r*zoom+30)};
+const inReach=()=>b.z<REACH&&b.vz<250,onMarble=(sx,sy)=>{const m=seen(),[x,y]=shown(m.x,m.y);return inReach()&&Math.hypot(x-sx,y-sy)<Math.max(GRAB,m.r*zoom+30)}; // one that is flying off is out of your hands
 // the power ring: close round the marble for a mouse, but clear of a fingertip, which hides about 35 points around it. It opens out of the marble as the power comes
 const TIPS=42;function ringAt(){const r=seen().r+9,f=fing.get(holder);if(!f||!f.touch)return r;const k=Math.min(1,b.power*6);return r+Math.max(0,TIPS/zoom-r)*k*(2-k)}
 function hand(id,o){const L=o.log,z=L[L.length-1],a=[...L].reverse().find(p=>z[0]-p[0]>=16)||z;
@@ -21,7 +19,7 @@ function settle(){const n=performance.now();if(b.want&&holder===null){if(!away()
   else if(!f.up&&n-f.born>=CALL){const L=f.log,z=L[L.length-1],a=[...L].reverse().find(p=>n-p[0]>=100)||L[0];if(Math.hypot(z[3]-a[3],z[4]-a[4])<MOVED){f.path=null;f.called=true;take(id)}}}}
 const held=()=>holder!==null&&fing.has(holder)&&!fing.get(holder).up,still=()=>{b.spin=0},drop=id=>{fing.delete(id);if(holder===id){holder=null;still()}},clear=()=>{if(holder!==null)still();fing.clear();holder=null};
 c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();if(!marbleLives())return;const id=e.pointerId,p=at(e),now=performance.now();
- if(inGarden()){wakeUp(p[0]);if(!overMarble(p[2],p[3])){try{c.setPointerCapture(id)}catch(_){}dabDown(e);return}}else hide();
+ if(inGarden()){wakeUp(p[0]);dabDown(e)}else hide(); // garden or gauntlet, a hand has the marble by the same rules; in the garden the koi feel the same finger besides (48-stir.js)
  drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
  try{c.setPointerCapture(id)}catch(_){}
  hand(id,{born:now,touch,near:onMarble(p[2],p[3]),log:[[e.timeStamp,...p]]})});

@@ -2,7 +2,7 @@
 // ONE LAW, gentle or hard. Whatever pushes the fluid is a ball of it that moves: p where, v how fast (points a second of the world), r how big. Around it the fluid moves too, less and less with distance: v / (1 + d^2/r^2)^1.5, the far flow of any push in a fluid that cannot be squeezed (it dies as the cube of the distance)
 // - a finger on the water drags such a ball along, as fast as the finger goes. - lifted, it lets go of it, and what it had goes on by itself, the way a marble would be thrown: along your line of sight, on past the finger the way the flick went. Still finger: nothing to let go of. Hard flick: a real push into the depth
 // - a ball on its own takes more and more fluid along, so it grows, and as what it carries stays the same it slows by the cube of its size; and the fluid's thickness (HEFT.thick, the marble's own number) eats the rest
-// - the marble is such a ball too, as big as it is with the fluid that clings to it, half as wide again: one that flies close by, and hard, frightens; one that lies, rolls or is held does not. It is never a call
+// - the marble is such a ball too, as big as it is with the fluid that clings to it, half as wide again: one that flies close by, and hard, frightens; one that lies, is held or comes back to your hand does not. It is never a call
 const STIR={r:60,grows:.12,skin:30,press:200,most:3000,calls:260,fear:[90,600],haste:[250,1300]}; // skin: how deep the finger's ball lies; press: the little push of a touch coming down; calls: how far a quiet finger is felt; fear: the speed of the fluid that begins to frighten a fish (about twice its own), and that makes it bolt; haste: a finger this quick calls nobody
 // - TAPS. A finger that taps fast comes down fast: more than 'calm' taps a second in about one place and each pushes harder, by (rate / calm)^1.5; the balls add up, and that alone frightens. Soft taps push no harder than any touch, and their rings, one after another, call the koi as at feeding: a spot remembers them, more surely with each, and forgets in a few seconds
 const TAPS={calm:3,wild:[3.5,7],near:90,short:350,learn:[.2,.2,.7],keep:5,most:10}; // wild: taps a second that begin to call less, and that call nobody; near: how far apart taps are still in one place; short: ms, longer is a finger that rests; learn: what the first tap leaves, what each later one leaves more, at most; keep: seconds
@@ -22,8 +22,8 @@ function dabUp(e,gone){const f=dabs.get(e.pointerId);if(!f||!f.down)return;f.dow
  const V=view(),{d}=rayAt(f.x,f.y),l=Math.hypot(...d),k=Math.min(FLICK.most,Math.max(0,s-FLICK.from)*FLICK.on)/V.focal/s,w=d.map((x,i)=>x/l+(V.right[i]*z[0]+V.up[i]*z[1])*k),n=Math.hypot(...w);puff(skinAt(f.x,f.y),w.map(x=>x/n*s/zoom/PACE))}
 function stirClear(){dabs.clear();puffs.length=spots.length=0}
 // the marble's way since the last picture; null when nothing in the garden could feel it
-let flown=null;
-function stirBall(){const p=[b.x,b.y,b.z],v=[b.vx,b.vy,b.vz];flown=inGarden()?{p,v,q:flown?flown.p:p,w:flown?flown.v:v,r:R*1.5,fast:Math.max(Math.hypot(...v),flown?Math.hypot(...flown.v):0)>STIR.fear[0]}:null}
+let flown=null,wild=false,thrownAt=null; // wild: it was thrown, and no hand has called it back since. On its way to your finger it frightens nobody
+function stirBall(){const p=[b.x,b.y,b.z],v=[b.vx,b.vy,b.vz];if(holder!==null||b.call)wild=false;else if(b.thrown!==thrownAt)wild=thrownAt!==null;thrownAt=b.thrown;flown=inGarden()&&wild?{p,v,q:flown?flown.p:p,w:flown?flown.v:v,r:R*1.5,fast:Math.max(Math.hypot(...v),flown?Math.hypot(...flown.v):0)>STIR.fear[0]}:null}
 // once a picture, dt: the world's time, real: yours
 function stirStep(dt,real){stirBall();if(!dabs.size&&!puffs.length&&!spots.length||!(dt>0))return;
  for(let i=spots.length;i--;){const o=spots[i];o.on*=Math.exp(-real/TAPS.keep);if(o.on<.04&&performance.now()-o.last>1500)spots.splice(i,1)}
