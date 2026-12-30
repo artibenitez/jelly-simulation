@@ -21,7 +21,7 @@ for(const[w,h]of[[424,760],[760,424],[424,424]]){const s=await load(root,{w,h});
   for(let i=1;i<=10;i++){s.move(m.x-i*8,m.y-i*20,1,T);if(gap!==null)P.forEach((p,j)=>s.move(m.x+p[0]-i*8,m.y+p[1]-i*20,j+2,T));s.run(17)}s.run(300);off=Math.hypot(s.J().seen.x-m.x+80,s.J().seen.y-m.y+200);const pw=s.b.power,h=s.hits.length,held=s.J().holder;s.up(1,T);s.frame(16);s.frame(16);const v=[s.b.vx,s.b.vy,s.b.vz];s.run(300);return{off,pw,h,held,v,p:[s.b.x,s.b.y,s.b.z]}};
  const a=await go(null);for(const[gap,first]of[[0],[60],[120],[400],[0,true]]){const q=await go(gap,first),d=Math.hypot(...q.p.map((x,i)=>x-a.p[i])),dv=Math.hypot(...q.v.map((x,i)=>x-a.v[i]));ok(first?'a palm that lay there first changes nothing':`a palm ${gap} ms after the grab changes nothing`,q.held===1&&q.off<1&&Math.abs(q.pw-a.pw)<1e-6&&q.h===a.h&&d<(first?6:.01)&&dv<(first?12:.01),['off the finger',q.off.toFixed(2),'throw differs by',dv.toFixed(2),'place after .3 s by',d.toFixed(2)])}}
 // the hand is there in the first frame, and a touch beside the marble does not bat it at once
-{const s=await load(root);s.run(2000);const m=s.J().seen,a=snap(s);s.down(m.x-120,m.y,1,T);s.run(33);ok('landing beside it does nothing yet',snap(s)===a);
+{const s=await load(root);s.run(2000);s.ev('b.z=R');const m=s.J().seen,a=snap(s);s.down(m.x-120,m.y,1,T);s.run(33);ok('landing beside it does nothing yet',snap(s)===a);
  const t=await load(root);t.run(2000);const q=t.J().seen;t.down(q.x,q.y,1,T);ok('hand starts at once',t.J().holder===1)}
 // a held marble, taken away or hidden
 {const s=await load(root);s.run(2000);const m=s.J().seen;s.down(m.x,m.y,1,T);s.run(100);s.move(200,300,1,T);s.run(1500);

@@ -14,5 +14,5 @@ function hit(kind,speed,nx,ny,n3=0){if(speed<45)return;const now=performance.now
  if(gpu)gpu.hits.push({x:px,y:py,f,nx,ny,n:Math.round(f*(w?46:18)),w,...at3});
  const c0=gpu?0:Math.round(f*(w?14:6));for(let i=0;i<c0;i++){const p=P[NM+ns++%NS],a=Math.atan2(-ny,-nx)+(Math.random()-.5)*(z?6.28:2.6),v=(60+Math.random()*520)*f;p.x=px;p.y=py;p.vx=Math.cos(a)*v+b.vx*.15;p.vy=Math.sin(a)*v+b.vy*.15;p.l=.6+Math.random()*.6;p.g=Math.random()<.25}
  if(w){if(!gpu)stir(px,py,0,0,R*1.5,f*.2,f*400,0);Object.assign(rip[ripN++%4],{x:px,y:py,a:0,f:calm?f*.3:f,...at3});}
- sound(kind,f,panOf(),clamp((b.z-REST)/Math.max(1,BACK-R-REST),0,1));if(navigator.vibrate)try{navigator.vibrate(Math.round(6+f*44))}catch(e){}}
+ const e=f*fresh(kind,f),over=clamp((speed-1300)/2400,0,1)*(e/f||0);if(e<.035||kind==='zg'&&pulling)return;sound(kind,e,panOf(),clamp((b.z-REST)/Math.max(1,BACK-R-REST),0,1),over);if(navigator.vibrate&&e>.07)try{navigator.vibrate(Math.round(6+e*44+over*24))}catch(e){}}
 
