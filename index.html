@@ -39,7 +39,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #mode .bat svg{position:absolute;inset:4px;width:18px;height:18px}#mode .bat .cr{fill:#24272e;transition:fill .16s}#mode[aria-checked=true] .bat .cr{fill:var(--n)}
 #mode[aria-checked=true] .bat{transform:translateX(26px)}
 #mode:active .bat{filter:brightness(.86)}
-#dial{position:absolute;inset:0;z-index:1;touch-action:none;visibility:hidden;}
+#dial{position:absolute;inset:0;z-index:1;touch-action:none;visibility:hidden}
 #dial.on{visibility:visible}
 #ring{position:absolute;left:50%;top:50%;width:min(276px,80vw,60vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .2s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(circle,#0000 66%,#0008 67% 68%,#0000 69%),radial-gradient(circle at 36% 26%,#33363d,#15171b 58%,#0b0c0f);box-shadow:0 14px 34px #000d,0 0 0 1.5px #000,0 0 0 3px #4a4e57,inset 0 2px 2px #fff4,inset 0 -3px 8px #000}
 #dial.on #ring{transform:translate(-50%,-50%)}
@@ -465,35 +465,24 @@ function hoopFrame(real,dt){
 // ---------- koi: holograms of fish. They swim about, in and out through the walls as if there were none, and know nothing of the marble, of the hoop or of you. Where the marble goes through one, its picture tears and knits together again; the fish swims on
 // Drawn by 70-webgpu.js from: p, 8 joints of the spine, nose first, evenly spaced, the last at the root of the tail fin; len, girth (half its height), kind (its coat), seed; fade, how present it is; blur, how torn; hit, where, carried along with the body;
 // dir, which way it swims; roll, how far it leans into a turn (radians, small)
-// Every side of the box (84-turn.js: TURN.show) has a school of its own, that waits where you left it. KOI is the one in sight
-// n: how many; len: how long, in points of the world (the marble is 62 across); pace: how briskly they go about; near, far: how many keep to the front, and how many to the deep; heal: seconds a tear takes to close
-const KOI=[],KH=1/120,KOIS={heal:2},SCHOOL={garden:{n:14,len:[46,150],pace:.72,near:5,far:4},gauntlet:{n:5,len:[62,112],pace:1,near:3,far:1},wheel:{n:8,len:[54,128],pace:.8,near:4,far:2}};
-let kS=null; // the school in sight
+const KOI=[],KH=1/120,KOIS={n:7,len:[62,112],heal:2}; // how many; how long, in points of the world (the marble is 62 across); seconds a tear takes to close
 let kTime=0,kNext=9,kLast=null,kDice=1+Math.floor(performance.now()*1000)%2147483000; // a dice of their own: the koi never change where a hoop comes
 const kr=(a=0,b=1)=>{kDice=kDice*16807%2147483647;return a+(b-a)*kDice/2147483647},turnTo=x=>Math.atan2(Math.sin(x),Math.cos(x));
-function koiNew(f,how){const len=kS.len[0]+(kS.len[1]-kS.len[0])*(f.big??=kr())**1.35;
- Object.assign(f,{p:new Float32Array(24),len,girth:len*.13,kind:koiCoat(f),seed:kr(),fade:0,blur:0,hit:[0,0,0],dir:[0,0,1],roll:0,mode:how,cruise:len**.7*3.9*kr(.55,.8)*kS.pace,v:50,w:0,wp:0,phase:kr(0,6),amp:.2,hitU:3,side:1,goalT:0,goal:null,gait:1,gaitT:kr(1,3),lag:new Float64Array(7),tilt:new Float64Array(7),cur:new Float64Array(24),old:new Float64Array(24)});
+function koiNew(f,how){const len=kr(...KOIS.len);
+ Object.assign(f,{p:new Float32Array(24),len,girth:len*.13,kind:Math.floor(kr(0,7.999)),seed:kr(),fade:0,blur:0,hit:[0,0,0],dir:[0,0,1],roll:0,mode:how,cruise:len*kr(.55,.8),v:50,w:0,wp:0,phase:kr(0,6),amp:.2,hitU:3,side:1,goalT:0,goal:null,gait:1,gaitT:kr(1,3),lag:new Float64Array(7),tilt:new Float64Array(7),cur:new Float64Array(24),old:new Float64Array(24)});
  f.dice=1+Math.floor(kr()*2147483000);
  if(how==='in'){const k=(EYE-300)/EYE,over=kr()<.35,s=kr()<.5?-1:1;f.at=over?[W/2+s*kr(10,70),H/2-H/2*k-30-kr(0,20),-300]:[W/2+s*(W/2*k+30+kr(0,25)),H/2+kr(-.18,.12)*H,-300];f.goal=[W/2-s*kr(10,80),H/2+kr(-.12,.18)*H,330];f.goalT=9;f.v=f.cruise*1.8;f.gaitT=5} // from behind your shoulder or over your head, close by, then in through the glass
- else{f.at=koiSpot(f,()=>[kr(M,W-M),kr(M+20,H-M-20),kr(...koiDeep(f))],o=>o.at);koiGoal(f)}
+ else{f.at=[kr(M,W-M),kr(M,H-M),kr(140,1300)];koiGoal(f)}
  const d=f.goal.map((g,i)=>g-f.at[i]);f.yaw=Math.atan2(d[0],d[2]);f.pitch=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.6,.6);f.lag.fill(f.yaw);f.tilt.fill(f.pitch);koiBody(f);f.old.set(f.cur);f.p.set(f.cur);return f}
-// the coat that is worn least just now, so that all eight are to be seen
-function koiCoat(f){const n=Array(8).fill(0);for(const o of KOI)if(o!==f&&o.at)n[o.kind]++;const least=Math.min(...n),c=[];n.forEach((x,i)=>x===least&&c.push(i));return c[Math.floor(kr(0,c.length-.001))]}
-// how deep it likes to be: some near, where you see them well, some far down in the dark, the others between
-const koiDeep=f=>[[140,470],[380,900],[850,BACK-60]][f.zone];
-// of a few places the one that is farthest from where the others are, as you see it: never a crowd at one spot
-function koiSpot(f,make,where){let best=null,far=-1;for(let k=0;k<5;k++){const p=make(),a=project(p);let d=1e9;for(const o of KOI){if(o===f||!o.at||o.rest>0)continue;const q=where(o);if(q){const e=project(q);d=Math.min(d,Math.hypot(a.x-e.x,a.y-e.y)+Math.abs(p[2]-q[2])*.12)}}if(d>far){far=d;best=p}}return best}
-// where to next: across to the other side and often out through the wall, a turn in the dark, and back in somewhere else
-function koiGoal(f){const side=f.at[0]<W/2?1:-1,[a,b]=koiDeep(f);
- f.goal=koiSpot(f,()=>[W/2+side*(W/2+kr(-110,80)),clamp(f.at[1]+kr(-260,260),M+10,H-M-10),clamp(f.at[2]+kr(-190,190),a,b)],o=>o.goal);f.goalT=kr(7,13)/kS.pace}
+// where to next: across to the other side and often out through the wall, a turn in the dark, and back in somewhere else. Four of them keep to the front of the box, where you see them well
+function koiGoal(f){const far=f.at[0]<W/2?1:-1,front=KOI.filter(o=>o!==f&&o.front&&!(o.rest>0)).length;f.front=front<4&&(f.at[2]<800||front<2);
+ f.goal=[W/2+far*(W/2+kr(-90,110)),clamp(f.at[1]+kr(-230,230),M-30,H-M+30),f.front?clamp(f.at[2]+kr(-160,160),130,620):kr(300,BACK+60)];f.goalT=kr(7,13)}
 // the spine from its angles, so its length can never change: where the body follows the head, plus the wave that grows towards the tail. Held at the third joint, so the head sways a little against the tail
 function koiBody(f){const n=7,g=f.len/n,Y=[],c=f.cur;for(let i=0;i<n;i++)Y[i]=f.lag[i]+f.amp*(.12+.88*(i/6)**1.4)*Math.sin(f.phase-i*.72);
  const most=.46;for(let i=3;i<n;i++)Y[i]=Y[i-1]+clamp(Y[i]-Y[i-1],-most,most);for(let i=1;i>=0;i--)Y[i]=Y[i+1]+clamp(Y[i]-Y[i+1],-most,most);
  const way=i=>{const q=Math.cos(f.tilt[i]);return[q*Math.sin(Y[i]),Math.sin(f.tilt[i]),q*Math.cos(Y[i])]};
  for(let a=0;a<3;a++)c[6+a]=f.at[a];for(let i=2;i<n;i++){const d=way(i);for(let a=0;a<3;a++)c[(i+1)*3+a]=c[i*3+a]-d[a]*g}for(let i=1;i>=0;i--){const d=way(i);for(let a=0;a<3;a++)c[i*3+a]=c[(i+1)*3+a]+d[a]*g}}
 function koiMind(f,h){f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.at[a]),l=Math.hypot(...d)||1,free=f.mode!=='swim';
- // two of them side by side drift apart, softly: room enough for each
- if(!free)for(const o of KOI)if(o!==f&&!(o.rest>0)&&!(o.spare&&!o.fade)){const x=f.at[0]-o.at[0],y=f.at[1]-o.at[1],z=f.at[2]-o.at[2],q=Math.hypot(x,y,z),m=(f.len+o.len)*.75;if(q<m&&q>1){const k=l*.8*(1-q/m)/q;d[0]+=x*k;d[1]+=y*k;d[2]+=z*k}}
  if(f.goalT<0||l<70){if(f.mode==='in')f.mode='swim';if(f.mode==='swim')koiGoal(f)}
  if(f.gaitT<0){const x=kr();f.gait=f.gait===1?(x<.18?2:0):1;f.gaitT=f.gait===1?kr(1.4,3.4):f.gait===0?kr(.8,2):kr(1.5,3.5)} // beats, glides, and now and then all but hangs still
  let e=turnTo(Math.atan2(d[0],d[2])-f.yaw);if(Math.abs(e)>2.4)e=Math.abs(e)*f.side;else f.side=Math.sign(e)||f.side; // once it has chosen a side it keeps turning that way
@@ -506,25 +495,19 @@ function koiMind(f,h){f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.a
  f.lag[0]=f.yaw;f.tilt[0]=f.pitch;const flow=Math.min(.9,(f.v/(f.len/7)+1.5)*h);for(let i=6;i>0;i--){f.lag[i]+=(f.lag[i-1]-f.lag[i])*flow;f.tilt[i]+=(f.tilt[i-1]-f.tilt[i])*flow}
  for(let i=1;i<7;i++){f.lag[i]=f.lag[i-1]+clamp(f.lag[i]-f.lag[i-1],-.3,.3);f.tilt[i]=f.tilt[i-1]+clamp(f.tilt[i]-f.tilt[i-1],-.2,.2)}
  const c=Math.cos(f.pitch);f.dir=[c*Math.sin(f.yaw),Math.sin(f.pitch),c*Math.cos(f.yaw)];for(let a=0;a<3;a++)f.at[a]+=f.dir[a]*f.v*h;f.roll+=(clamp(f.w*.28,-.45,.45)-f.roll)*(1-Math.exp(-5*h));koiBody(f);
- f.fade=clamp(f.fade+h*(f.spare?-.4:f.mode==='in'?4:.9),0,1);return f.mode==='out'&&f.cur[23]>BACK+40}
+ f.fade=Math.min(1,f.fade+h*(f.mode==='in'?4:.9));return f.mode==='out'&&f.cur[23]>BACK+40}
 function koiTick(h){kTime+=h;
- for(const f of KOI){f.old.set(f.cur);if(f.rest>0){if((f.rest-=h)<=0)koiNew(f,'in');continue}if(f.spare&&!f.fade)continue; // rests, unseen, until the phone has room for it again
+ for(const f of KOI){f.old.set(f.cur);if(f.rest>0){if((f.rest-=h)<=0)koiNew(f,'in');continue}
   const dice=kDice;kDice=f.dice;const gone=koiMind(f,h);f.dice=kDice;kDice=dice;if(gone){f.fade=0;f.blur=0;f.rest=kr(.5,3)}} // each has a dice of its own
  // now and then the one that is deepest leaves through the back, and another comes from where you are
- if((kNext-=h)<0){const c=KOI.filter(f=>f.mode==='swim'&&!(f.rest>0));if(c.length>kS.n-2){const f=c.reduce((a,x)=>x.at[2]>a.at[2]?x:a);f.mode='out';f.goal=[W/2+kr(-90,90),H/2+kr(-160,160),BACK+900];f.goalT=99}kNext=kr(14,28)}}
-// fewer on a phone that is short of breath: the last ones fade away, and come back, slowly. Never by a jump
-const koiRoom=()=>Math.max(4,Math.round(kS.n*(.45+.55*Math.min(1,koiDetail/.8))));
+ if((kNext-=h)<0){const c=KOI.filter(f=>f.mode==='swim'&&!(f.rest>0));if(c.length>KOIS.n-2){const f=c.reduce((a,x)=>x.at[2]>a.at[2]?x:a);f.mode='out';f.goal=[W/2+kr(-90,90),H/2+kr(-160,160),BACK+900];f.goalT=99}kNext=kr(14,28)}}
 // the nearest that the marble's way through this frame, a to c, comes to one bone of the spine, p to q: how far, and where along the bone (two straight pieces, closest points)
 function koiNear(a,c,p,q){const u=[0,1,2].map(i=>c[i]-a[i]),v=[0,1,2].map(i=>q[i]-p[i]),w=[0,1,2].map(i=>a[i]-p[i]),A=dot3(u,u),B=dot3(u,v),C=dot3(v,v),D=dot3(u,w),E=dot3(v,w),n=A*C-B*B;let s=n>1e-6?clamp((B*E-C*D)/n,0,1):0,k=clamp((B*s+E)/C,0,1);if(A>1e-9)s=clamp((B*k-D)/A,0,1);return[Math.hypot(...w.map((x,i)=>x+u[i]*s-v[i]*k)),k]}
-// a school as it is met for the first time: already swimming for a while, spread over the room; the last one comes in past you a little later
-function koiSchool(){for(let i=0;i<kS.n;i++){const f={zone:i<kS.near?0:i<kS.near+kS.far?2:1,big:kS.n<9?undefined:((i*5)%kS.n+.5)/kS.n};if(f.big===undefined)delete f.big;KOI.push(f);koiNew(f,'swim');f.fade=1}for(let i=0;i<240;i++)koiTick(KH);const f=KOI[kS.near-1];f.rest=3.5;f.fade=0;for(const g of KOI)g.p.set(g.cur)}
-// another side comes into view: its own school, where it was left
-function koiSide(){const s=SCHOOL[TURN.show]||SCHOOL.gauntlet;if(s===kS)return;if(kS){kS.fish=KOI.slice();kS.next=kNext}kS=s;KOI.length=0;KOI.push(...s.fish||[]);kNext=s.next??9;kLast=null}
-function koiStep(dt){if(!W)return;koiSide();if(!KOI.length)koiSchool();{const n=koiRoom();for(let i=0;i<KOI.length;i++)KOI[i].spare=i>=n}
+function koiStep(dt){if(!W)return;if(!KOI.length)for(let i=0;i<KOIS.n;i++)KOI.push(koiNew({},'swim')),i===KOIS.n-1&&(KOI[i].rest=3.5,KOI[i].fade=0); // the last comes in past you
  koiStep.left=(koiStep.left||0)+dt;let n=0;while(koiStep.left>=KH&&n++<12){koiStep.left-=KH;koiTick(KH)}const k=clamp(koiStep.left/KH,0,1);
  const m=[b.x,b.y,b.z],from=kLast&&Math.hypot(m[0]-kLast[0],m[1]-kLast[1],m[2]-kLast[2])<22000*dt+40?kLast:m;kLast=m;
  for(const f of KOI){for(let i=0;i<24;i++)f.p[i]=f.old[i]+(f.cur[i]-f.old[i])*k;if(f.rest>0){f.fade=0;continue}
-  let best=1e9;if(TURN.show==='gauntlet'&&f.fade>.25&&Math.hypot(m[0]-f.at[0],m[1]-f.at[1],m[2]-f.at[2])<f.len+R*2+Math.hypot(m[0]-from[0],m[1]-from[1],m[2]-from[2])){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.7;if(e<best){best=e;if(e<0)f.hitU=i+k}}}
+  let best=1e9;if(f.fade>.25&&Math.hypot(m[0]-f.at[0],m[1]-f.at[1],m[2]-f.at[2])<f.len+R*2+Math.hypot(m[0]-from[0],m[1]-from[1],m[2]-from[2])){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.7;if(e<best){best=e;if(e<0)f.hitU=i+k}}}
   f.blur=best<0?1:Math.max(0,f.blur-dt/KOIS.heal);
   const i=Math.min(6,Math.floor(f.hitU)),q=f.hitU-i;for(let a=0;a<3;a++)f.hit[a]=f.p[i*3+a]*(1-q)+f.p[i*3+3+a]*q}}
 
@@ -1359,8 +1342,7 @@ let thrift=0,rung=1,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awak
 function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?LAST:5);if(n===rung)return;rung=n;[sscale,thrift,koiDetail]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
 window.__rung=rungTo; // for the tools
 // ms: since the last screen refresh. gpu.busy: frames the chip had not finished when this one came; 3 means this one was not drawn at all
-function pace(ms){if(window.__still)return;if(boxAway()){W0=null;late=0;badN=0;return} // a turn has costs of its own and is soon over: nothing to learn from it
- if(ms>250){W0=null;late=0;return} // away, not slow
+function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // away, not slow
  if(gpu!==who){who=gpu;awake=0;rest=.15;W0=null;late=0;badN=0} // a new chip, or the old one back after a loss: look afresh
  const s=ms/1000;late+=ms;if(gpu&&gpu.busy>2)return;const one=late;late=0;awake+=one/1000;if(rest>0){rest-=one/1000;chipN=chipS=0;return}
  const early=awake<1.5,w=W0||(W0=[]);w.push(one);const T=w.reduce((a,x)=>a+x,0);if(T<(early?200:600)||w.length<4)return;W0=null;
@@ -1380,51 +1362,75 @@ function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]
 // the pull, heard: a breath in as the marble turns round, a click as it lies at the glass. pulling: true while a tap or a finger calls it from afar
 let pulling=false;
 function pullEar(){const f=holder===null?null:fing.get(holder),c=!!b.call||!!(f&&f.called&&!f.up);if(c&&!pulling&&b.z>REACH){pulling=true;pulled()}else if(pulling&&b.z<R*2.2){pulling=false;landed()}else if(pulling&&!c&&b.z>REACH)pulling=false}
-function frame(now){requestAnimationFrame(frame);const before=stats.drawn;if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),dt=real*PACE*tempo(real);roundStep(boxAway()?0:(now-prev)/1000);hoopFrame(real,dt);spin(Math.abs(b.spin||0));pace(now-prev);prev=now;t+=dt;settle();let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
+function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),live=marbleLives(),dt=real*PACE*(live?tempo(real):1);roundStep(boxAway()?0:(now-prev)/1000);hoopFrame(real,live?dt:0);spin(live?Math.abs(b.spin||0):0);pace(now-prev);prev=now;t+=dt;if(live)settle();else{rimmed+=dt;b.rim+=dt}let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
  for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,real*PACE);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
- const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);fluid(dt);koiStep(dt);pullEar();
+ if(live){const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n)}fluid(dt);koiStep(dt);if(live)pullEar(); // live: the marble moves; while the box turns, or shows another side, it waits (84-turn.js)
+
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}{const w=tint===seenT?tones:(seenT=tint,tones=shades(tint)),k=1-Math.exp(-real*12);for(let i=0;i<3;i++){marA[i]+=(w[0][i]-marA[i])*k;marB[i]+=(w[1][i]-marB[i])*k}}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-real*4));
- if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt,real);timeChip()}else{draw(dt);stats.drawn++}}takeStill(stats.drawn>before); // only now does the canvas surely hold a picture
- for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go,f)}}}
+ if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt,real);timeChip()}else{draw(dt);stats.drawn++}takeStill()}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go,f)}}}
 
-
-/* ===== 83-still.js ===== */
-// ---------- the still: a copy of the picture that rides the side of the box that leaves, while the live canvas rides the one that comes
-// It must be taken in the very moment a picture has been drawn, or the canvas is empty by then. And a phone may refuse to copy such a canvas, or hand over a black one: so the first copies are looked at, and one that is no good is never shown
-const STILL={good:0,bad:false};
-function makeStill(g){if(STILL.bad)return false;try{g.width=c.width;g.height=c.height;const x=g.getContext('2d',{alpha:false});x.drawImage(c,0,0);
-  if(STILL.good<2){ // a thin strip down the middle crosses the frame of the box twice, which is never dark
-   const s=document.createElement('canvas');s.width=8;s.height=c.height;const y=s.getContext('2d',{willReadFrequently:true});y.drawImage(g,c.width>>1,0,8,c.height,0,0,8,c.height);const d=y.getImageData(0,0,8,c.height).data;let m=0;for(let i=0;i<d.length;i++)if(i%4<3&&d[i]>m)m=d[i];s.width=s.height=1;if(m<24)throw Error('black');STILL.good++}
-  return true}catch(e){STILL.bad=true;BOOT.log.push('no still: '+e.message);dropStill(g);return false}}
-// ten megabytes on a large phone: given back as soon as the turn is over
-const dropStill=g=>{g.width=g.height=1;g.hidden=true};
 
 /* ===== 84-turn.js ===== */
-// ---------- the box turns, and only for the two buttons: the jewel turns it to its right side, where the colour wheel is, the crown to its left side, the arena. Never in play
-// one canvas is enough: the old picture rides the leaving side as a still (83-still.js), while the live one comes. At rest there is no transform at all
-const TURN={show:'garden',side:'front',wheel:false,busy:false,k:1,last:.62,fade:.18},ghost=$('ghost');
-// boxAway: the world and the clock of a round stand while the box turns and while the wheel is open
-const boxAway=()=>TURN.busy||TURN.wheel;
-let wantStill=null,wantAt=0;
-// a face at an angle, in degrees, about the axis in the middle of the box
-function face(e,deg){const w=$('stage').clientWidth;e.style.transform=`perspective(${Math.round(w*3)}px) translateZ(${-w/2}px) rotateY(${deg.toFixed(2)}deg) translateZ(${w/2}px)`;e.style.opacity=Math.max(0,Math.cos(deg/57.2958)).toFixed(3);e.style.visibility=Math.abs(deg)<89.5?'visible':'hidden'}
+// ---------- the box turns, and only for the two buttons. It has three sides: the garden in front, the gauntlet on its left, the wheel on its right. Never in play
+// the live canvas rides the side that comes, a still of the last picture (#ghost) the side that leaves; the colour wheel (#dial) floats in front of its side, on the same axis. At rest there is no transform at all
+// show: the side on show, 'garden' | 'gauntlet' | 'wheel'; it changes the moment the still is taken, and the next picture is of the new side. from: the one that leaves. want: what the buttons last asked for. x: how far the turn is, 0 to 1 and a hair past; v: how fast, turns a second; last: seconds, landing included
+const TURN={show:'garden',from:'garden',side:'front',wheel:false,busy:false,k:1,x:1,v:0,way:1,last:.63,want:{arena:false,wheel:false}},ghost=$('ghost');
+// boxAway: the round stands while the box turns and while the wheel is open. marbleHere: is there a marble on the side on show (the older engine has only the one side, and it always has it). marbleLives: and does it move, and can a hand have it
+const boxAway=()=>TURN.busy||TURN.wheel,marbleHere=()=>!gpu||TURN.show==='gauntlet',marbleLives=()=>marbleHere()&&!boxAway();
+// THE MOTION. A hand turns the box, evenly, in .34 s; the box is heavy, and hangs on that hand by a stiff, damped spring: so it starts late, swings a little past (1.2 degrees) and lies still. Nothing else shapes it: turned back in the middle, only the hand turns round, and the weight does the rest. The wheel hangs on the box by a stiffer one, and comes to rest last
+const HEAVY={hand:.34,box:[24,.7],wheel:[38,.8],ends:.0015};
+const wantShow=()=>TURN.want.wheel?'wheel':TURN.want.arena?'gauntlet':'garden',PLACE={gauntlet:-1,garden:0,wheel:1};
+let leg=null,wantStill=null,stillDrawn=-1; // leg: the turn under way. to: 1 on to the new side, 0 back to the old one
+// a face at an angle, in degrees, about the axis in the middle of the box; off: how far it floats before the face, in widths of the box. It is made smaller by as much as it is nearer, so that at 0 it is exactly where it lies at rest
+const FAR=3,FLOAT=.16;
+function face(e,deg,off=0){const w=$('stage').clientWidth,u=Math.cos(deg/57.2958);
+ e.style.transform=`perspective(${Math.round(w*FAR)}px) translateZ(${-w/2}px) rotateY(${deg.toFixed(3)}deg) translateZ(${(w*(.5+off)).toFixed(1)}px)${off?` scale(${(1-off/FAR).toFixed(4)})`:''}`;
+ e.style.opacity=off?clamp(u*4-.4,0,1).toFixed(3):Math.max(0,u).toFixed(3);e.style.visibility=u*(FAR+.5)>.5+off?'visible':'hidden'} // past that angle you would see it from behind
 const flat=e=>{e.style.transform=e.style.opacity=e.style.visibility=''};
-// what leaves, what comes, and which way: +1 the right side comes into view, -1 the left one. The same thing twice: there is no still, so it leaves, is changed at the edge (swap), and comes. Reduced motion: no turn, a quick fade
-function roll(out,come,way,done,swap){const t0=performance.now(),one=out===come,go=()=>{const k=Math.min(1,(performance.now()-t0)/1000/(calm?TURN.fade:TURN.last)),q=k*k*(3-2*k);TURN.k=k;if(swap&&k>=.5){swap();swap=null}
-  if(calm){if(one)out.style.opacity=Math.abs(1-2*q);else out.style.opacity=1-q}
-  else if(one)face(out,q<.5?-way*180*q:way*180*(1-q));else{face(out,-way*90*q);face(come,way*90*(1-q))}
-  if(k<1)requestAnimationFrame(go);else{flat(out);flat(come);dropStill(ghost);TURN.busy=false;done&&done()}};go()}
-// 80-loop.js calls this after every frame. drawn: the canvas holds a new picture. When none comes, as after a lost chip, it goes on without
-function takeStill(drawn){if(!wantStill||!drawn&&performance.now()-wantAt<250)return;const f=wantStill;wantStill=null;const ok=drawn&&makeStill(ghost);ghost.hidden=!ok;f(ok)}
-const picture=f=>{wantStill=f;wantAt=performance.now()};
-// every turn is the same: the old side leaves as a still, the new one comes live. change: what is another there. show: which side the picture is of, for the koi and the rest
-function turn(way,change,done){TURN.busy=true;picture(ok=>{if(ok){change();roll(ghost,c,way,done)}else roll(c,c,way,done,change)})}
-const home=()=>TURN.side==='arena'?'gauntlet':'garden';
-function openWheel(){if(boxAway())return;turn(1,()=>{TURN.wheel=true;TURN.show='wheel';$('dial').classList.add('on')})}
-function closeWheel(done){if(TURN.busy||!TURN.wheel)return;$('dial').classList.remove('on');turn(-1,()=>{TURN.wheel=false;TURN.show=home()},done)}
-// on: to the arena
-function turnGame(on){if(boxAway())return;turn(on?-1:1,()=>{setGame(on);TURN.side=on?'arena':'front';TURN.show=home()})}
+// 80-loop.js calls this right after a picture is drawn, while the canvas still holds it. A frame the chip had no time for holds none: then the next one
+function takeStill(late=false){const fresh=stats.drawn!==stillDrawn;stillDrawn=stats.drawn;if(!wantStill||!fresh&&!late)return;const f=wantStill;wantStill=null;f()}
+function picture(f){wantStill=f;leg.since=performance.now()}
+// the only thing the buttons do is say what they want. A press during a turn is kept: the way back is taken from the angle there is, anywhere else when it has landed
+function openWheel(){TURN.want.wheel=true;turnOn()}
+function closeWheel(done){if(TURN.want.wheel)early.clear();TURN.want.wheel=false;turnOn(done)}
+function turnGame(on){TURN.want.wheel=false;TURN.want.arena=!!on;turnOn()}
+let turnDone=null;
+function turnOn(done){if(done)turnDone=done;
+ if(leg){aim();return}
+ if(wantShow()===TURN.show){settled();return}
+ const from=TURN.show,show=wantShow();leg={from,show,x:0,v:0,y:0,u:0,h:0,h0:0,s:0,T:HEAVY.hand,to:1,at:0};TURN.busy=true;TURN.from=from;TURN.way=PLACE[show]>PLACE[from]?1:-1;TURN.k=TURN.x=TURN.v=0;letLie();
+ picture(()=>{if(c.width&&c.height){ghost.width=c.width;ghost.height=c.height;ghost.getContext('2d').drawImage(c,0,0)}ghost.hidden=false;TURN.show=show;if(show==='gauntlet'&&!game)atRest();$('dial').classList.toggle('on',show==='wheel'||from==='wheel');rollTo();leg.at=performance.now()});
+ requestAnimationFrame(rolling)}
+// where is the box to go now? The hand turns round where it is; a shorter way takes it less long
+function aim(){const to=wantShow()===leg.from?0:1;if(leg.landing||to===leg.to)return;leg.to=to;leg.h0=leg.h;leg.s=0;leg.T=HEAVY.hand*Math.sqrt(Math.max(.2,Math.abs(to-leg.h)))}
+// one stretch of the turn, s seconds, in small steps, so that it is the same turn at any refresh rate
+function heave(s){const n=Math.ceil(s*2000)||1,h=s/n,{box:[w,z],wheel:[a,q]}=HEAVY;for(let i=0;i<n;i++){leg.s+=h;const k=Math.min(1,leg.s/leg.T);leg.h=leg.h0+(leg.to-leg.h0)*k*k*(3-2*k);leg.v+=(w*w*(leg.h-leg.x)-2*z*w*leg.v)*h;leg.x+=leg.v*h;leg.u+=(a*a*(leg.x-leg.y)-2*q*a*leg.u)*h;leg.y+=leg.u*h}}
+function rollTo(){const o=90*TURN.way,wheel=$('dial');
+ if(calm){const y=clamp(leg.x,0,1);ghost.style.opacity=(1-y).toFixed(3);wheel.style.opacity=(leg.show==='wheel'?y:1-y).toFixed(3)} // less motion: the one fades into the other
+ else{face(ghost,-o*leg.x);face(c,o*(1-leg.x));if(leg.show==='wheel')face(wheel,o*(1-leg.y),FLOAT);else if(leg.from==='wheel')face(wheel,-o*leg.y,FLOAT)}
+ TURN.x=leg.x;TURN.v=leg.v;TURN.k=clamp(leg.x,0,1)}
+function rolling(){if(!leg)return;requestAnimationFrame(rolling);const now=performance.now();
+ if(wantStill){if(now-leg.since>400)takeStill(true);return} // nothing is being drawn: do not wait for ever
+ heave(clamp((now-leg.at)/1000,0,.1)*.63/TURN.last);leg.at=now;const o=leg,e=HEAVY.ends,near=(x,v)=>Math.abs(x-o.to)<e&&Math.abs(v)<e*20;
+ if(o.s>=o.T&&near(o.x,o.v)&&near(o.y,o.u)){o.x=o.y=o.to;o.v=o.u=0;o.landing=true;rollTo();
+  if(o.to)landing();else{TURN.show=o.from;flat(c);flat(ghost);picture(landing)}}else rollTo()} // turned back: the still lies on top until the live picture is of the old side again
+function landing(){leg=null;for(const e of[c,ghost,$('dial')])flat(e);ghost.hidden=true;TURN.from=TURN.show;TURN.wheel=TURN.show==='wheel';$('dial').classList.toggle('on',TURN.wheel);TURN.busy=false;TURN.k=TURN.x=1;TURN.v=0;
+ // a round begins, or ends for good, only now that its side has landed or left; turned back before that, nothing has happened to it
+ if(!TURN.wheel){const on=TURN.show==='gauntlet';TURN.side=on?'arena':'front';if(on!==game){if(!on)hoop=null;setGame(on)}}
+ if(wantShow()!==TURN.show)turnOn();else settled()}
+function settled(){const f=turnDone;turnDone=null;if(marbleLives())pickUp();f&&f()}
+// ---------- the marble and the hands while the box turns
+// thick fluid carries a marble that weighs almost nothing in it round with the box: by the law of its weight it would stray 2 points of 424. So it stands where it is, and the round with it: marble, hoops, clock. Koi and fluid go on
+// a hand on it lets go, and that is no throw
+function letLie(){clear();early.clear();b.want=null;b.hold=b.power=b.shot=b.far=0}
+// a new round finds it where any marble left alone comes to lie: on the floor, in the middle, within reach
+function atRest(){Object.assign(b,{x:W/2,y:limit(1,-1),z:REST,vx:0,vy:0,vz:0,spin:0,curve:0,call:null,s:0,sv:0})}
+// a finger that comes down a moment too soon, on the box and not on a button, is not lost: if it still lies there at the landing, it comes down then. The same finger that closed the wheel does not count
+const early=new Map();{const S=$('stage'),mine=e=>e.target===c||e.target===ghost||e.target===$('dial');
+ S.addEventListener('pointerdown',e=>{early.delete(e.pointerId);if(TURN.busy&&e.button<=0&&mine(e)){e.preventDefault();early.set(e.pointerId,e)}},true);
+ addEventListener('pointermove',e=>{if(early.has(e.pointerId))early.set(e.pointerId,e)},true);for(const k of['pointerup','pointercancel'])addEventListener(k,e=>early.delete(e.pointerId),true)}
+function pickUp(){if(early.size===1){const[id,e]=[...early][0],p=at(e),touch=e.pointerType==='touch';try{c.setPointerCapture(id)}catch(_){}hand(id,{born:performance.now(),touch,near:onMarble(p[2],p[3]),log:[[e.timeStamp,...p]]})}early.clear()}
 
 /* ===== 85-colour.js ===== */
 // ---------- the marble's colour: a jewel in the corner opens a dial: 72 small lamps round the colour circle and a metal knob to turn. Blue, where it began, sits at the top; the marble in the knob takes it back there
@@ -1473,7 +1479,7 @@ function settle(){const n=performance.now();if(b.want&&holder===null){if(!away()
   if(away()){const m=may();if(m===1){if(f.up){b.want=null;b.call={x:f.tx,y:f.ty,t:0}}else{f.called=true;f.path=null;take(id)}}else if(m===2&&f.up)b.want={x:f.tx,y:f.ty,t:0}}
   else if(!f.up&&n-f.born>=CALL){const L=f.log,z=L[L.length-1],a=[...L].reverse().find(p=>n-p[0]>=100)||L[0];if(Math.hypot(z[3]-a[3],z[4]-a[4])<MOVED){f.path=null;f.called=true;take(id)}}}}
 const held=()=>holder!==null&&fing.has(holder)&&!fing.get(holder).up,still=()=>{b.spin=0},drop=id=>{fing.delete(id);if(holder===id){holder=null;still()}},clear=()=>{if(holder!==null)still();fing.clear();holder=null};
-c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();hide();const id=e.pointerId,p=at(e),now=performance.now();drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
+c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();if(!marbleLives())return;hide();const id=e.pointerId,p=at(e),now=performance.now();drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
  try{c.setPointerCapture(id)}catch(_){}
  hand(id,{born:now,touch,near:onMarble(p[2],p[3]),log:[[e.timeStamp,...p]]})});
 c.addEventListener('pointermove',e=>{const id=e.pointerId,p=at(e),f=fing.get(id);
@@ -1488,7 +1494,7 @@ const end=e=>{const id=e.pointerId,f=fing.get(id);if(f&&!f.up){f.up=true;f.shot=
 c.addEventListener('pointercancel',e=>{const f=fing.get(e.pointerId);if(f&&!f.up&&e.pointerId===holder&&Math.hypot(...lift(f.log,e.timeStamp))>FLICK.from*2)end(e);else drop(e.pointerId)});c.addEventListener('lostpointercapture',e=>{const f=fing.get(e.pointerId);if(!f||!f.up)drop(e.pointerId)});
 addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('gesturestart',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 // the keys and VoiceOver: a throw that way, or, when it is out of reach, the same pull back as a tap
-const nudge=(x,y)=>{if(holder!==null)return;if(b.z>REACH){b.want=null;b.call={x:W/2,y:H*.6,t:0};return}b.spin=b.curve=0;const m=seen();letGo([x*1300,y*1300],{shot:0,tx:m.x,ty:m.y})};
+const nudge=(x,y)=>{if(holder!==null||!marbleLives())return;if(b.z>REACH){b.want=null;b.call={x:W/2,y:H*.6,t:0};return}b.spin=b.curve=0;const m=seen();letGo([x*1300,y*1300],{shot:0,tx:m.x,ty:m.y})};
 c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();wake();hide();nudge(...k)}});
 // for the band only: four fingers at once (not while the marble is held: that is a palm), or the F key, shows how the machine is doing; again hides it
 {let box=null;const show=()=>{if(box){box.remove();box=null;return}box=document.createElement('pre');box.style.cssText='position:absolute;left:50%;top:6%;transform:translateX(-50%);margin:0;padding:8px 10px;background:#000a;color:#9fb0ff;font:12px/1.4 ui-monospace,monospace;pointer-events:none;z-index:9';$('stage').append(box);

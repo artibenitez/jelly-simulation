@@ -1,4 +1,4 @@
-// ---------- koi: holograms of fish. They swim about, in and out through the walls as if there were none, and know nothing of the marble, of the hoop or of you. Where the marble goes through one, its picture tears and knits together again; the fish swims on
+// ---------- koi: holograms of fish. They swim about, in and out through the walls as if there were none, and know nothing of the marble or of the hoop. In the garden, and only there, they feel your finger through the fluid. Where the marble goes through one, its picture tears and knits together again; the fish swims on
 // Drawn by 70-webgpu.js from: p, 8 joints of the spine, nose first, evenly spaced, the last at the root of the tail fin; len, girth (half its height), kind (its coat), seed; fade, how present it is; blur, how torn; hit, where, carried along with the body;
 // dir, which way it swims; roll, how far it leans into a turn (radians, small)
 // Every side of the box (84-turn.js: TURN.show) has a school of its own, that waits where you left it. KOI is the one in sight
@@ -8,11 +8,38 @@ let kS=null; // the school in sight
 let kTime=0,kNext=9,kLast=null,kDice=1+Math.floor(performance.now()*1000)%2147483000; // a dice of their own: the koi never change where a hoop comes
 const kr=(a=0,b=1)=>{kDice=kDice*16807%2147483647;return a+(b-a)*kDice/2147483647},turnTo=x=>Math.atan2(Math.sin(x),Math.cos(x));
 function koiNew(f,how){const len=kS.len[0]+(kS.len[1]-kS.len[0])*(f.big??=kr())**1.35;
- Object.assign(f,{p:new Float32Array(24),len,girth:len*.13,kind:koiCoat(f),seed:kr(),fade:0,blur:0,hit:[0,0,0],dir:[0,0,1],roll:0,mode:how,cruise:len**.7*3.9*kr(.55,.8)*kS.pace,v:50,w:0,wp:0,phase:kr(0,6),amp:.2,hitU:3,side:1,goalT:0,goal:null,gait:1,gaitT:kr(1,3),lag:new Float64Array(7),tilt:new Float64Array(7),cur:new Float64Array(24),old:new Float64Array(24)});
+ Object.assign(f,{p:new Float32Array(24),len,girth:len*.13,kind:koiCoat(f),seed:kr(),bold:f.nerve??kr(),bolt:null,guest:null,wary:0,bored:0,fade:0,blur:0,hit:[0,0,0],dir:[0,0,1],roll:0,mode:how,cruise:len**.7*3.9*kr(.55,.8)*kS.pace,v:50,w:0,wp:0,phase:kr(0,6),amp:.2,hitU:3,side:1,goalT:0,goal:null,gait:1,gaitT:kr(1,3),lag:new Float64Array(7),tilt:new Float64Array(7),cur:new Float64Array(24),old:new Float64Array(24)});
  f.dice=1+Math.floor(kr()*2147483000);
  if(how==='in'){const k=(EYE-300)/EYE,over=kr()<.35,s=kr()<.5?-1:1;f.at=over?[W/2+s*kr(10,70),H/2-H/2*k-30-kr(0,20),-300]:[W/2+s*(W/2*k+30+kr(0,25)),H/2+kr(-.18,.12)*H,-300];f.goal=[W/2-s*kr(10,80),H/2+kr(-.12,.18)*H,330];f.goalT=9;f.v=f.cruise*1.8;f.gaitT=5} // from behind your shoulder or over your head, close by, then in through the glass
  else{f.at=koiSpot(f,()=>[kr(M,W-M),kr(M+20,H-M-20),kr(...koiDeep(f))],o=>o.at);koiGoal(f)}
  const d=f.goal.map((g,i)=>g-f.at[i]);f.yaw=Math.atan2(d[0],d[2]);f.pitch=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.6,.6);f.lag.fill(f.yaw);f.tilt.fill(f.pitch);koiBody(f);f.old.set(f.cur);f.p.set(f.cur);return f}
+// ---------- the garden: what a finger is to a koi. It feels only how fast the fluid moves where it is: stirAt() (43-touch.js). Quiet draws it, haste drives it off
+// bold, 0 to 1, is its own for the whole visit. A bold one comes at once and stays, flees only from a stronger push and is back sooner; a shy one never comes at all. Observed so of koi and other fish (research/koi-minds.md), though nobody has measured koi
+// guests: at most so many at the finger; shy: below this none comes; flee: how fast the fluid must move, for the shyest and for the boldest, points a second; bend: seconds of the first C; beat: of the strong strokes after it
+const MIND={guests:5,shy:.36,flee:[150,390],bend:.10,beat:[.35,.8],home:46};
+// the finger that is quiet, and has been for a while, nearest to this fish; one just lifted still counts for a moment
+function koiCall(f){let best=null,d=1e9;for(const o of TOUCH.values())if(o.slow>.5&&o.gone<1.4){const q=Math.hypot(o.x-f.at[0],o.y-f.at[1]);if(q<d){d=q;best=o}}return best}
+function koiFeel(f,h){f.wary=Math.max(0,(f.wary||0)-h);f.bored=Math.max(0,(f.bored||0)-h);
+ const s=stirAt(...f.at),q=MIND.flee[0]+(MIND.flee[1]-MIND.flee[0])*f.bold;
+ if(s>q&&!(f.bolt&&f.bolt.t<.6)){ // away from what moved it, a little to its own side, never towards your eye
+  let o=null,d=1e9;for(const p of TOUCH.values()){const e=Math.hypot(p.x-f.at[0],p.y-f.at[1]);if(p.v>60&&e<d){d=e;o=p}}const x=o?f.at[0]-o.x:kr(-1,1),y=o?f.at[1]-o.y:kr(-1,1),l=Math.hypot(x,y)||1,by=clamp((s/q-1)/1.6,.15,1);
+  f.bolt={t:0,by,beat:MIND.beat[0]+(MIND.beat[1]-MIND.beat[0])*by,yaw:Math.atan2(x/l+kr(-.25,.25),.35+f.at[2]/900+kr(0,.3)),pitch:clamp(y/l*.5,-.5,.5)};f.guest=null;f.wary=(4+15*(1-f.bold))*(.5+by);f.bored=0;return}
+ if(s>q*.45&&!f.bolt&&f.gait!==1){f.gait=1;f.gaitT=kr(1,2)} // only noticed: it swims on a little brisker
+ const c=koiCall(f);
+ if(f.guest){f.guest.t+=h;if(!c)f.guest.stay=Math.min(f.guest.stay,f.guest.t+kr(.4,2)*h*60);if(f.guest.t>f.guest.stay){f.guest=null;f.bored=kr(9,22);koiGoal(f)}else if(c)f.guest.o=c}
+ else if(c&&f.mode==='swim'&&!f.wary&&!f.bored&&f.bold>MIND.shy&&c.slow>.6+(1-f.bold)*9+Math.max(0,f.at[2]-300)/500&&KOI.filter(o=>o.guest).length<MIND.guests)f.guest={o:c,t:0,stay:7+12*f.bold+kr(0,5),way:Math.atan2(f.at[1]-c.y,f.at[0]-c.x)}}
+// a flight: the body bends into a C, head away; then strong strokes; then it glides, slower and slower. Returns true while it lasts
+function koiBolt(f,h){const o=f.bolt;o.t+=h;const e=turnTo(o.yaw-f.yaw),b=o.t<MIND.bend,k=b?1:.45;f.w+=(clamp(e*16,-15,15)*k-f.w)*(1-Math.exp(-(b?45:14)*h));f.yaw+=f.w*h;f.wp+=(clamp((o.pitch-f.pitch)*8,-5,5)*k-f.wp)*(1-Math.exp(-30*h));f.pitch+=f.wp*h;
+ const go=o.t>MIND.bend*.6&&o.t<MIND.bend+o.beat,top=f.len**.5*(55+75*o.by);f.v+=((go?top:f.cruise)-f.v)*(1-Math.exp(-(go?11:1.5)*h));f.amp+=((go?.42:.05)-f.amp)*(1-Math.exp(-(go?14:5)*h));f.phase+=6.283*(go?Math.min(9,f.v/(.72*f.len)+2.5):.5)*h;
+ if(o.t>MIND.bend+o.beat+.9){f.bolt=null;f.mode='swim';f.w=clamp(f.w,-1.3,1.3);koiGoal(f);return false}return true}
+// a guest: towards its own place round the finger, near the glass, slowly at the end; there it hangs, looks at the fingertip, noses up to it and draws back
+function koiVisit(f,h,d){const g=f.guest,o=g.o,all=KOI.filter(x=>x.guest).sort((a,b)=>a.guest.way-b.guest.way),n=all.length,i=all.indexOf(f),near=g.near=Math.hypot(o.x-f.at[0],o.y-f.at[1])<f.len*1.6+30&&f.at[2]<190;
+ if(n>1){const a=all[(i+1)%n].guest.way-g.way+(i===n-1?6.283:0),b=g.way-all[(i+n-1)%n].guest.way+(i===0?6.283:0);g.way+=(a-b)*.5*h} // they make room for each other all round
+ const nose=.5+.5*Math.sin(kTime*.9+f.seed*40),r=f.len*.36+10+22*(1-nose),z=MIND.home+26*f.seed+(i%2)*22,to=[o.x+Math.cos(g.way)*r,o.y+Math.sin(g.way)*r,z];
+ if(!near){for(let a=0;a<3;a++)d[a]=to[a]-f.at[a];return Math.hypot(...d)}
+ // near: it looks at the finger; its speed is what brings its middle to its place, on or back
+ g.creep=clamp(((to[0]-f.at[0])*f.dir[0]+(to[1]-f.at[1])*f.dir[1]+(to[2]-f.at[2])*f.dir[2])*1.1,-14,f.cruise*.9);
+ const s=1-Math.exp(-1.3*h);f.at[0]+=(to[0]-f.at[0])*s*.5;f.at[1]+=(to[1]-f.at[1])*s*.5;f.at[2]+=(to[2]-f.at[2])*s*.5;d[0]=o.x-f.at[0];d[1]=o.y-f.at[1];d[2]=clamp(18-f.at[2],-40,10);return Math.hypot(...d)}
 // the coat that is worn least just now, so that all eight are to be seen
 function koiCoat(f){const n=Array(8).fill(0);for(const o of KOI)if(o!==f&&o.at)n[o.kind]++;const least=Math.min(...n),c=[];n.forEach((x,i)=>x===least&&c.push(i));return c[Math.floor(kr(0,c.length-.001))]}
 // how deep it likes to be: some near, where you see them well, some far down in the dark, the others between
@@ -27,17 +54,18 @@ function koiBody(f){const n=7,g=f.len/n,Y=[],c=f.cur;for(let i=0;i<n;i++)Y[i]=f.
  const most=.46;for(let i=3;i<n;i++)Y[i]=Y[i-1]+clamp(Y[i]-Y[i-1],-most,most);for(let i=1;i>=0;i--)Y[i]=Y[i+1]+clamp(Y[i]-Y[i+1],-most,most);
  const way=i=>{const q=Math.cos(f.tilt[i]);return[q*Math.sin(Y[i]),Math.sin(f.tilt[i]),q*Math.cos(Y[i])]};
  for(let a=0;a<3;a++)c[6+a]=f.at[a];for(let i=2;i<n;i++){const d=way(i);for(let a=0;a<3;a++)c[(i+1)*3+a]=c[i*3+a]-d[a]*g}for(let i=1;i>=0;i--){const d=way(i);for(let a=0;a<3;a++)c[i*3+a]=c[(i+1)*3+a]+d[a]*g}}
-function koiMind(f,h){f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.at[a]),l=Math.hypot(...d)||1,free=f.mode!=='swim';
+function koiMind(f,h){f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.at[a]),free=f.mode!=='swim';if(kS===SCHOOL.garden)koiFeel(f,h);
+ const bolt=f.bolt&&koiBolt(f,h),l=(f.guest?koiVisit(f,h,d):Math.hypot(...d))||1,near=f.guest&&f.guest.near;if(f.guest)f.goalT=9;
  // two of them side by side drift apart, softly: room enough for each
- if(!free)for(const o of KOI)if(o!==f&&!(o.rest>0)&&!(o.spare&&!o.fade)){const x=f.at[0]-o.at[0],y=f.at[1]-o.at[1],z=f.at[2]-o.at[2],q=Math.hypot(x,y,z),m=(f.len+o.len)*.75;if(q<m&&q>1){const k=l*.8*(1-q/m)/q;d[0]+=x*k;d[1]+=y*k;d[2]+=z*k}}
- if(f.goalT<0||l<70){if(f.mode==='in')f.mode='swim';if(f.mode==='swim')koiGoal(f)}
+ if(!free)for(const o of KOI)if(o!==f&&!(o.rest>0)&&!(o.spare&&!o.fade)){const x=f.at[0]-o.at[0],y=f.at[1]-o.at[1],z=f.at[2]-o.at[2],q=Math.hypot(x,y,z),m=(f.len+o.len)*(f.guest&&o.guest?.45:.75);if(q<m&&q>1){const k=l*.8*(1-q/m)/q;d[0]+=x*k;d[1]+=y*k;d[2]+=z*k}}
+ if(!bolt){if(f.goalT<0||l<70&&!f.guest){if(f.mode==='in')f.mode='swim';if(f.mode==='swim')koiGoal(f)}
  if(f.gaitT<0){const x=kr();f.gait=f.gait===1?(x<.18?2:0):1;f.gaitT=f.gait===1?kr(1.4,3.4):f.gait===0?kr(.8,2):kr(1.5,3.5)} // beats, glides, and now and then all but hangs still
  let e=turnTo(Math.atan2(d[0],d[2])-f.yaw);if(Math.abs(e)>2.4)e=Math.abs(e)*f.side;else f.side=Math.sign(e)||f.side; // once it has chosen a side it keeps turning that way
- const lim=f.gait===2&&!free?.4:1.3,tp=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.45,.45);
+ const lim=near?1.1:f.guest?1.7:f.gait===2&&!free?.4:1.3,tp=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.45,.45);
  f.w+=(clamp(e*1.6,-lim,lim)-f.w)*(1-Math.exp(-3*h));f.yaw+=f.w*h;f.wp+=(clamp((tp-f.pitch)*1.6,-.7,.7)-f.wp)*(1-Math.exp(-4*h));f.pitch+=f.wp*h;
  // speed: the tail drives it, the water takes it back
- const beat=free||f.gait===1,goal=f.cruise*(free?1.45:f.gait===1?1.12:f.gait===0?.65:.15);f.v+=(goal-f.v)*(1-Math.exp(-(beat?1.6:.8)*h));
- f.amp+=((beat?.34:f.gait===0?.09+.3*Math.min(1,Math.abs(f.w)):.10)-f.amp)*(1-Math.exp(-5*h));f.phase+=6.283*Math.max(.38,f.v/(.72*f.len))*h;
+ const beat=free||f.gait===1,goal=near?f.guest.creep:f.cruise*(f.guest?1.15+.5*Math.min(1,l/500):free?1.45:f.gait===1?1.12:f.gait===0?.65:.15);f.v+=(goal-f.v)*(1-Math.exp(-(beat?1.6:.8)*h));
+ f.amp+=((beat?.34:f.gait===0?.09+.3*Math.min(1,Math.abs(f.w)):.10)-f.amp)*(1-Math.exp(-5*h));f.phase+=6.283*Math.max(.38,f.v/(.72*f.len))*h}
  // the body follows the way the head went; standing still it straightens slowly
  f.lag[0]=f.yaw;f.tilt[0]=f.pitch;const flow=Math.min(.9,(f.v/(f.len/7)+1.5)*h);for(let i=6;i>0;i--){f.lag[i]+=(f.lag[i-1]-f.lag[i])*flow;f.tilt[i]+=(f.tilt[i-1]-f.tilt[i])*flow}
  for(let i=1;i<7;i++){f.lag[i]=f.lag[i-1]+clamp(f.lag[i]-f.lag[i-1],-.3,.3);f.tilt[i]=f.tilt[i-1]+clamp(f.tilt[i]-f.tilt[i-1],-.2,.2)}
@@ -53,11 +81,11 @@ const koiRoom=()=>Math.max(4,Math.round(kS.n*(.45+.55*Math.min(1,koiDetail/.8)))
 // the nearest that the marble's way through this frame, a to c, comes to one bone of the spine, p to q: how far, and where along the bone (two straight pieces, closest points)
 function koiNear(a,c,p,q){const u=[0,1,2].map(i=>c[i]-a[i]),v=[0,1,2].map(i=>q[i]-p[i]),w=[0,1,2].map(i=>a[i]-p[i]),A=dot3(u,u),B=dot3(u,v),C=dot3(v,v),D=dot3(u,w),E=dot3(v,w),n=A*C-B*B;let s=n>1e-6?clamp((B*E-C*D)/n,0,1):0,k=clamp((B*s+E)/C,0,1);if(A>1e-9)s=clamp((B*k-D)/A,0,1);return[Math.hypot(...w.map((x,i)=>x+u[i]*s-v[i]*k)),k]}
 // a school as it is met for the first time: already swimming for a while, spread over the room; the last one comes in past you a little later
-function koiSchool(){for(let i=0;i<kS.n;i++){const f={zone:i<kS.near?0:i<kS.near+kS.far?2:1,big:kS.n<9?undefined:((i*5)%kS.n+.5)/kS.n};if(f.big===undefined)delete f.big;KOI.push(f);koiNew(f,'swim');f.fade=1}for(let i=0;i<240;i++)koiTick(KH);const f=KOI[kS.near-1];f.rest=3.5;f.fade=0;for(const g of KOI)g.p.set(g.cur)}
+function koiSchool(){for(let i=0;i<kS.n;i++){const f={nerve:((i*9)%kS.n+.5)/kS.n,zone:i<kS.near?0:i<kS.near+kS.far?2:1,big:kS.n<9?undefined:((i*5)%kS.n+.5)/kS.n};if(f.big===undefined)delete f.big;KOI.push(f);koiNew(f,'swim');f.fade=1}for(let i=0;i<240;i++)koiTick(KH);const f=KOI[kS.near-1];f.rest=3.5;f.fade=0;for(const g of KOI)g.p.set(g.cur)}
 // another side comes into view: its own school, where it was left
 function koiSide(){const s=SCHOOL[TURN.show]||SCHOOL.gauntlet;if(s===kS)return;if(kS){kS.fish=KOI.slice();kS.next=kNext}kS=s;KOI.length=0;KOI.push(...s.fish||[]);kNext=s.next??9;kLast=null}
 function koiStep(dt){if(!W)return;koiSide();if(!KOI.length)koiSchool();{const n=koiRoom();for(let i=0;i<KOI.length;i++)KOI[i].spare=i>=n}
- koiStep.left=(koiStep.left||0)+dt;let n=0;while(koiStep.left>=KH&&n++<12){koiStep.left-=KH;koiTick(KH)}const k=clamp(koiStep.left/KH,0,1);
+ koiStep.left=(koiStep.left||0)+dt;let n=0;while(koiStep.left>=KH&&n++<12){koiStep.left-=KH;if(kS===SCHOOL.garden)touchStep(KH/PACE);koiTick(KH)}const k=clamp(koiStep.left/KH,0,1);
  const m=[b.x,b.y,b.z],from=kLast&&Math.hypot(m[0]-kLast[0],m[1]-kLast[1],m[2]-kLast[2])<22000*dt+40?kLast:m;kLast=m;
  for(const f of KOI){for(let i=0;i<24;i++)f.p[i]=f.old[i]+(f.cur[i]-f.old[i])*k;if(f.rest>0){f.fade=0;continue}
   let best=1e9;if(TURN.show==='gauntlet'&&f.fade>.25&&Math.hypot(m[0]-f.at[0],m[1]-f.at[1],m[2]-f.at[2])<f.len+R*2+Math.hypot(m[0]-from[0],m[1]-from[1],m[2]-from[2])){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.7;if(e<best){best=e;if(e<0)f.hitU=i+k}}}
