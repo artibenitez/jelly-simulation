@@ -277,7 +277,7 @@ fn h1(n:f32)->f32{return fract(sin(n*91.7+u.sd)*4371.3);}
  var mk=select(vec3f(.90,1.10,.90),vec3f(1.10,.90,1.10),fc.x%2.<1.);if(u.LN.y>.5){let tr=fc.x%3.;mk=vec3f(select(.84,1.32,tr<.5),select(.84,1.32,tr>.5&&tr<1.5),select(.84,1.32,tr>1.5))*select(1.03,.85,(fc.y+floor(fc.x/3.)%2.*3.)%6.<1.);}p*=mix(mk,vec3f(1.),lum*.4);
  let roll=exp(-pow((fract(v.y-t*.07)-.5)*9.,2.));let hal=textureSampleLevel(K,smp,q,0.).rgb;let hl=dot(hal,vec3f(.33));var c=p*(1.+roll*.06)+textureSampleLevel(Y,smp,q,0.).rgb*.35+mix(hal,vec3f(hl),.18)*.66;
  let gl=textureSampleLevel(D,smp,v,0.);c=c*gl.g+vec3f(.85,.9,1.)*gl.b*(.07+hl*.75);
- c+=(h1(dot(fc,vec2f(1.,157.))%911.+floor(t*30.))-.5)*.022;return vec4f(c,1.);}`};
+ c+=(h1(dot(fc,vec2f(1.,157.))%911.+floor(t*30.))-.5)*.022;return vec4f(c*(1.-.5*u.padO[0].z),1.);}`};
 async function startGPU(){if(!navigator.gpu)throw Error('not available');const ad=await Promise.race([navigator.gpu.requestAdapter({powerPreference:'high-performance'}),new Promise(r=>setTimeout(r,2500))]);if(!ad)throw Error('no adapter');{const i=ad.info||{};BOOT.step('adapter '+[i.vendor,i.architecture,i.device,i.description].filter(Boolean).join(' '))}const dev=await inTime(ad.requestDevice(),8,'the device'),fmt=navigator.gpu.getPreferredCanvasFormat(),F16='rgba16float',TU=GPUTextureUsage;
  let dead=false;dev.lost.then(i=>{dead=true;BOOT.err('chip lost: '+i.reason+' '+i.message);const again=n=>startGPU().then(g=>gpu=g).catch(()=>{n?setTimeout(again,1000,n-1):$('fail').hidden=false});if(i.reason!=='destroyed')again(5)});dev.addEventListener('uncapturederror',e=>{console.error(e.error.message);BOOT.err(e.error.message)});BOOT.step('device');
  // numbers a program is built with are written into its text: 'override' constants are not to be trusted in Safari 26
@@ -334,8 +334,8 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   {const w=wallClock(),f=words();ua[444]=w.n;ua[445]=w.light;ua[446]=w.alarm;if(f){ua[385]=f.typed;ua[386]=f.open;ua.set(f.box,388);ua[450]=f.half}}
   if(WAVE.age<1.8){ua.set([...WAVE.at,Math.max(WAVE.age,.0001),...WAVE.axis,WAVE.amp],452);ua[431]=WAVE.Q;ua[435]=WAVE.shards;WAVE.shards=0}
   const go=marbleLives()?Math.hypot(b.vx,b.vy,b.vz):0;inkDue=go>140?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
-  // the room as 49-light.js has it. padO[0]: how much of it is the garden, how loud the marble's own light is; [2]: how the sun leans, how far the dawn has come (points from the touched place), how strong; LN.w: steps along each line of sight
-  {const k=DAWN.k,q=k*k*(3-2*k),[a,c]=LEAN(),at=DAWN.at||[W/2,30],g=LIT.garden;ua.set([g,LIT.ball,0,at[0]],12);ua[18]=at[1];ua[19]=Math.min(9,PADS.length);
+  // the room as 49-light.js has it. padO[0]: how much of it is the garden, how loud the marble's own light is, how far the room is dimmed behind the wheel; [2]: how the sun leans, how far the dawn has come (points from the touched place), how strong; LN.w: steps along each line of sight
+  {const k=DAWN.k,q=k*k*(3-2*k),[a,c]=LEAN(),at=DAWN.at||[W/2,30],g=LIT.garden;ua.set([g,LIT.ball,LIT.dim,at[0]],12);ua[18]=at[1];ua[19]=Math.min(9,PADS.length);
    ua.set([a,c,DAWN.at?2600*(.12*k+.88*q):0,(SUNS.gauntlet+(SUNS.garden-SUNS.gauntlet)*g)*Math.min(1,k*4)],20);ua[7]=(DAWN.dark+(1-DAWN.dark)*q)*(room+(1-room)*g);ua[379]=lightSteps;
    PADS.slice(0,9).forEach((p,i)=>ua.set([p.x,p.z,p.r,p.turn,p.tilt[0],p.tilt[1],p.dip,p.seed],544+i*8));RINGS.slice(0,6).forEach((o,i)=>o.age<6&&ua.set([o.x,o.z,o.age,o.f],616+i*4))}
   dev.queue.writeBuffer(ub,0,ua);if(inked!==written){dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);inked=written} // copying is slow on phones: only when the lettering is another

@@ -14,4 +14,4 @@ export function load(root,{w=424,h=760,seed=7,calm=false,game=false,back=0}={}){
   // down and move take points of the picture as if the glass were flat, and touch the spot of the bulging glass where that point is seen. touch() takes the raw spot
   spot:(x,y)=>g.__in.ev(`shown((${x}-offX)/zoom,(${y}-offY)/zoom)`),touch:(k,x,y,id=1,o={})=>fire('pointer'+k,{clientX:x,clientY:y,pointerId:id,...o}),down(x,y,id,o){this.touch('down',...this.spot(x,y),id,o)},move(x,y,id,o){this.touch('move',...this.spot(x,y),id,o)},up:(id=1,o={})=>fire('pointerup',{pointerId:id,buttons:0,...o}),cancel:(id=1,o={})=>fire('pointercancel',{pointerId:id,...o}),
   resize(a,b){w=a;h=b;g.innerHeight=h+48;g.__in.ev('size()')},key:(key,shiftKey=false)=>fire('keydown',{key,shiftKey}),hide(){g.document.hidden=true;for(const f of doc.visibilitychange)f();g.document.hidden=false}};
- return new Promise(r=>setImmediate(()=>{sim.frame(16);sim.frame(16);r(sim)}))}
+ return new Promise(r=>setImmediate(()=>{sim.ev('DAWN.at=[212,30];DAWN.k=1');sim.frame(16);sim.frame(16);r(sim)}))} // a test begins by day; the ones about the night say so
