@@ -3,7 +3,8 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),M=12,N=64,F=24;
 let gl=null,gpu=null; // one of these draws: WebGPU where the phone has it, WebGL otherwise
 const EYE=487; // depth of the viewer, in front of the glass
 // game mode: hoops to score through, and a marble with more weight. Without it, the jelly and the marble alone. The box is the same
-let game=true;try{const g=localStorage.getItem('marble-game');if(g)game=g==='on'}catch(e){}if(window.__game!==undefined)game=window.__game;
+// It never starts by itself (46-round.js)
+let game=false;if(window.__game!==undefined)game=window.__game;
 // the world: its shorter side is SIDE, its longer side follows the screen, and its depth is to the shorter side four to 1: a long well. The screen only zooms it (45-size.js): width, height and depth grow together
 const SIDE=424,BACK=1700,REST=140; // the back wall, and the depth where the marble lies
 let W=0,H=0,R=31,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:REST,vz:0,lift:0},q=[1,0,0,0],fing=new Map(),last={},flash=0,glitch=0,swap=-9,pal=0,seed=1;

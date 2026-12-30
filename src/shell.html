@@ -41,10 +41,33 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #again:active::after{transform:scale(.95)}
 button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24px}
 @media (prefers-reduced-motion:reduce){#dial,#ring,#mode .bat{transition:none!important}}
+/* after a round: the whole screen, made to be a screenshot. The room goes on, dim, behind it; only the two buttons take a touch */
+#end{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + clamp(14px,6vh,54px)) 24px 16px;text-align:center;color:#cfd6ff;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0004 2px 3px),radial-gradient(90% 55% at 50% 40%,#0508209c,#010208d9 78%);animation:on .3s steps(6)}
+@keyframes on{from{opacity:0;clip-path:inset(49% 0)}to{opacity:1;clip-path:inset(0)}}
+#end svg{display:block;overflow:visible}#end svg path{fill:currentColor}
+#end h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);outline:0}
+#endname{width:min(216px,56vw);color:#93a3ff;filter:drop-shadow(0 0 6px #5468ff)}
+#endhoop{position:relative;width:min(306px,78vw,42vh);aspect-ratio:1;display:grid;place-items:center;flex:none}
+#endhoop>svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 5px #5b70ff) drop-shadow(0 0 20px #4257ffaa)}
+#endhoop i{position:absolute;right:5%;bottom:5%;width:19%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 27%,#fff 0 8%,#fff0 16%),radial-gradient(circle at 66% 78%,#fff5,#fff0 34%),radial-gradient(circle at 40% 34%,var(--m),var(--n) 74%,#000 120%);box-shadow:0 0 26px 0 var(--m)}
+#endscore{color:#fff;filter:drop-shadow(0 0 3px #b9c5ff) drop-shadow(0 0 16px #6379ff)}#endscore svg{height:auto}#endscore.n1{width:23%}#endscore.n2{width:51%}#endscore.n3{width:62%}
+#endunder{display:grid;justify-items:center;gap:14px}#endunder p{margin:0;font-size:15px;letter-spacing:.05em}#endbest svg{height:17px}#endbest{color:#93a3ff}#end.record #endbest{color:#fff;filter:drop-shadow(0 0 8px #8093ff)}#end.record #endbest svg{height:22px}
+#enddo{width:min(320px,100%);display:grid;gap:10px}
+#end .b{pointer-events:auto;display:block;width:100%;min-height:52px;margin:0;padding:0 10px;border:0;border-radius:14px;font:600 17px/52px ui-monospace,Menlo,Consolas,monospace;color:#e6ebff;text-decoration:none;background:linear-gradient(#1a2050ee,#0d1130ee);box-shadow:inset 0 0 0 1px #7584ea99,inset 0 1px 0 #fff3;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+#end .b:active{filter:brightness(1.35)}#end #endagain{color:#05071a;background:linear-gradient(#dbe2ff,#8c9cff);box-shadow:0 0 20px -2px #7f92ff,inset 0 1px 0 #fff}#end .b:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:14px}
+#endsay{min-height:16px;font-size:13px;line-height:16px;color:#e6ebff}#endlink{white-space:nowrap;font-size:min(12px,3.5vw);letter-spacing:.02em;color:#aab5f5}
+#endtext{pointer-events:auto;width:100%;height:66px;padding:7px;border:1px solid #6675d8;border-radius:10px;resize:none;background:#02030a;color:#fff;font:13px/1.3 ui-monospace,Menlo,Consolas,monospace;-webkit-user-select:text;user-select:text}
+@media (max-height:600px){#endunder{gap:9px}#end .b{min-height:46px;line-height:46px}#endhoop{width:min(250px,70vw,38vh)}}
+@media (max-height:480px) and (orientation:landscape){#end{display:grid;grid-template:auto 1fr auto/1fr 1fr;padding:12px max(24px,env(safe-area-inset-right)) 8px max(24px,env(safe-area-inset-left));place-items:center;gap:0 20px}#endname{grid-area:1/2}#endhoop{grid-area:1/1/4/2;width:min(270px,72vh)}#endunder{grid-area:2/2;gap:8px}#enddo{grid-area:3/2;gap:7px}}
+@media (prefers-reduced-motion:reduce){#end{animation:none}}
 </style>
 <div id="stage"><canvas id="c" tabindex="0" role="application" aria-label="A glass marble floating in jelly. Drag it, push it with a finger, hold it to lift it out, or use the arrow keys."></canvas>
 <div id="dial"><div id="ring" role="slider" tabindex="-1" aria-label="Marble colour" aria-valuemin="0" aria-valuemax="359"></div></div>
 <button id="bead" class="set" type="button" aria-label="Marble colour" aria-expanded="false" aria-controls="dial"></button>
-<button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="Hoops"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.55" r="6.2" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/><circle cx="8" cy="8" r="6.2" fill="none" stroke="#2a2d34" stroke-width="1.5"/></svg></span></span></span></button>
+<button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="30 second game"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.55" r="6.2" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/><circle cx="8" cy="8" r="6.2" fill="none" stroke="#2a2d34" stroke-width="1.5"/></svg></span></span></span></button>
 <div id="told" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+<div id="end" role="dialog" aria-labelledby="endhead" aria-describedby="endbest" hidden><h2 id="endhead" tabindex="-1"></h2><div id="endname"></div>
+<div id="endhoop"><svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none"><path style="fill:none" stroke="#7387ff" stroke-width="7" d="M157.72 166.43A88 88 0 0 1 42.28 166.43M33.57 157.72A88 88 0 0 1 33.57 42.28M42.28 33.57A88 88 0 0 1 157.72 33.57M166.43 42.28A88 88 0 0 1 166.43 157.72"/><path style="fill:none" stroke="#eef1ff" stroke-width="2.4" d="M157.72 166.43A88 88 0 0 1 42.28 166.43M33.57 157.72A88 88 0 0 1 33.57 42.28M42.28 33.57A88 88 0 0 1 157.72 33.57M166.43 42.28A88 88 0 0 1 166.43 157.72"/><path style="fill:none" stroke="#6b7ef5" stroke-opacity=".6" stroke-width="1.2" d="M168.59 168.59A97 97 0 0 1 31.41 168.59M31.41 168.59A97 97 0 0 1 31.41 31.41M31.41 31.41A97 97 0 0 1 168.59 31.41M168.59 31.41A97 97 0 0 1 168.59 168.59M135.00 169.70A78 78 0 0 1 65.00 169.70M30.30 135.00A78 78 0 0 1 30.30 65.00M65.00 30.30A78 78 0 0 1 135.00 30.30M169.70 65.00A78 78 0 0 1 169.70 135.00"/></g></svg><div id="endscore"></div><i></i></div>
+<div id="endunder"><p aria-hidden="true">points in 30 seconds</p><div id="endbest" role="img"></div></div>
+<div id="enddo"><button id="endagain" class="b" type="button">Play again</button><a id="endsend" class="b" href="sms:">Send to a friend</a><textarea id="endtext" readonly hidden aria-label="Message to a friend"></textarea><div id="endsay" role="status"></div><div id="endlink">artibenitez.github.io/jelly-simulation</div></div></div>
 <div id="fail" hidden>This browser can't draw 3D graphics, so the marble can't be shown here.</div></div>
