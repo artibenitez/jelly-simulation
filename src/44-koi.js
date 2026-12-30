@@ -19,7 +19,7 @@ function koiNew(f,how){const len=KOIS.len[0]+(KOIS.len[1]-KOIS.len[0])*(f.big??=
 // guests: at most so many at the finger; shy: below this none comes; flee: the alarm that makes the shyest and the boldest bolt; bend: seconds of the first C; beat: of the strong strokes after it
 const MIND={guests:5,shy:.36,flee:[.07,.18],bend:.10,beat:[.35,.8],home:46};
 // a hard flick is seen, too, by those it does not reach: the nearest few start, a short turn away and two strokes, and soon forget it. So it is never without an answer
-const START={from:900,reach:430,few:3};
+const START={from:600,reach:430,few:3};
 function koiStart(){if(typeof puffs==='undefined')return;for(const o of puffs){if(o.seen)continue;o.seen=true;if(Math.hypot(...o.v)<START.from)continue;
  const near=KOI.map(f=>[Math.hypot(...f.at.map((x,i)=>x-o.p[i])),f]).filter(([d,f])=>d<START.reach&&f.mode==='swim'&&!(f.rest>0)&&!f.spare&&!f.bolt&&!asleep(f)&&f.at[0]>0&&f.at[0]<W).sort((a,c)=>a[0]-c[0]).slice(0,START.few);
  for(const[d,f]of near){koiFlee(f,o.p,.15+.25*(1-d/START.reach));f.wary=3+4*(1-f.bold)}}}
