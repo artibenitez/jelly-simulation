@@ -794,7 +794,7 @@ fn cf(I:vec3i,a:i32)->f32{var s=0.;for(var n=0;n<4;n++){var o=vec3i(0);o[(a+1)%3
 // ---------- WebGPU: a real fluid, thousands of motes and the picture, all on the graphics chip
 // ink: specks that the moving marble gathers on its front and sheds at both sides, as two thin lines in the room. The rest of the 20000 are dust
 const INK=8000;
-const WG_HEAD=`struct U{S:vec2f,t:f32,dt:f32,B:vec3f,fl:f32,Q:vec2f,V:vec2f,O0:vec4f,O1:vec4f,O2:vec4f,A:vec3f,gz:f32,C:vec3f,sd:f32,Z:vec2f,ce:f32,dk:f32,held:f32,calm:f32,nh:f32,pad:f32,G:array<vec4f,4>,GV:array<vec4f,4>,J:array<vec4f,4>,H:array<vec4f,8>,D:array<vec4f,64>,LN:vec4f,SP:vec3f,_a:f32,RO:vec3f,_b:f32,TX:vec3f,_c:f32,wb:vec4f,GS:array<vec4f,4>,JW:array<vec4f,4>,MA:vec4f,MC:vec4f,HC:vec4f,HA:vec4f,HF:vec4f,HT:vec4f,WV:vec4f,WA:vec4f,ZD:vec4f,O:vec4f,OR:vec4f,OU:vec4f,X:vec4f};
+const WG_HEAD=`struct U{S:vec2f,t:f32,dt:f32,B:vec3f,fl:f32,Q:vec2f,V:vec2f,O0:vec4f,O1:vec4f,O2:vec4f,A:vec3f,gz:f32,C:vec3f,sd:f32,Z:vec2f,ce:f32,dk:f32,held:f32,calm:f32,nh:f32,pad:f32,G:array<vec4f,4>,GV:array<vec4f,4>,J:array<vec4f,4>,H:array<vec4f,8>,D:array<vec4f,64>,LN:vec4f,SP:vec3f,_a:f32,RO:vec3f,_b:f32,TX:vec3f,_c:f32,wb:vec4f,GS:array<vec4f,4>,JW:array<vec4f,4>,MA:vec4f,MC:vec4f,HC:vec4f,HA:vec4f,HF:vec4f,HT:vec4f,WV:vec4f,WA:vec4f,ZD:vec4f,O:vec4f,OR:vec4f,OU:vec4f,X:vec4f,TR:array<vec4f,14>,IM:vec4f,FX:vec4f}; // TR: the way the marble came, newest first (on the screen, how wide there, how hot and how stirred). IM: the last blow on the back wall: where, how old, how hard. FX: the kick of a throw; how close the ring is to full
 @group(0) @binding(0) var<uniform> u:U;const M=${M}.;const CAM=${EYE}.;const INK=${INK}u;
 fn ey()->vec3f{return vec3f(u.S*.5,-CAM);} // the eye: straight in front of the window, always
 fn hs(p:vec2f)->f32{return fract(sin(dot(p,vec2f(41.3,289.1)))*43758.5);}
@@ -906,6 +906,8 @@ fn tank(o:vec3f,d:vec3f,w:f32)->vec3f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-
  if(back){let r=h.xy-u.wb.xy;let bd=length(r);let pr=nz(h.xy*.0085+vec2f(u.t*.05,-u.t*.03))*3.4+nz(h.xy*.021-vec2f(u.t*.04))*1.1+4.6*exp(-bd*bd/(u.B.z*u.B.z*7.));I+=smoothstep(.08,.025,abs(fract(pr*2.2)-.5))*(.050+lit*.62);
   if(u.ZD.w<.5){I+=textureSampleLevel(K,smp,h.xy/u.S,0.).b*(.34+lit*.8);}let z=(h.xy-u.wb.xy-vec2f(.5,.75)*u.B.z)/u.B.z;I+=exp(-dot(z,z)*2.6)*.16;}
  for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){I+=j.w*exp(-j.z*4.6)*exp(-abs(length(h-vec3f(j.xy,0.))-j.z*820.)*.09)*.15;}}
+ // a hard throw is seen to land: a glow where it struck, and one ring that runs out over the wall
+ if(back&&u.IM.w>.01){let l=length(h.xy-u.IM.xy);let a=u.IM.z;let k=u.IM.w;I+=k*(exp(-a*8.)*(exp(-l*l/(1400.+5200.*k))*1.15+gr*exp(-l*.008)*.5)+exp(-a*4.2)*exp(-abs(l-30.-a*(500.+500.*k))*.075)*.55);}
  var red=0.;if(u.HF.y>0.){if(back){let k=clock(h.xy)*u.HF.y;I=max(I*(1.-min(k*1.4,.8)),k);red=step(.001,u.HF.z)*smoothstep(.02,.10,k);}if(u.HF.z>0.){let k=u.HF.z*(exp(-sm*.03)*.06+exp(-sm*.2)*.20);I+=k;red=max(red,smoothstep(0.,.12,k));}} // in the last five seconds the far end of the room glows with it
  return vec3f(I,.3,red);}
 // the strokes of the fluid where a line crosses depth z, looked up in the field at w. x = light, y = cover, z = colour
@@ -918,11 +920,12 @@ fn jel(w:vec2f,z:f32)->vec3f{let S=u.S;let B=u.B;let gz=vec2f(8.4,6.);let row=fl
   let ve=fl.xy;let di=normalize(vec2f(1.,-.30)*150.+ve*select(-1.,1.,ve.x>=-150.));let qq=w-cc;let al=abs(dot(qq,di));let ac=abs(dot(qq,vec2f(-di.y,di.x)));let tk=mix(.45,2.45,m1);let lg=mix(1.,4.7,m1);
   let ms=smoothstep(lg+.4,lg-.4,al)*smoothstep(tk+.5,tk-.35,ac)*smoothstep(.05,.13,en);return vec3f(ms*(.15+.46*min(en,1.05)),ms,smoothstep(.70,.28,en));}
 // the strokes of the volume on a plane that faces the viewer. g = the point in that plane, in screen points at the marble's depth; X = the same point in the room; k = dist/focal; kn = which slice
+var<private> wake:f32=0.; // how much the marble has just stirred the fluid at this dot
 fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec4f{let gz=vec2f(8.4,6.);let gg=g+vec2f(3.1,2.3)*kn;let row=floor(gg.y/gz.y);let sh=abs(row%2.)*.5;let qq=gg-vec2f(floor(gg.x/gz.x+sh)+.5-sh,row+.5)*gz;
   let c=X-vec3f(qq*k,0.);let wall=-sdb(c.xy);let gl=min(c.z,u.ZD.x-c.z);if(wall<3.||gl<1.){return vec4f(0.);}
   let fl=textureSampleLevel(J3,smp,cell(c),0.);let main=select(.30,1.,kn==0.);let rr=length(c-u.wb.xyz);let n0=c.xy+c.z*vec2f(.9,.6);
   let cur=smoothstep(.60,.88,nz(n0*vec2f(.0065,.0105)+vec2f(u.t*.13,sin(u.t*.11)*1.5))*.72+nz(n0*vec2f(.017,.029)-vec2f(u.t*.2,u.t*.06))*.36);
-  var en=(fl.w*.92+shell(c)*.85+cur*(.28+.30*exp(-rr*.005))*main+exp(-max(rr-u.wb.w,0.)*.042)*.32)*smoothstep(3.,40.,wall);
+  var en=(fl.w*.92+wake*select(.35,1.,kn==0.)+shell(c)*.85+cur*(.28+.30*exp(-rr*.005))*main+exp(-max(rr-u.wb.w,0.)*.042)*.32)*smoothstep(3.,40.,wall);
   for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){en+=j.w*exp(-j.z*2.2)*exp(-abs(length(c-u.JW[i].xyz)-j.z*620.)*.030)*.24*select(.35,1.,kn==0.);}} // a hit starts at the wall itself, with its sound
   en=.95*(1.-exp(-en*1.15))*smoothstep(3.,14.,wall)*smoothstep(1.,14.,gl);let m1=min(en,1.);if(en<.05){return vec4f(0.);}
   let ve=fl.xy;let di=normalize(vec2f(1.,-.30)*150.+ve*select(-1.,1.,ve.x>=-150.));let al=abs(dot(qq,di));let ac=abs(dot(qq,vec2f(-di.y,di.x)));let tk=mix(.45,2.45,m1);let lg=mix(1.,4.7,m1);
@@ -951,6 +954,9 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  // the marble: always a perfect circle on the screen (true perspective would stretch it into an egg away from the middle), squashed along the last hit
  let an=vec2f(cos(u.Q.x),sin(u.Q.x));let qs=u.Q.y;let ql=vec2f(dot(pm,an)/(1.+qs),dot(pm,vec2f(-an.y,an.x))/(1.-qs*.6))/rs;let q=an*ql.x+vec2f(-an.y,an.x)*ql.y;
  let r2=dot(q,q);var tm=1e9;if(r2<1.){tm=1./mb.z-R*sqrt(1.-r2)/CAM;}
+ // the way it came: a hot thread in a paler sheath, along where it truly went, so that a throw too quick for the eye is still seen
+ var tr=0.;var hot=0.;if(u.TR[1].w>0.){for(var i=0;i<13;i++){let A=u.TR[i];let Z=u.TR[i+1];if(Z.w<=0.){break;}let ba=Z.xy-A.xy;let k=clamp(dot(p-A.xy,ba)/max(dot(ba,ba),.01),0.,1.);let w=max(mix(A.z,Z.z,k),.8);let q=length(p-A.xy-ba*k)/w;if(q>4.5){continue;}
+   let ha=mix(floor(A.w)/255.,floor(Z.w)/255.,k);let st=mix(fract(A.w),fract(Z.w),k);tr=max(tr,ha*(exp(-q*q*(15.-6.*ha))*(.25+1.15*ha)+exp(-q*q*1.6)*.20));hot=max(hot,ha*exp(-q*q*2.));wake=max(wake,st*exp(-q*q*.42)*1.1);}}
  if(face){let e=-sd;let calmly=smoothstep(0.,26.,e);let zm=clamp(u.wb.z,20.,u.ZD.x-30.);
   // the gel bends what is behind it: ripples from hits, drag behind the marble
   let q0=lies(eye+rd*((CAM+zm)/CAM));var w=vec2f(0.);
@@ -961,7 +967,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
    if(u.HF.y>0.&&u.HF.w>.02){let hc=on(u.HC.xyz);I*=mix(1.,mix(.40,1.,smoothstep(1.2,1.6,length(p-hc.xy)/(u.HC.w*hc.z))),min(u.HF.w,1.));}} // the clock steps back where the hoop hangs before it
   // the thick rim bends the room behind, gently; the gel itself is not bent
   // the fluid: planes facing the viewer, a quarter of the box apart. One rides at the marble's depth and takes the others with it; they fade in and out at both ends
-  var put=ho<=.01;
+  var put=ho<=.01;wake+=u.FX.y*u.FX.y*exp(-abs(d-u.X.w-14.)*.045)*.75;
   if(VOL){let D=u.ZD.x;let gp=D*.25;let sm=clamp(u.wb.z,D*.08,D*.88);let km=(CAM+sm)/CAM;
    for(var j=i32(floor((D-sm)/gp));j>=i32(ceil(-sm/gp));j--){let s=sm+f32(j)*gp;let k=(CAM+s)/CAM;let X=eye+r1*k;if((k>tm&&r2<.85)||sdw(X.xy,rest())>18.){continue;}
     if(!put&&k<th){put=true;red*=1.-ho;I=mix(I,max(I*.75,hI),ho);C=mix(C,.02,ho);T*=1.-ho*.75;}
@@ -971,6 +977,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
    let X=eye+r1*((CAM+10.)/CAM);let sw=-sdb(X.xy);if(sw>0.){let k=jel(lies(X),10.);let f=smoothstep(1.,16.,sw)*smoothstep(1.,14.,e);let v=k.x*f;I=max(I*(1.-k.y*f*.7),v);C=mix(C,k.z,k.y*f);veil=v;}}
   if(!put){red*=1.-ho;I=mix(I,max(I*.75,hI),ho);C=mix(C,.02,ho);T*=1.-ho*.75;}red*=1.-clamp(hG*2.2,0.,1.);I+=hG;
   I+=exp(-max(d-rs,0.)*.055)*.17;
+  {let a=tr*(1.-.9*ho);I+=a;T=max(T,min(max(a*2.,hot),1.));red*=1.-min(a*1.5,1.);}
   // the edge of the glass: one line, brighter toward the lamp, and a breath of light behind it
   let lit=.45+.55*dot(nn,normalize(vec2f(-.45,-.85)));G=exp(-e*.9)*smoothstep(-.3,.5,e)*(.44+.58*lit)+exp(-e*.09)*(.035+.07*max(lit,0.))+exp(-e*.12)*exp(-max(d-rs*1.1,0.)*.03)*.45;
   for(var i=0;i<4;i++){let g=u.GS[i];if(g.z>0.){let f=length(p-g.xy);I+=exp(-abs(f-g.z)*.9)*.95+exp(-f*.06)*.16;}}
@@ -978,14 +985,14 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  else{G=exp(-sd*.4)*.12;}
  if(tm<1.){I+=G;G=0.;} // the marble stands out of the glass
  // what the last few pictures leave behind a fast marble: four pale copies, each fainter
- {let V3=vec3f(u.V,u._c);let go=smoothstep(260.,900.,length(V3));if(go>0.&&tm>=1e8){let bend=vec3f(V3.z*u.SP.x,V3.z*u.SP.z,-V3.x*u.SP.x-V3.y*u.SP.z)*.00095*length(V3);for(var i=1;i<5;i++){let ta=.013*f32(i);let g=on(u.wb.xyz-V3*ta+bend*.5*ta*ta);let l=length(p-g.xy)/(R*g.z);let a=smoothstep(1.02,.94,l)*(.05+.22*l*l*l)*go*(1.-f32(i)*.2);I+=a;T=max(T,min(a*7.,1.));}}}
+ {let V3=vec3f(u.V,u._c);let go=smoothstep(260.,900.,length(V3))*(1.-smoothstep(2200.,4200.,length(V3)));if(go>0.&&tm>=1e8){let bend=vec3f(V3.z*u.SP.x,V3.z*u.SP.z,-V3.x*u.SP.x-V3.y*u.SP.z)*.00095*length(V3);for(var i=1;i<5;i++){let ta=.013*f32(i);let g=on(u.wb.xyz-V3*ta+bend*.5*ta*ta);let l=length(p-g.xy)/(R*g.z);let a=smoothstep(1.02,.94,l)*(.05+.22*l*l*l)*go*(1.-f32(i)*.2);I+=a;T=max(T,min(a*7.,1.));}}}
  // spun: bits of light fly off the marble the way it turns, and behind a throw two of them wind a corkscrew along the bent way it came
  let spa=abs(u.SP.x);let rol=abs(u.SP.z);if(max(spa,rol)>.03&&tm>=1e8){let sg=sign(u.SP.x);
   if(d<rs*3.8&&spa>.03){let r0=select(rs*1.03,max(rs*1.03,u.X.w+3.),u.X.z>0.);for(var i=0;i<12;i++){let f=f32(i);let ag=u.t*1.9+f*.083;let li=fract(ag);if(hs(vec2f(f,floor(ag)+3.))>spa*1.15-.12){continue;}let an=hs(vec2f(floor(ag),f*3.7))*6.2832;let di=vec2f(cos(an),sin(an));let ta=vec2f(-di.y,di.x)*sg;let go=li*rs*(.9+1.1*hs(vec2f(f*5.,floor(ag))));
     let z=pm-di*(r0+go*.22)-ta*go;let al=dot(z,ta);let ln=rs*.20*(1.-li)+1.;let k=exp(-pow(max(abs(al)-ln,0.)/1.1,2.)-pow(dot(z,di)/1.35,2.))*(1.-li)*1.7*min(spa*1.4,1.);I+=k;T=max(T,min(k*3.,1.));}}
   // topspin throws them up over the marble, backspin down under it
   if(rol>.03&&abs(pm.x)<rs*1.4&&d<rs*3.4){let up=-sign(u.SP.z);for(var i=0;i<7;i++){let f=f32(i);let ag=u.t*2.1+f*.143;let li=fract(ag);if(hs(vec2f(f+20.,floor(ag)))>rol*1.15-.12){continue;}let x=(hs(vec2f(floor(ag),f*5.3))-.5)*1.7*rs;let z=pm-vec2f(x*(1.+li*.25),up*(sqrt(max(rs*rs-x*x,0.))+li*rs*1.5));let ln=rs*.20*(1.-li)+1.;let k=exp(-pow(max(abs(z.y)-ln,0.)/1.1,2.)-z.x*z.x*.55)*(1.-li)*1.7*min(rol*1.4,1.);I+=k;T=max(T,min(k*3.,1.));}}
-  let V3=vec3f(u.V,u._c);let sp=length(V3);if(sp>260.&&spa>.03){let bend=vec3f(V3.z*u.SP.x,V3.z*u.SP.z,-V3.x*u.SP.x-V3.y*u.SP.z)*.00095*sp;for(var i=1;i<11;i++){let ta=.0085*f32(i);let g=on(u.wb.xyz-V3*ta+bend*.5*ta*ta);let w=u.SP.y-f32(i)*.62*sg;let ofs=vec2f(cos(w),sin(w))*R*g.z*.92;let s2=max(R*g.z*.10,.9);let z1=p-g.xy-ofs;let z2=p-g.xy+ofs;let k=(exp(-dot(z1,z1)/(s2*s2))+exp(-dot(z2,z2)/(s2*s2)))*(1.-f32(i)*.085)*spa*.7;I+=k;T=max(T,min(k*3.,1.));}}}
+  let V3=vec3f(u.V,u._c);let sp=length(V3);if(sp>260.&&spa>.03){let bend=vec3f(V3.z*u.SP.x,V3.z*u.SP.z,-V3.x*u.SP.x-V3.y*u.SP.z)*.00095*sp;for(var i=1;i<11;i++){let ta=min(.0085,38./sp)*f32(i);let g=on(u.wb.xyz-V3*ta+bend*.5*ta*ta);let w=u.SP.y-f32(i)*.62*sg;let ofs=vec2f(cos(w),sin(w))*R*g.z*.92;let s2=max(R*g.z*.10,.9);let z1=p-g.xy-ofs;let z2=p-g.xy+ofs;let k=(exp(-dot(z1,z1)/(s2*s2))+exp(-dot(z2,z2)/(s2*s2)))*(1.-f32(i)*.085)*spa*.7;I+=k;T=max(T,min(k*3.,1.));}}}
  {let far=exp(-max(d-rs,0.)*.012);let k=mix(u.fl,1.,max(.55*far,clamp(shell(eye+rd/mb.z),0.,1.)));I*=k;G*=k;} // fl: how much light the room has; between hoops it dims, the marble and the wave keep theirs
  if(tm<1e8){let cs=sqrt(1.-r2);let n=vec3f(q,-cs);let rf=refract(vec3f(0.,0.,1.),n,.72);let ex=n-2.*dot(rf,n)*rf;let no=normalize(ex);var bk=refract(rf,-no,1.38);if(dot(bk,bk)<.01){bk=reflect(rf,-no);}
   let bg=tank(u.wb.xyz+ex*R,bk,1.7);let key=normalize(vec3f(-.5,-.72,-.62));let lam=max(dot(n,key),0.);let rm=pow(1.-cs,2.6);let dz=u.wb.z/u.ZD.x;
@@ -996,8 +1003,11 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
   if(rol>.03){let sg=sign(u.SP.z);let ph=3.*(atan2(q.y,cs)+u.RO.x)+sg*2.2*abs(q.x);let k=min(rol*1.6,1.)*smoothstep(1.,.86,sqrt(r2));let c1=.5+.5*cos(ph);let c2=.5+.5*cos(ph-sg*1.15);E=E*(1.-.62*k*pow(c2,3.))+k*(.72*pow(c1,9.)+.16*pow(c1,2.5));}
   E=(E+max(u.HT.w-.5,0.)*.35)*(1.-.45*dz);let A=smoothstep(1.,.95,sqrt(r2))*(1.-ho*step(th,tm));red*=1.-A;I=mix(I,max(E,veil*max(dz,0.)*.9),A);C=mix(C,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);T=mix(T,1.,A);}
  // the power ring round the marble: X.w its radius (90-input.js), and the wider it opens the finer and quieter it is, so the light stays the same; it fills clockwise from the top, and burns when it is full
- if(u.X.z>0.){let full=step(.999,u.X.z);let wide=min(1.,(rs+9.)/u.X.w);let rr=u.X.w+full*sin(u.t*26.)*1.2;let band=1.-smoothstep(1.9*wide,3.1*wide,abs(d-rr));let an=fract(atan2(pm.x,-pm.y)/6.28318+1.);let on=1.-smoothstep(u.X.z-.004,u.X.z+.004,an);
+ if(u.X.z>0.){let full=step(.999,u.X.z);let wide=min(1.,(rs+9.)/u.X.w);let hz=u.FX.y;let rr=u.X.w+hz*hz*(1.-u.calm)*(sin(u.t*26.)*.9+sin(u.t*41.+pm.x*.05)*.8);let band=1.-smoothstep(1.9*wide,3.1*wide,abs(d-rr));let an=fract(atan2(pm.x,-pm.y)/6.28318+1.);let on=1.-smoothstep(u.X.z-.004,u.X.z+.004,an);
   let tick=step(.10,abs(fract(an*8.+.5)-.5)*2.);let m=band*wide*(.13+on*(.55+.35*u.X.z+.5*full))*mix(.35,1.,tick);let halo=exp(-abs(d-rr)*.16)*on*wide*wide*wide*(.10+.22*full);red*=1.-band;I=max(I*(1.-band*.7),m)+halo;T=max(T,max(band,min(halo*3.,1.)));C=mix(C,mix(.35,0.,u.X.z),band);}
+ // the last third is more than a hand can hold: the ring frays into short tongues that lean the way it fills, a thin outer ring closes in on it, and the fluid round it begins to boil
+ if(u.FX.y>.01){let hz=u.FX.y;let rr=u.X.w;let o=d-rr;let an=atan2(pm.y,pm.x);let sp3=an*3.8197-u.t*2.2+o*.05;let n1=.5+.5*sin(sp3*7.+2.*sin(sp3*2.+u.t*3.));let n2=.5+.5*sin(sp3*11.-u.t*7.);let lick=smoothstep(.35,1.,n1*.65+n2*.35);let ln=2.+hz*(5.+17.*lick);
+  let a=step(0.,o)*exp(-o/ln*1.6)*lick*hz*.95+step(0.,o)*exp(-o*.05)*hz*hz*.20+exp(-pow(o-46.*(1.-hz)-9.,2.)*.9)*hz*.45*(1.-smoothstep(.9,1.,hz)*.4);let k=a*(1.-.85*ho);I+=k;T=max(T,min(k*3.,1.));red*=1.-min(k*2.,1.);}
  // a flare across the picture when the ring is full, as cheap lenses and cheap games have it
  if(u.X.z>.6){let f=smoothstep(.6,1.,u.X.z);let a=exp(-abs(pm.y)*.55)*exp(-abs(pm.x)*.014)*.34*f*step(rs,d);I+=a;T=max(T,min(a*4.,1.));}
  let hol=holo(rd,p.y);I=I*(1.-.6*min(hol,1.))+hol;T=max(T,min(hol*2.,1.));C=mix(C,.12,min(hol*2.,1.));
@@ -1020,7 +1030,7 @@ blur:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var X:
 tube:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var X:texture_2d<f32>;@group(0) @binding(3) var Y:texture_2d<f32>;@group(0) @binding(4) var K:texture_2d<f32>;@group(0) @binding(5) var D:texture_2d<f32>;
 fn h1(n:f32)->f32{return fract(sin(n*91.7+u.sd)*4371.3);}
 @fragment fn fs(o:V)->@location(0) vec4f{let v=o.v;let z=v-.5;let r2=dot(z,z);let t=u.t*(1.-u.calm);let gz=u.gz;let fc=floor(o.p.xy);
- var q=v;let bn=floor(q.y*38.);let on=step(1.-gz*.5,h1(bn+floor(t*22.)));q.x+=on*(h1(bn+7.)-.5)*.30*gz;q.y+=step(1.-gz*.16,h1(floor(q.x*9.)+bn*13.+floor(t*18.)))*(h1(bn+3.)-.5)*.10*gz;
+ var q=.5+(v-.5)*(1.-u.FX.x);let bn=floor(q.y*38.);let on=step(1.-gz*.5,h1(bn+floor(t*22.)));q.x+=on*(h1(bn+7.)-.5)*.30*gz;q.y+=step(1.-gz*.16,h1(floor(q.x*9.)+bn*13.+floor(t*18.)))*(h1(bn+3.)-.5)*.10*gz;
  let ph=q.y*u.LN.x;q.x+=(h1(floor(ph+.5)%769.+floor(t*60.)%61.)-.5)*.24/u.Z.x; // no line starts exactly under the last
  // square dots with soft edges, one screen pixel wide: they stay even at any size. Red and blue miss green a little, more towards the corners
  let g=q*u.Z;let gi=floor(g+.5);let s=(gi+clamp((g-gi)*u.ce,vec2f(-.5),vec2f(.5)))/u.Z;let cv=(vec2f(.24+gz*6.*(1.+on),0.)+z*r2*4.6)/u.Z;
@@ -1040,7 +1050,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  const over={color:{srcFactor:'one',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}};
  const [advect,diverge,press,project,motes,dots,scene,grade,blurX,blurY,wideX,wideY,tube,koi]=await Promise.all([comp('advect'),comp('diverge'),comp('press'),comp('project'),comp('motes'),rend('dots',F16,{b:add,p:'triangle-strip'}),rend('scene',F16),rend('grade',F16),rend('blur',F16,{c:{dx:1.9,dy:0}}),rend('blur',F16,{c:{dx:0,dy:1.9}}),rend('blur',F16,{c:{dx:6.5,dy:0}}),rend('blur',F16,{c:{dx:0,dy:6.5}}),rend('tube',fmt),rend('koi',F16,{b:over})]);
  const ctx=c.getContext('webgpu');if(!ctx)throw Error('no canvas');ctx.configure({device:dev,format:fmt,alphaMode:'opaque'});
- const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),rep=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'}),ua=new Float32Array(120*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
+ const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),rep=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'}),ua=new Float32Array(136*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
  // 256 x 256 random heights, whole numbers of 1/1024 so that half floats hold them exactly
  const nt=dev.createTexture({size:[256,256],format:'r16float',usage:TU.TEXTURE_BINDING|TU.COPY_DST}),half=x=>{if(!x)return 0;const e=Math.floor(Math.log2(x));return(e+15<<10)|Math.round((x/2**e-1)*1024)};dev.queue.writeTexture({texture:nt},Uint16Array.from({length:65536},()=>half(Math.floor(Math.random()*1024)/1024)),{bytesPerRow:512},[256,256]);const NZ=nt.createView();
  // the fluid itself: the volume of 65-fluid3d.js. window.__flat=1 brings back the flat one of release 1.0, for looking at the two side by side; its two programs are only built when asked for
@@ -1057,12 +1067,23 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   const m=Math.min(1,256/Math.max(W,H)*1.6),fw=Math.round(W*.36*Math.max(m,.2)/8)*8||8,fh=Math.round(H*.36*Math.max(m,.2)/8)*8||8;for(const n of['f0','f1','p0','p1'])mk(n,fw,fh,F16,C0)}
  const bind=(p,id,r)=>{let g=groups.get(id);if(!g)groups.set(id,g=dev.createBindGroup({layout:p.getBindGroupLayout(0),entries:r.map(([b,x])=>({binding:b,resource:x}))}));return g};
  const U0=[0,{buffer:ub}];
- let inked='',busy=0,owed=0,held0=0,whirl=0,reel=0,seenSpin=0,seenRoll=0,inkAt=0,inkDue=0,room=1; // never queue frames faster than the chip can draw them
+ let inked='',busy=0,owed=0,held0=0,whirl=0,reel=0,seenSpin=0,seenRoll=0,inkAt=0,inkDue=0,room=1,kickAt=9,kickBy=0,was=0,from={x:0,y:0,z:0},blow={x:0,y:0,age:9,by:0};const way=[];
+ // how strong a speed is, 0 a weak throw, 1 a full one, by the arm's own ladder; squared, so half a load stays clearly less than a whole one
+ const might=v=>clamp(Math.log(Math.max(v,1)/THROW.min)/Math.log(THROW.max/THROW.min),0,1),HOT=.30,STIR=.9; // seconds the thread glows, at most, and the fluid stays stirred // never queue frames faster than the chip can draw them
  return{dev,hits:[],draw(dt,real=dt){if(dead||!W)return;owed+=dt;held0+=real;this.busy=busy;if(busy>2)return;stats.drawn++;dt=owed;owed=0;real=held0;held0=0;alloc();if(f3){f3.real=dt;if(f3.fit(W-2*M,H-2*M,BACK)){J3=f3.vol.createView();groups.clear()}}const hits=this.hits.splice(0,4);this.hits.length=0;dt=Math.min(dt,.034);
   const[a,x,y,z]=q,m_=lie(),mz=(EYE+b.z)/EYE; // mz: from the glass to the plane of the marble
   ua.fill(0);ua.set([W,H,t%900,dt, m_.x,m_.y,m_.r,room=ROUND.phase==='over'?room+(.92-room)*(1-Math.exp(-real*4)):dim, b.a,b.s,b.vx,b.vy, 1-2*(y*y+z*z),2*(x*y-a*z),2*(x*z+a*y),0, 2*(x*y+a*z),1-2*(x*x+z*z),2*(y*z-a*x),0, 2*(x*z-a*y),2*(y*z+a*x),1-2*(x*x+y*y),0, ...colA,glitch, ...colB,seed, lw,lh,cell,window.__clean?0:Math.exp(-real*20), holder===null?0:1,calm?1:0,hits.length,wall.some(w=>w.d.some(x=>Math.abs(x)>.12))?1:0]);
   let i=0;for(const[id,f]of fing)if(i<4){ua.set([f.tx,f.ty,id!==holder?F:0,0],40+i*4);ua.set([f.vx,f.vy,F,1],56+i*4);ua.set([f.tx,f.ty,id!==holder?F:0,0],396+i*4);i++}
   rip.forEach((o,j)=>{if(o.a<1.6){ua.set([o.x,o.y,o.a,o.f],72+j*4);ua.set([o.wx,o.wy,o.wz,0],412+j*4)}});hits.forEach((h,j)=>{ua.set([h.x,h.y,h.f,h.n,h.nx,h.ny,spark,h.w?1:.35],88+j*8);spark=(spark+h.n)%4096});for(let n=0;n<N;n++)for(let k=0;k<4;k++)ua[120+n*4+k]=wall[k].d[n];
+  // the way it came: a point every so often, the corners at the walls, and always where it is now
+  {const v=Math.hypot(b.vx,b.vy,b.vz),h=might(v)**1.7,mine=holder!==null,now={x:b.x,y:b.y,z:b.z,age:0,h:v<900?0:mine?.26:.30+.70*h,w:v<900?0:mine?.12:.22+.55*h};
+   for(const o of way)o.age+=real;blow.age+=real;kickAt+=real;
+   if(!mine&&v>was*1.5&&v>THROW.min*.9){const q=might(v);if(q>.55){kickAt=0;kickBy=(q-.55)/.45}way.length=0;way.push({...from,age:0,h:now.h,w:now.w})}
+   for(const o of hits)if(o.w&&o.n>0){way.unshift({x:o.wx-o.rx*R,y:o.wy-o.ry*R,z:o.wz-o.nz*R,age:0,h:Math.max(now.h,way[0]?way[0].h:0),w:Math.max(now.w,way[0]?way[0].w:0)});if(o.nz>0){const q=might(was);if(q>.15)blow={x:o.wx,y:o.wy,age:0,by:q**2.2*(calm?.5:1)}}}
+   was=v;from={x:b.x,y:b.y,z:b.z};while(way.length&&way[way.length-1].age>STIR)way.pop();
+   [now,...way].slice(0,14).forEach((o,i)=>{const k=EYE/Math.max(60,EYE+o.z),p={x:W/2+(o.x-W/2)*k,y:H/2+(o.y-H/2)*k,s:k},g=o.h*Math.max(0,1-o.age/(HOT*(.55+.45*o.h)))**1.5,s=o.w*Math.max(0,1-o.age/STIR);if(g>0||s>0)ua.set([p.x,p.y,R*p.s,Math.floor(clamp(g,0,1)*255)+Math.min(.99,Math.max(s,.001))],480+i*4)});
+   if(now.w>0&&(!way.length||Math.hypot(way[0].x-b.x,way[0].y-b.y,way[0].z-b.z)>110)){way.unshift(now);if(way.length>13)way.length=13}
+   ua.set([blow.x,blow.y,blow.age,blow.age<1.2?blow.by:0],536);const load=mine?b.power:0,k=kickAt<.5&&!calm?.024*kickBy*Math.min(1,kickAt/.03)*Math.exp(-Math.max(0,kickAt-.03)/.075):0;ua.set([k,clamp((load-.66)/.34,0,1)],540)}
   ua.set(beam(flip),376);{const k=Math.exp(-dt*(holder!==null?7:1.2)),keep=(old,now)=>Math.abs(now)>=Math.abs(old*k)?now:old*k;seenSpin=keep(seenSpin,b.spin||0);seenRoll=keep(seenRoll,b.roll||0)}whirl=(whirl+seenSpin*17*dt)%6.2831853;reel=(reel+seenRoll*17*dt)%6.2831853;ua.set([seenSpin,whirl,seenRoll],380);ua[384]=reel; // the eye keeps the whirl a little longer than the fluid lets it push
  ua.set([b.x,b.y,b.z,R],392);ua.set([...marA,0,...marB,0],428);
   ua[476]=game?Math.min(1,.35+(holder!==null?.65:0)+Math.hypot(b.vx,b.vy,b.vz)/900):0;ua[477]=hoop&&!hoop.won?Math.min(1,hoop.grow):0;ua[478]=holder!==null&&b.power>0?b.power:0;ua[479]=ringAt();ua[460]=BACK;ua[461]=hw;ua[462]=hh;{const o=hologram();if(o){ua.set([...o.at,o.open,...o.right,o.cell/HOLO.z,...o.up,o.a],464)}ua[463]=scoreOn>.02?1:0}
