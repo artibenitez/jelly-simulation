@@ -4,7 +4,7 @@ Thirty seconds. One glass marble. A dark tank of glowing fluid, hoops that float
 
 Flick to throw. Hold a finger still to call the marble back, circle it for spin, let go to throw it in a curve. A hoop is worth two points, three with spin. The switch in the lower left starts the clock; the jewel in the corner changes the color. When time is up, text your score to a friend.
 
-Play: https://artibenitez.github.io/jelly-simulation/
+Play: https://artibenitez.github.io/koi-gauntlet/
 
 ## How it is made
 - `src/` is the source, `build.py` joins it into `index.html`, the one file the site serves. No dependencies.

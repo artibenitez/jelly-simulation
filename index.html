@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="The Koi Gauntlet"><meta property="og:description" content="30 seconds. How many hoops can you hit?">
-<meta property="og:type" content="website"><meta property="og:url" content="https://artibenitez.github.io/jelly-simulation/"><meta name="description" content="Flick the marble. Mind the koi. 30 seconds. How many hoops can you hit?">
+<meta property="og:type" content="website"><meta property="og:url" content="https://artibenitez.github.io/koi-gauntlet/"><meta name="description" content="Flick the marble. Mind the koi. 30 seconds. How many hoops can you hit?">
 <link rel="icon" href="data:,">
 </head><body>
 <title>The Koi Gauntlet</title>
@@ -77,7 +77,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 <div id="end" role="dialog" aria-labelledby="endhead" aria-describedby="endbest" hidden><h2 id="endhead" tabindex="-1"></h2><div id="endname"></div>
 <div id="endhoop"><svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none"><path style="fill:none" stroke="#7387ff" stroke-width="7" d="M157.72 166.43A88 88 0 0 1 42.28 166.43M33.57 157.72A88 88 0 0 1 33.57 42.28M42.28 33.57A88 88 0 0 1 157.72 33.57M166.43 42.28A88 88 0 0 1 166.43 157.72"/><path style="fill:none" stroke="#eef1ff" stroke-width="2.4" d="M157.72 166.43A88 88 0 0 1 42.28 166.43M33.57 157.72A88 88 0 0 1 33.57 42.28M42.28 33.57A88 88 0 0 1 157.72 33.57M166.43 42.28A88 88 0 0 1 166.43 157.72"/><path style="fill:none" stroke="#6b7ef5" stroke-opacity=".6" stroke-width="1.2" d="M168.59 168.59A97 97 0 0 1 31.41 168.59M31.41 168.59A97 97 0 0 1 31.41 31.41M31.41 31.41A97 97 0 0 1 168.59 31.41M168.59 31.41A97 97 0 0 1 168.59 168.59M135.00 169.70A78 78 0 0 1 65.00 169.70M30.30 135.00A78 78 0 0 1 30.30 65.00M65.00 30.30A78 78 0 0 1 135.00 30.30M169.70 65.00A78 78 0 0 1 169.70 135.00"/></g></svg><div id="endscore"></div><i></i></div>
 <div id="endunder"><p aria-hidden="true">points in 30 seconds</p><div id="endbest" role="img"></div></div>
-<div id="enddo"><button id="endagain" class="b" type="button">Play again</button><a id="endsend" class="b" href="sms:">Send to a friend</a><textarea id="endtext" readonly hidden aria-label="Message to a friend"></textarea><div id="endsay" role="status"></div><div id="endlink">artibenitez.github.io/jelly-simulation</div></div></div>
+<div id="enddo"><button id="endagain" class="b" type="button">Play again</button><a id="endsend" class="b" href="sms:">Send to a friend</a><textarea id="endtext" readonly hidden aria-label="Message to a friend"></textarea><div id="endsay" role="status"></div><div id="endlink">artibenitez.github.io/koi-gauntlet</div></div></div>
 <div id="fail" hidden>This browser can't draw 3D graphics, so the marble can't be shown here.</div></div>
 <script>{
 
@@ -424,7 +424,7 @@ function roundStep(s){if(ROUND.phase==='off')return;if(!(s>0)||s>.5)s=0;ROUND.ag
 
 /* ===== 47-share.js ===== */
 // ---------- after the round: a screen worth a screenshot, with two buttons: play again, and send to a friend. Nothing leaves the phone by itself: the player picks the friend and presses send. No server, nothing collected; the best score stays on this device
-const LINK='https://artibenitez.github.io/jelly-simulation/',shareText=()=>score?`I scored ${score} in THE KOI GAUNTLET. You get 30 seconds. Beat me:`:'THE KOI GAUNTLET beat me: 30 seconds, no points. Your turn:';
+const LINK='https://artibenitez.github.io/koi-gauntlet/',shareText=()=>score?`I scored ${score} in THE KOI GAUNTLET. You get 30 seconds. Beat me:`:'THE KOI GAUNTLET beat me: 30 seconds, no points. Your turn:';
 // words in the toy's own dots, as a small drawing
 const dots=s=>{let x=0,p='';for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{const w=gw(ch);for(let i=0;i<w;i++)if(r>>(w-1-i)&1)p+=`M${x+i} ${j}h.88v.88h-.88z`});x+=gw(ch)+1}return`<svg viewBox="0 0 ${x-1} 5" aria-hidden="true"><path d="${p}"/></svg>`};
 {const card=$('end'),a=$('endsend'),box=$('endtext'),say=t=>{$('endsay').textContent=t},ua=navigator.userAgent||'',apple=/iP(hone|ad|od)/.test(ua)||/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1,phone=apple||/Android/.test(ua);

@@ -1,5 +1,5 @@
 // ---------- after the round: a screen worth a screenshot, with two buttons: play again, and send to a friend. Nothing leaves the phone by itself: the player picks the friend and presses send. No server, nothing collected; the best score stays on this device
-const LINK='https://artibenitez.github.io/jelly-simulation/',shareText=()=>score?`I scored ${score} in THE KOI GAUNTLET. You get 30 seconds. Beat me:`:'THE KOI GAUNTLET beat me: 30 seconds, no points. Your turn:';
+const LINK='https://artibenitez.github.io/koi-gauntlet/',shareText=()=>score?`I scored ${score} in THE KOI GAUNTLET. You get 30 seconds. Beat me:`:'THE KOI GAUNTLET beat me: 30 seconds, no points. Your turn:';
 // words in the toy's own dots, as a small drawing
 const dots=s=>{let x=0,p='';for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{const w=gw(ch);for(let i=0;i<w;i++)if(r>>(w-1-i)&1)p+=`M${x+i} ${j}h.88v.88h-.88z`});x+=gw(ch)+1}return`<svg viewBox="0 0 ${x-1} 5" aria-hidden="true"><path d="${p}"/></svg>`};
 {const card=$('end'),a=$('endsend'),box=$('endtext'),say=t=>{$('endsay').textContent=t},ua=navigator.userAgent||'',apple=/iP(hone|ad|od)/.test(ua)||/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1,phone=apple||/Android/.test(ua);
