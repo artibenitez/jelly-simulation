@@ -113,7 +113,7 @@ fn tank(o:vec3f,d:vec3f,w:f32)->vec3f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-
  if(back){let r=h.xy-u.wb.xy;let bd=length(r);let pr=nz(h.xy*.0085+vec2f(u.t*.05,-u.t*.03))*3.4+nz(h.xy*.021-vec2f(u.t*.04))*1.1+4.6*exp(-bd*bd/(u.B.z*u.B.z*7.));I+=smoothstep(.08,.025,abs(fract(pr*2.2)-.5))*(.050+lit*.62);
   if(u.ZD.w<.5){I+=textureSampleLevel(K,smp,h.xy/u.S,0.).b*(.34+lit*.8);}let z=(h.xy-u.wb.xy-vec2f(.5,.75)*u.B.z)/u.B.z;I+=exp(-dot(z,z)*2.6)*.16;}
  for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){I+=j.w*exp(-j.z*4.6)*exp(-abs(length(h-vec3f(j.xy,0.))-j.z*820.)*.09)*.15;}}
- var red=0.;if(u.HF.y>0.){if(back){let k=clock(h.xy)*u.HF.y;I=max(I*(1.-min(k*1.4,.8)),k);red=step(.001,u.HF.z)*smoothstep(.02,.10,k);}if(u.HF.z>0.){let k=u.HF.z*(exp(-sm*.012)*.20+exp(-sm*.2)*.35);I+=k;red=max(red,smoothstep(0.,.12,k));}} // in the last five seconds the far end of the room glows with it
+ var red=0.;if(u.HF.y>0.){if(back){let k=clock(h.xy)*u.HF.y;I=max(I*(1.-min(k*1.4,.8)),k);red=step(.001,u.HF.z)*smoothstep(.02,.10,k);}if(u.HF.z>0.){let k=u.HF.z*(exp(-sm*.03)*.06+exp(-sm*.2)*.20);I+=k;red=max(red,smoothstep(0.,.12,k));}} // in the last five seconds the far end of the room glows with it
  return vec3f(I,.3,red);}
 // the strokes of the fluid where a line crosses depth z, looked up in the field at w. x = light, y = cover, z = colour
 fn jel(w:vec2f,z:f32)->vec3f{let S=u.S;let B=u.B;let gz=vec2f(8.4,6.);let row=floor(w.y/gz.y);let sh=abs(row%2.)*.5;let cc=vec2f(floor(w.x/gz.x+sh)+.5-sh,row+.5)*gz;
@@ -164,7 +164,9 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
   for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){let q=q0-j.xy;let l=length(q)+.01;let f=l-j.z*820.;w+=q/l*sin(f*.075)*exp(-abs(f)*.016)*j.w*exp(-j.z*2.6)*12.*calmly;}} // above 13 the picture would fold
   let qb=q0-B.xy;w-=u.V*min(1.,1900./max(length(u.V),1.))*.030*exp(-dot(qb,qb)/(B.z*B.z*4.5))*calmly;
   var nn=vec2f(0.);if(e<60.){nn=nrm(p);}let p1=p+w;let r1=vec3f(p1-S*.5,CAM);
-  if(r2>.9||tm>=1e8){let z=tank(eye,normalize(r1-vec3f(nn*exp(-e*.075)*9.,0.)),1.05);I=z.x;C=z.y;red=z.z;} // the thick rim bends the room behind, gently; the gel itself is not bent
+  if(r2>.9||tm>=1e8){let z=tank(eye,normalize(r1-vec3f(nn*exp(-e*.075)*9.,0.)),1.05);I=z.x;C=z.y;red=z.z;
+   if(u.HF.y>0.&&u.HF.w>.02){let hc=on(u.HC.xyz);I*=mix(1.,mix(.40,1.,smoothstep(1.2,1.6,length(p-hc.xy)/(u.HC.w*hc.z))),min(u.HF.w,1.));}} // the clock steps back where the hoop hangs before it
+  // the thick rim bends the room behind, gently; the gel itself is not bent
   // the fluid: planes facing the viewer, a quarter of the box apart. One rides at the marble's depth and takes the others with it; they fade in and out at both ends
   var put=ho<=.01;
   if(VOL){let D=u.ZD.x;let gp=D*.25;let sm=clamp(u.wb.z,D*.08,D*.88);let km=(CAM+sm)/CAM;
@@ -174,7 +176,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
     let c=z.y*min(q,1.);let v=z.x*q;I=max(I*(1.-c*.8),v);red*=1.-c*.7;C=mix(C,z.z,c);T=max(T,z.w*c);if(k<tm){veil=max(veil,v);}}
   }else{ // flat: one layer of strokes just behind the glass
    let X=eye+r1*((CAM+10.)/CAM);let sw=-sdb(X.xy);if(sw>0.){let k=jel(lies(X),10.);let f=smoothstep(1.,16.,sw)*smoothstep(1.,14.,e);let v=k.x*f;I=max(I*(1.-k.y*f*.7),v);C=mix(C,k.z,k.y*f);veil=v;}}
-  if(!put){red*=1.-ho;I=mix(I,max(I*.75,hI),ho);C=mix(C,.02,ho);T*=1.-ho*.75;}I+=hG;
+  if(!put){red*=1.-ho;I=mix(I,max(I*.75,hI),ho);C=mix(C,.02,ho);T*=1.-ho*.75;}red*=1.-clamp(hG*2.2,0.,1.);I+=hG;
   I+=exp(-max(d-rs,0.)*.055)*.17;
   // the edge of the glass: one line, brighter toward the lamp, and a breath of light behind it
   let lit=.45+.55*dot(nn,normalize(vec2f(-.45,-.85)));G=exp(-e*.9)*smoothstep(-.3,.5,e)*(.44+.58*lit)+exp(-e*.09)*(.035+.07*max(lit,0.))+exp(-e*.12)*exp(-max(d-rs*1.1,0.)*.03)*.45;
@@ -262,10 +264,10 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   const m=Math.min(1,256/Math.max(W,H)*1.6),fw=Math.round(W*.36*Math.max(m,.2)/8)*8||8,fh=Math.round(H*.36*Math.max(m,.2)/8)*8||8;for(const n of['f0','f1','p0','p1'])mk(n,fw,fh,F16,C0)}
  const bind=(p,id,r)=>{let g=groups.get(id);if(!g)groups.set(id,g=dev.createBindGroup({layout:p.getBindGroupLayout(0),entries:r.map(([b,x])=>({binding:b,resource:x}))}));return g};
  const U0=[0,{buffer:ub}];
- let inked='',busy=0,owed=0,held0=0,whirl=0,reel=0,seenSpin=0,seenRoll=0,inkAt=0,inkDue=0; // never queue frames faster than the chip can draw them
+ let inked='',busy=0,owed=0,held0=0,whirl=0,reel=0,seenSpin=0,seenRoll=0,inkAt=0,inkDue=0,room=1; // never queue frames faster than the chip can draw them
  return{dev,hits:[],draw(dt,real=dt){if(dead||!W)return;owed+=dt;held0+=real;this.busy=busy;if(busy>2)return;stats.drawn++;dt=owed;owed=0;real=held0;held0=0;alloc();if(f3){f3.real=dt;if(f3.fit(W-2*M,H-2*M,BACK)){J3=f3.vol.createView();groups.clear()}}const hits=this.hits.splice(0,4);this.hits.length=0;dt=Math.min(dt,.034);
   const[a,x,y,z]=q,m_=lie(),mz=(EYE+b.z)/EYE; // mz: from the glass to the plane of the marble
-  ua.fill(0);ua.set([W,H,t%900,dt, m_.x,m_.y,m_.r,dim, b.a,b.s,b.vx,b.vy, 1-2*(y*y+z*z),2*(x*y-a*z),2*(x*z+a*y),0, 2*(x*y+a*z),1-2*(x*x+z*z),2*(y*z-a*x),0, 2*(x*z-a*y),2*(y*z+a*x),1-2*(x*x+y*y),0, ...colA,glitch, ...colB,seed, lw,lh,cell,window.__clean?0:Math.exp(-real*20), holder===null?0:1,calm?1:0,hits.length,wall.some(w=>w.d.some(x=>Math.abs(x)>.12))?1:0]);
+  ua.fill(0);ua.set([W,H,t%900,dt, m_.x,m_.y,m_.r,room=ROUND.phase==='over'?room+(.92-room)*(1-Math.exp(-real*4)):dim, b.a,b.s,b.vx,b.vy, 1-2*(y*y+z*z),2*(x*y-a*z),2*(x*z+a*y),0, 2*(x*y+a*z),1-2*(x*x+z*z),2*(y*z-a*x),0, 2*(x*z-a*y),2*(y*z+a*x),1-2*(x*x+y*y),0, ...colA,glitch, ...colB,seed, lw,lh,cell,window.__clean?0:Math.exp(-real*20), holder===null?0:1,calm?1:0,hits.length,wall.some(w=>w.d.some(x=>Math.abs(x)>.12))?1:0]);
   let i=0;for(const[id,f]of fing)if(i<4){ua.set([f.tx,f.ty,id!==holder?F:0,0],40+i*4);ua.set([f.vx,f.vy,F,1],56+i*4);ua.set([f.tx,f.ty,id!==holder?F:0,0],396+i*4);i++}
   rip.forEach((o,j)=>{if(o.a<1.6){ua.set([o.x,o.y,o.a,o.f],72+j*4);ua.set([o.wx,o.wy,o.wz,0],412+j*4)}});hits.forEach((h,j)=>{ua.set([h.x,h.y,h.f,h.n,h.nx,h.ny,spark,h.w?1:.35],88+j*8);spark=(spark+h.n)%4096});for(let n=0;n<N;n++)for(let k=0;k<4;k++)ua[120+n*4+k]=wall[k].d[n];
   ua.set(beam(flip),376);{const k=Math.exp(-dt*(holder!==null?7:1.2)),keep=(old,now)=>Math.abs(now)>=Math.abs(old*k)?now:old*k;seenSpin=keep(seenSpin,b.spin||0);seenRoll=keep(seenRoll,b.roll||0)}whirl=(whirl+seenSpin*17*dt)%6.2831853;reel=(reel+seenRoll*17*dt)%6.2831853;ua.set([seenSpin,whirl,seenRoll],380);ua[384]=reel; // the eye keeps the whirl a little longer than the fluid lets it push
