@@ -1,6 +1,6 @@
 // ---------- waking up: a phone may need many seconds to build the programs of the picture, or refuse one. Either way it is said, never left black
 // step: a mark with its time; bad: something the chip refused. #check in the address shows it all as text, to be read out or photographed
-const BOOT={t0:performance.now(),log:[],bad:[],n:0,of:15,done:false,check:/check/.test(location.hash),
+const BOOT={t0:performance.now(),log:[],bad:[],n:0,of:16,done:false,check:/check/.test(location.hash),
  step(s){this.log.push(((performance.now()-this.t0)/1000).toFixed(1)+'s '+s);this.show()},
  err(s){s=String(s).replace(/\s+/g,' ').slice(0,400);if(this.bad.length<6&&!this.bad.includes(s)){this.bad.push(s);this.log.push('!! '+s)}this.show()},
  // what the phone's own reader of programs has against one, with the place
