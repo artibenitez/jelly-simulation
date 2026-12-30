@@ -22,7 +22,7 @@ function letGo([x,y],f){const s0=Math.hypot(x,y),s=s0>FLICK.from?s0:0,shot=f.sho
  if(b.z>REACH||!s&&!shot&&!b.spin){const w=f.was&&b.hold<.14?f.was:[0,0,0],k=b.z>REACH?.25:0;b.vx=w[0]||b.vx*k;b.vy=w[1]||b.vy*k;b.vz=w[2]||b.vz*k;b.spin=0;return} // not in your hand yet, or only touched: let go of, not thrown
  // the strength is the ring's or the flick's, whichever is more; every notch of the ring is the same step up, about a fifth faster. The way is the line of sight, and a flick carries on past the finger the way it went
  b.curve=b.spin;const q=Math.max(shot,Math.min(1,s/FLICK.full)),v=arm(q),{ray}=under(f.tx,f.ty),{right:r,up:p,focal}=view(),k=s?Math.min(FLICK.most,(s-FLICK.from)*FLICK.on)/focal/s:0,d=ray.map((e,i)=>e+(r[i]*x+p[i]*y)*k),l=Math.hypot(...d);
- [b.vx,b.vy,b.vz]=d.map(e=>e/l*v);whoosh(q)}
+ const to=d.map(e=>e/l*v);[b.vx,b.vy,b.vz]=s?help(to,b.spin):to;whoosh(q)}
 // 7. Spin. While you hold it, circles of the finger wind the marble up: b.spin, -1 to 1. Clockwise as you see it is plus and bends the throw to your RIGHT; counterclockwise is minus and bends it to your left, the exact mirror
 // The force is Rubinow and Keller's for a ball spinning in thick fluid: across the way it flies, as strong as spin times speed. So the path turns at a rate set by the spin alone, a slow throw bends as readily as a fast one, and speed is neither won nor lost
 // The jelly brakes a spin 10/3 times as fast as it brakes the flight (torque 8 pi mu r^3 against drag 6 pi mu r, for a solid ball), so every curve runs out by itself

@@ -1,5 +1,12 @@
 # Changelog
 
+## Studio, not released: The Koi Gauntlet (2026-12-29)
+- A new name, and a game: the switch starts thirty seconds to score as high as you can. SIMULATION INITIATED types itself on, the room dims behind it, and the clock counts down to the hundredth in big figures on the back wall, red and pulsing from five. A throw in the air at zero still counts. The page opens as the quiet toy.
+- The end screen, made to be screenshot: score, best, Play again, Send to a friend (a text message, already written, with the score and the link; you pick the friend and send it). Nothing is collected; the best score stays on the device.
+- Shooter hands: nothing touches the marble in flight. A still finger anywhere calls it back to the glass. Every flick throws, also from beside the marble, after circling it, and when the finger rests a moment before it lifts.
+- The box is a fifth shallower. Hoops get smaller from halfway and drift in the last ten seconds; the glow that says a throw would score knows it. The next hoop comes sooner.
+- A new hoop: eight glass blocks, turning slowly, that close into a whole ring when a throw would score.
+
 ## 1.4.1, real koi (2026-12-29)
 - The koi have the carp's shape announced in 1.4.0; by a mistake that release still drew the old one.
 - Eight coats after real varieties, painted scale by scale: large on the shoulder, small towards the tail, a pored side line, bare heads, red that is soft in front and sharp behind. Two of a kind differ.
