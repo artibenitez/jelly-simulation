@@ -16,7 +16,7 @@ function koiNew(f,how){const len=kS.len[0]+(kS.len[1]-kS.len[0])*(f.big??=kr())*
 // ---------- the garden: what a finger is to a koi. It feels only how fast the fluid moves where it is: stirAt() (48-stir.js). Quiet draws it, haste drives it off
 // bold, 0 to 1, is its own for the whole visit. A bold one comes at once and stays, flees only from a stronger push and is back sooner; a shy one never comes at all. Observed so of koi and other fish (research/koi-minds.md), though nobody has measured koi
 // guests: at most so many at the finger; shy: below this none comes; flee: the alarm that makes the shyest and the boldest bolt; bend: seconds of the first C; beat: of the strong strokes after it
-const MIND={guests:5,shy:.36,flee:[.06,.26],bend:.10,beat:[.35,.8],home:46};
+const MIND={guests:5,shy:.36,flee:[.07,.18],bend:.10,beat:[.35,.8],home:46};
 function koiFeel(f,h){f.wary=Math.max(0,(f.wary||0)-h);f.bored=Math.max(0,(f.bored||0)-h);
  const S=stirAt(...f.at),s=S.alarm,q=MIND.flee[0]+(MIND.flee[1]-MIND.flee[0])*f.bold;
  if(s>q&&!(f.bolt&&f.bolt.t<.6)){ // away from what moved the fluid, a little to its own side, never towards your eye
@@ -68,7 +68,7 @@ function koiMind(f,h){f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.a
  f.lag[0]=f.yaw;f.tilt[0]=f.pitch;const flow=Math.min(.9,(f.v/(f.len/7)+1.5)*h);for(let i=6;i>0;i--){f.lag[i]+=(f.lag[i-1]-f.lag[i])*flow;f.tilt[i]+=(f.tilt[i-1]-f.tilt[i])*flow}
  for(let i=1;i<7;i++){f.lag[i]=f.lag[i-1]+clamp(f.lag[i]-f.lag[i-1],-.3,.3);f.tilt[i]=f.tilt[i-1]+clamp(f.tilt[i]-f.tilt[i-1],-.2,.2)}
  const c=Math.cos(f.pitch);f.dir=[c*Math.sin(f.yaw),Math.sin(f.pitch),c*Math.cos(f.yaw)];for(let a=0;a<3;a++)f.at[a]+=f.dir[a]*f.v*h;f.roll+=(clamp(f.w*.28,-.45,.45)-f.roll)*(1-Math.exp(-5*h));koiBody(f);
- if(f.guest||f.bolt){let z=9;for(let i=0;i<8;i++)z=Math.min(z,f.cur[i*3+2]);if(z<9)f.at[2]+=(9-z)*(1-Math.exp(-30*h))} // whatever it does so close to you, it stays behind the glass
+ if(f.guest||f.bolt){let z=9;for(let i=0;i<8;i++)z=Math.min(z,f.cur[i*3+2]);if(z<9)f.at[2]+=(9-z)*(1-Math.exp(-30*h));if(z<2){const m=2-z;f.at[2]+=m;for(let i=0;i<8;i++)f.cur[i*3+2]+=m}} // whatever it does so close to you, it stays behind the glass
  f.fade=clamp(f.fade+h*(f.spare?-.4:f.mode==='in'?4:.9),0,1);return f.mode==='out'&&f.cur[23]>BACK+40}
 function koiTick(h){kTime+=h;
  for(const f of KOI){f.old.set(f.cur);if(f.rest>0){if((f.rest-=h)<=0)koiNew(f,'in');continue}if(f.spare&&!f.fade)continue; // rests, unseen, until the phone has room for it again

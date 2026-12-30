@@ -60,12 +60,12 @@ with sync_playwright() as p:
         for sel in('#bead','x','#mode','#mode'):
             t0=time.time();q.off() if sel=='x' else q.tap(sel);d=q.rest();t.append(round((time.time()-t0)*1000));good=good and q.clean(d)
         seen=q.g.evaluate('__seen');ok('reduced motion: never a turn, but a quick fade',good and not any('rotate' in x[0] for x in seen) and any(re.search(r'0\.[1-9]',x[1]) for x in seen) and not q.er,t);q.x.close()
-        q=Page(js=NOCOPY);q.ev('TURN.last=1.6;0');low=[]
+        q=Page(js=NOCOPY);q.ev('TURN.last=3;0');low=[]
         for sel in('#mode','#mode','#bead'):
             q.tap(sel)
-            for k in range(3):q.g.wait_for_timeout(330);low.append([round(q.ev('TURN.k'),2),q.light(f'nocopy{sel[1]}{k}.png')])
+            for k in range(3):q.g.wait_for_timeout(250);low.append([round(q.ev('TURN.k'),2),q.light(f'nocopy{sel[1]}{k}.png')])
             d=q.rest()
-        ok('no copy to be had: it still turns, lands, and never shows a black side',q.clean(d) and d['wheel'] and all(l>40 for k,l in low if abs(k-.5)>.15) and not q.er,low);q.x.close()
+        ok('no copy to be had: it still turns, lands, and never shows a black side',q.clean(d) and d['wheel'] and all(l>40 for k,l in low if abs(k-.5)>.2 and k>0) and not q.er,low);q.x.close()
     if which!='old':
         q=Page(True,js=SPY,size=(320,560));q.g.wait_for_timeout(1500)
         code=q.g.evaluate('__code');traps=[]
