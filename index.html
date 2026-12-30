@@ -28,6 +28,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #mode .slot{position:absolute;inset:3px;border-radius:13px;background:linear-gradient(#030406,#15171c);box-shadow:inset 0 2px 5px #000,inset 0 -1px 0 #fff2}
 #mode .slot::after{content:"";position:absolute;left:9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--m) 45%);box-shadow:0 0 8px 1px var(--m);opacity:0;transition:opacity .16s}
 #mode[aria-checked=true] .slot::after{opacity:1}
+#mode.new .slot::after{left:auto;right:10px;animation:breathe 2.8s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.18}50%{opacity:1}}
+#start{position:fixed;left:calc(max(14px,env(safe-area-inset-left)) + 74px);bottom:max(6px,env(safe-area-inset-bottom));z-index:3;font-size:14px;line-height:48px;color:#b4bfff;cursor:pointer;white-space:nowrap}
 #mode .bat{position:absolute;top:0;left:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#0000 57%,#0006 60% 64%,#0000 67%),conic-gradient(from 20deg,#f4f5f7,#9296a0 12%,#e2e4e8 25%,#7d818b 38%,#f4f5f7 50%,#9296a0 62%,#dfe1e6 75%,#7d818b 88%,#f4f5f7);box-shadow:0 2px 4px #000d,inset 0 1px 1px #fffc,inset 0 -2px 2px #0005;transition:transform .17s cubic-bezier(.3,1.5,.6,1)}
 #mode .bat svg{position:absolute;inset:5px;width:16px;height:16px}
 #mode[aria-checked=true] .bat{transform:translateX(26px)}
@@ -48,7 +51,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #again::after{content:"";position:absolute;inset:15px;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff 0 8%,#fff0 16%),radial-gradient(circle at 66% 78%,#fff6,#fff0 36%),radial-gradient(circle at 40% 34%,var(--m),var(--n) 74%,#000 120%);box-shadow:inset 0 0 5px 1px #0009,0 0 14px -2px var(--m)}
 #again:active::after{transform:scale(.95)}
 button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24px}
-@media (prefers-reduced-motion:reduce){#dial,#ring,#mode .bat{transition:none!important}}
+@media (prefers-reduced-motion:reduce){#dial,#ring,#mode .bat{transition:none!important}#mode.new .slot::after{left:auto;right:10px;animation:none;opacity:1}}
 /* after a round: the whole screen, made to be a screenshot. The room goes on, dim, behind it; only the two buttons take a touch */
 #end{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + clamp(14px,6vh,54px)) 24px 16px;text-align:center;color:#cfd6ff;pointer-events:none;background:#02030c73;animation:on .3s steps(6)}
 @keyframes on{from{opacity:0;clip-path:inset(49% 0)}to{opacity:1;clip-path:inset(0)}}
@@ -73,6 +76,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 <div id="dial"><div id="ring" role="slider" tabindex="-1" aria-label="Marble colour" aria-valuemin="0" aria-valuemax="359"></div></div>
 <button id="bead" class="set" type="button" aria-label="Marble colour" aria-expanded="false" aria-controls="dial"></button>
 <button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="30 second game"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.55" r="6.2" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/><circle cx="8" cy="8" r="6.2" fill="none" stroke="#2a2d34" stroke-width="1.5"/></svg></span></span></span></button>
+<span id="start" aria-hidden="true" hidden>Play 30 seconds</span>
 <div id="told" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 <div id="end" role="dialog" aria-labelledby="endhead" aria-describedby="endbest" hidden><h2 id="endhead" tabindex="-1"></h2><div id="endname"></div>
 <div id="endhoop"><svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none"><path style="fill:none" stroke="#7387ff" stroke-width="7" d="M157.72 166.43A88 88 0 0 1 42.28 166.43M33.57 157.72A88 88 0 0 1 33.57 42.28M42.28 33.57A88 88 0 0 1 157.72 33.57M166.43 42.28A88 88 0 0 1 166.43 157.72"/><path style="fill:none" stroke="#eef1ff" stroke-width="2.4" d="M157.72 166.43A88 88 0 0 1 42.28 166.43M33.57 157.72A88 88 0 0 1 33.57 42.28M42.28 33.57A88 88 0 0 1 157.72 33.57M166.43 42.28A88 88 0 0 1 166.43 157.72"/><path style="fill:none" stroke="#6b7ef5" stroke-opacity=".6" stroke-width="1.2" d="M168.59 168.59A97 97 0 0 1 31.41 168.59M31.41 168.59A97 97 0 0 1 31.41 31.41M31.41 31.41A97 97 0 0 1 168.59 31.41M168.59 31.41A97 97 0 0 1 168.59 168.59M135.00 169.70A78 78 0 0 1 65.00 169.70M30.30 135.00A78 78 0 0 1 30.30 65.00M65.00 30.30A78 78 0 0 1 135.00 30.30M169.70 65.00A78 78 0 0 1 169.70 135.00"/></g></svg><div id="endscore"></div><i></i></div>
@@ -403,6 +407,7 @@ function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.heigh
 // left: seconds on the clock, your time, not the world's; age: seconds in this phase; press: 0 at the start of the round to 1 at its end, for whoever makes the hoops harder
 const ROUND={phase:'off',left:30,age:0,best:0,record:false,shut:false},ROUND_LEN=30,INTRO=1.6,LAST_CALL=2.4; // shut: in the last call, no throw is in the air any more
 try{const s=Math.floor(+localStorage.getItem('marble-best'));if(s>0&&s<1e4)ROUND.best=s}catch(e){}
+let played=ROUND.best>0;try{played||=!!localStorage.getItem('marble-played')}catch(e){} // has a round ever been played to its end on this device? Until then the switch asks for it
 const press=()=>ROUND.phase==='play'||ROUND.phase==='last'?clamp(1-ROUND.left/ROUND_LEN,0,1):0,clockText=()=>Math.max(0,ROUND.left).toFixed(2);
 const inHand=()=>{const f=holder===null?null:fing.get(holder);return!!f&&!f.up}; // a finger that has just let go has thrown
 let onRound=()=>{}; // tells the card, the switch and VoiceOver; see 47-share.js
@@ -411,7 +416,7 @@ function roundTo(p){ROUND.phase=p;ROUND.age=0;
  if(p==='intro'){ROUND.left=ROUND_LEN;ROUND.record=ROUND.shut=false;score=SCORE.n=scoreOn=0;SCORE.broke=true;SCORE.age=9;verse=0;hoop=null;soon(boot)}
  if(p==='play')wait=0;
  if(p==='last'){timeUp();if(inHand()||!hoop&&SCORE.broke){ROUND.shut=true;noHoop()}}
- if(p==='over'){noHoop();if(score>ROUND.best){ROUND.best=score;ROUND.record=true;try{localStorage.setItem('marble-best',score)}catch(e){}soon(newBest)}}
+ if(p==='over'){noHoop();played=true;try{localStorage.setItem('marble-played','1')}catch(e){}if(score>ROUND.best){ROUND.best=score;ROUND.record=true;try{localStorage.setItem('marble-best',score)}catch(e){}soon(newBest)}}
  tally();onRound()}
 // hoops come while the clock runs; with no round at all only in the tests, which play on without end
 const hoopsCome=()=>ROUND.phase==='play'||ROUND.phase==='off';
@@ -443,7 +448,7 @@ const dots=s=>{let x=0,p='';for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{co
   if(!up){if(!card.hidden){if(card.contains(document.activeElement))$('mode').focus({preventScroll:true});card.hidden=true}return}
   $('endname').innerHTML=dots('THE KOI GAUNTLET');box.hidden=true;nothing=false;say('');a.href='sms:'+(apple?'&':'?')+'body='+encodeURIComponent(whole()); // an iPhone wants the & form, Android the ?
   $('endhead').textContent=score+(score===1?' point':' points')+' in 30 seconds';$('endscore').innerHTML=dots(String(score));$('endscore').className='n'+Math.min(3,String(score).length);$('endbest').innerHTML=ROUND.record?dots('NEW BEST'):dots('BEST '+ROUND.best);$('endbest').setAttribute('aria-label',ROUND.record?'New best':'Best '+ROUND.best);card.classList.toggle('record',ROUND.record);
-  for(const v of['--m','--n'])card.style.setProperty(v,$('mode').style.getPropertyValue(v));card.hidden=false;$('endhead').focus({preventScroll:true})}}
+  card.hidden=false;$('endhead').focus({preventScroll:true})}}
 
 /* ===== 50-overlay.js ===== */
 // ---------- overlay: the lettering, drawn once and read by the picture: the first hint, the points, and the words that open and close a round
@@ -452,18 +457,20 @@ const gw=c=>c==='M'||c==='W'?5:c==='N'?4:3,wide=(s,z)=>[...s].reduce((a,c)=>a+gw
 function type(s,x,y,z=1){for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{const w=gw(ch);for(let i=0;i<w;i++)if(r>>(w-1-i)&1)dot(x+i*z,y+j*z,z,z)});x+=(gw(ch)+1)*z}}
 const ink=(ch,a)=>hx.fillStyle=`rgba(${ch==='w'?'255,0,0':ch==='o'?'0,255,0':'0,0,255'},${a})`;
 let hintOn=1;
-// blue: what hangs in the room (hint, points). red: what is on the glass (the words)
+// blue: what hangs in the room (points; the opening where there is only WebGL). red: what is on the glass (the opening, the words of a round)
 let written='';
 const SAY={intro:['SIMULATION','INITIATED'],last:['SIMULATION','TERMINATED']}; // change them here; two lines, up to about eleven letters each
 const saying=()=>gpu?SAY[ROUND.phase]:null,sayZ=()=>Math.max(2,Math.floor(Math.min((hw-8)/43,hh*.022))),sayY=()=>hw>hh*1.2?.21:ROUND.phase==='last'?.25:.34; // clear of the clock
 // typed in half a second, still for most of one, and folded away before the phase ends
-function words(){const s=saying();if(!s)return null;const a=ROUND.age,end=ROUND.phase==='intro'?INTRO:LAST_CALL,z=sayZ(),k=clamp((end-a)/.24,0,1);return{typed:clamp(a/.24,0,1)+clamp((a-.24)/.22,0,1),open:k*k*(3-2*k),box:[...s.map(l=>wide(l,z)/hw/2),sayY()],half:z*3.7/hh}}
+// the opening, on the glass too: the name, and under it the three things a hand can do. It goes with the first touch, and the room lights up
+const NAME='THE KOI GAUNTLET',HANDS='GRAB  SPIN  FLICK',opening=()=>hintOn>.02&&scoreOn<=.02,openY=()=>hw>hh*1.2?.24:.27,nameZ=()=>Math.max(1,Math.floor(Math.min(hw*.80/wide(NAME,1),hh*.030)));
+function words(){const s=saying();if(!s){if(!gpu||!opening())return null;const k=clamp(hintOn*1.15-.1,0,1),z=nameZ();return{typed:calm?2:clamp(t/.8,0,1)+clamp((t-.9)/.6,0,1),open:k*k*(3-2*k),box:[wide(NAME,z)/hw/2,wide(HANDS,Math.max(1,z-1))/hw/2,openY()],half:z*4.2/hh}}const a=ROUND.age,end=ROUND.phase==='intro'?INTRO:LAST_CALL,z=sayZ(),k=clamp((end-a)/.24,0,1);return{typed:clamp(a/.24,0,1)+clamp((a-.24)/.22,0,1),open:k*k*(3-2*k),box:[...s.map(l=>wide(l,z)/hw/2),sayY()],half:z*3.7/hh}}
 // the clock on the back wall: the figures, how bright, and the alarm, two flashes a second from 5.00 down (one, and softer, for those who asked for less motion)
 function wallClock(){const p=ROUND.phase,n=Math.round(+clockText()*100),l=ROUND.left;if(p==='off'||!gpu)return{n:0,light:0,alarm:0};if(p==='intro')return{n,light:.42*clamp(ROUND.age/.4,0,1)*(1-hintOn),alarm:0};
  if(p==='over')return{n,light:.16,alarm:0};if(p==='last')return{n,light:.85,alarm:.5};if(l>5)return{n,light:.42,alarm:0};
  const f=(.5+.5*Math.cos(6.28318*(5-l)*(calm?1:2)))**1.4,a=calm?.4+.25*f:.14+.86*f;return{n,light:.42+.63*a,alarm:a}}
 function overlay(){const say=saying(),key=[hw,hh,hintOn>.02&&scoreOn<=.02?hintOn.toFixed(2):'',scoreOn>.02?board():'',say?say+ROUND.phase:''].join('|');if(key===written&&gpu)return;written=key;hx.globalCompositeOperation='source-over';hx.fillStyle='#000';hx.fillRect(0,0,hw,hh);hx.globalCompositeOperation='lighter';
- if(hintOn>.02&&scoreOn<=.02){const z=Math.max(2,Math.floor(Math.min(hw,hh*.55)/34));ink('b',hintOn);['HOLD','AIM','THROW'].forEach((s,i)=>type(s,(hw-wide(s,z))/2,hh*.30+i*z*7.5,z))}
+ if(opening()&&!say){const z=nameZ(),y=Math.max(1,z-1),m=hh*openY(),c=gpu?'w':'b',d=gpu?z*4.2:z*5.5;ink(c,gpu?1:hintOn);type(NAME,Math.round((hw-wide(NAME,z))/2),Math.round(m-d-z*2.5),z);ink(c,gpu?.62:hintOn*.8);type(HANDS,Math.round((hw-wide(HANDS,y))/2),Math.round(m+d-y*2.5),y)}
  // the points, for the hologram to read; the picture hangs them in the fluid
  if(scoreOn>.02){const s=board(),z=HOLO.z=Math.max(2,Math.floor(Math.min((hw-4)/(s.length*4),hh/7)));ink('b',1);type(s,Math.round((hw-wide(s,z))/2),Math.round(hh/2-z*2.5),z)}
  if(say){const z=sayZ();ink('w',1);say.forEach((l,i)=>type(l,Math.round((hw-wide(l,z))/2),Math.round(hh*sayY()+(i?1:-1)*z*3.7-z*2.5),z))}
@@ -1188,7 +1195,7 @@ function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}cons
  for(let i=0;i<T;i++){const a=i/T*2*Math.PI;s+=`<path d="M${spot(a,75)}L${spot(a,i%6?85:89)}" stroke="${css(shades((BLUE+i*360/T)%360)[0])}" stroke-width="2.6" stroke-linecap="round"/>`}
  ring.innerHTML=s+'</svg><div id="knob"></div><div id="mark"></div><button id="again" type="button" aria-label="Back to blue"></button>';
  const mark=$('mark'),again=$('again');
- const show=()=>{const[a,n]=shades(tint);for(const e of[bead,ring,$('mode')]){e.style.setProperty('--m',css(a));e.style.setProperty('--n',css(n))}mark.style.transform=`rotate(${(tint-BLUE+360)%360}deg)`;ring.setAttribute('aria-valuenow',Math.round(tint));ring.setAttribute('aria-valuetext',nameOf(tint))};
+ const show=()=>{const[a,n]=shades(tint);for(const e of[bead,ring,$('mode'),$('end')]){e.style.setProperty('--m',css(a));e.style.setProperty('--n',css(n))}mark.style.transform=`rotate(${(tint-BLUE+360)%360}deg)`;ring.setAttribute('aria-valuenow',Math.round(tint));ring.setAttribute('aria-valuetext',nameOf(tint))};
  let notch=0;const pick=h=>{tint=((h%360)+360)%360;const d=Math.abs(tint-BLUE);if(d<3)tint=BLUE;show();tally();const n=Math.round(tint/5);if(n!==notch){notch=n;detent()}try{localStorage.setItem('marble-tint',tint.toFixed(1))}catch(e){}};
  const open=on=>{dial.classList.toggle('on',on);bead.setAttribute('aria-expanded',on);ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide();if(on)ring.focus({preventScroll:true});else if(dial.contains(document.activeElement))bead.focus({preventScroll:true})};
  const isOpen=()=>dial.classList.contains('on');
@@ -1202,8 +1209,8 @@ function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}cons
 
 /* ===== 86-mode.js ===== */
 // ---------- the game switch. The score itself hangs in the fluid as a hologram for a moment after each basket; here it is only told to VoiceOver
-{const sw=$('mode'),told=$('told');let was=0;tally=()=>{sw.setAttribute('aria-checked',game);if(score!==was){was=score;if(score)told.textContent=(SCORE.worth>2?'Curveball! ':'')+score+' points'}};
- sw.addEventListener('click',()=>{wake();setGame(!game);click(game)});if(!navigator.gpu)sw.hidden=true;tally()}
+{const sw=$('mode'),told=$('told'),start=$('start');let was=0;tally=()=>{sw.setAttribute('aria-checked',game);const ask=!played&&!game&&!sw.hidden;sw.classList.toggle('new',ask);start.hidden=!ask;if(score!==was){was=score;if(score)told.textContent=(SCORE.worth>2?'Curveball! ':'')+score+' points'}};
+ sw.addEventListener('click',()=>{wake();setGame(!game);click(game)});start.addEventListener('click',()=>sw.click());if(!navigator.gpu)sw.hidden=true;tally()}
 
 
 /* ===== 90-input.js ===== */
