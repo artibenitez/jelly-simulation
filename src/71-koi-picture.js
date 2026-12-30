@@ -3,7 +3,7 @@
 const KOI_MAX=40,koiBuf=new Float32Array(KOI_MAX*48);
 // smaller and smaller pictures of the coats, each the mean of four dots of the last, so that the scales of a far fish melt instead of glittering. Four halvings: then a coat is still four rows high
 function koiLevels(d){const L=[d];for(let n=256;n>=32;n/=2){const a=L[L.length-1],o=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++)for(let c=0;c<4;c++){const i=(y*2*n*2+x*2)*4+c;o[(y*n+x)*4+c]=(a[i]+a[i+4]+a[i+n*8]+a[i+n*8+4]+2)>>2}L.push(o)}return L}
-WG.koi=`struct F{p:array<vec4f,8>,a:vec4f,b:vec4f,h:vec4f,g:vec4f}; // a: length, girth, coat, seed. b: presence, torn, tail nearer, unused. h: where it was pierced. g: slip aside, light, how much of the marble's colour
+WG.koi=`struct F{p:array<vec4f,8>,a:vec4f,b:vec4f,h:vec4f,g:vec4f}; // a: length, girth, coat, seed. b: presence, torn, tail nearer, the star of the end screen. h: where it was pierced. g: slip aside, light, how much of the marble's colour
 @group(0) @binding(1) var<storage,read> K:array<F>;@group(0) @binding(2) var smp:sampler;@group(0) @binding(3) var coat:texture_2d<f32>;@group(0) @binding(4) var<storage,read> C:array<vec4u>;
 struct V{@builtin(position) p:vec4f,@location(0) w:vec3f,@location(1) n:vec3f,@location(2) q:vec2f,@location(3) s:vec2f,@location(4) @interpolate(flat) i:u32,@location(5) wound:f32,@location(6) fin:vec2f,@location(7) m:vec3f}; // q: place on the coat. fin: how far out on a fin, and which ray. m: place on the shape, nose at -.5
 // the coats: 512 x 512, a row of 64 for each of eight; columns 0..495 the body, the last 16 a fin
@@ -55,11 +55,20 @@ fn axes(i:u32,s:f32)->A{let o=spine(i,s);let t=normalize(spine(i,min(s+.04,1.))-
  let mb=on(u.wb.xyz);let rs=u.wb.w*mb.z;let d=length(o.s-mb.xy);let ins=1.-smoothstep(rs-1.,rs+.8,d);let hid=step(u.wb.z-u.wb.w*sqrt(max(1.-d*d/(rs*rs),0.)),z);vis*=1.-ins*mix(.80,1.,hid);if(u.X.z>0.){vis*=1.-.85*exp(-max(abs(d-u.X.w)-3.,0.)*.30);}
  if(u.HF.w>.02){let hc=on(u.HC.xyz);let l=abs(length(o.s-hc.xy)-u.HC.w*hc.z)-u.HA.w*hc.z;let fr=step(z,u.HC.z);vis*=1.-(1.-smoothstep(.3,1.8,l))*mix(1.,.85,fr);vis*=1.-.45*fr*exp(-max(l,0.)*.09);}
  // the walls are open to them: what is outside is not there, and where a body goes through, the wall lights a thin line round it
- if(z>0.){let iw=min(-sdb(o.w.xy),u.ZD.x-z);vis*=smoothstep(0.,2.5,iw);I+=.75*exp(-max(iw,0.)*.42)*tx.a;}
- let T=clamp(tx.g*(.35+.65*tx.a)*1.0+f.g.w*.8+glow*.35,0.,1.);I=I*mix(1.,.86,tx.g)*deep*mix(.45,1.,u.fl)+shell(o.w)*.25*tx.a;a=clamp(a*vis,0.,1.);
+ if(z>0.){let iw=min(-sdb(o.w.xy),u.ZD.x-z)+f.b.w*1e3;vis*=smoothstep(0.,2.5,iw);I+=.75*exp(-max(iw,0.)*.42)*tx.a;}
+ let T=clamp(tx.g*(.35+.65*tx.a)*1.0+f.g.w*.8+glow*.35,0.,1.);I=I*mix(1.,.86,tx.g)*mix(deep*mix(.45,1.,u.fl),.80,f.b.w)+shell(o.w)*.25*tx.a;a=clamp(a*vis,0.,1.);
  return vec4f(I*vis,mix(.10,.75,1.-deep)*a,T*a,a);}`;
+// the star of the end screen: one bright koi that swims slow rounds inside the ring of the card, always in the room under the figures, near you one way and farther off on the way back. It bends along its own way, and only the picture knows it
+const STAR={f:null,at:null,key:''};
+function star(){if(ROUND.phase!=='over'||$('end').hidden){STAR.f=null;return null}
+ const key=W+','+H+','+offX+','+offY;if(!STAR.f||STAR.key!==key){const e=$('endhoop').getBoundingClientRect(),c0=$('stage').getBoundingClientRect(),z=230,k=(EYE+z)/EYE,x=(e.left+e.width/2-c0.left-offX)/zoom,y=(e.top+e.height/2-c0.top-offY)/zoom,r=e.width*.44/zoom*k;
+  STAR.key=key;STAR.at=[W/2+(x-W/2)*k,H/2+(y-H/2)*k,z,r];if(!STAR.f){STAR.f={p:new Float32Array(24),kind:[0,2,1,7][score%4],seed:.5,fade:0,blur:0,hit:[0,0,0],star:true}}STAR.f.len=r*.86;STAR.f.girth=STAR.f.len*.13}
+ const f=STAR.f,[cx,cy,cz,r]=STAR.at,low=.69,way=a=>{const z=cz-r*.55*Math.sin(a),k=(EYE+z)/(EYE+cz);return[cx-r*.50*Math.cos(a),cy+(low+.05*Math.sin(a))*r*(k*.55+.45),z]},slope=a=>Math.hypot(r*.50*Math.sin(a),r*.55*Math.cos(a));
+ f.fade=clamp(ROUND.age*3,0,1);const m=ROUND.age*(calm?.22:.40)-.45;let a=m+.35*Math.cos(m)+Math.PI/2-.35; // broadside, close by, from the first second; slower where it is near
+ for(let i=0;i<8;i++){const q=way(a),n=way(a+.02),dx=n[0]-q[0],dz=n[2]-q[2],l=Math.hypot(dx,dz)||1,w=f.len*.050*(i/7)**1.4*Math.sin(t*3.1-i*.72);f.p.set([q[0]-dz/l*w,q[1],q[2]+dx/l*w],i*3);a-=f.len/7/slope(a)}
+ return f}
 // the list for this frame: far ones first; a torn one brings pale copies, two of them in the marble's colour, that part from it and come home
-function koiList(){let n=0;const L=typeof KOI==='undefined'?[]:KOI,put=(f,x,y,l,m)=>{if(n>=KOI_MAX)return;const o=n++*48,p=f.p,e=(i)=>Math.hypot(p[i*3]-W/2,p[i*3+1]-H/2,p[i*3+2]+EYE);for(let i=0;i<8;i++)koiBuf.set([p[i*3],p[i*3+1],p[i*3+2],0],o+i*4);const h=f.hit||[0,0,0];koiBuf.set([f.len,f.girth,f.kind,f.seed, f.fade,f.blur,e(7)>e(0)?1:0,0, h[0],h[1],h[2],0, x,y,l,m],o+32)};
+function koiList(){let n=0;const s=star(),L=s?[...KOI,s]:KOI,put=(f,x,y,l,m)=>{if(n>=KOI_MAX)return;const o=n++*48,p=f.p,e=(i)=>Math.hypot(p[i*3]-W/2,p[i*3+1]-H/2,p[i*3+2]+EYE);for(let i=0;i<8;i++)koiBuf.set([p[i*3],p[i*3+1],p[i*3+2],0],o+i*4);const h=f.hit||[0,0,0];koiBuf.set([f.len,f.girth,f.kind,f.seed, f.fade,f.blur,e(7)>e(0)?1:0,f.star?1:0, h[0],h[1],h[2],0, x,y,l,m],o+32)};
  for(const f of[...L].filter(f=>f.fade>.01).sort((a,b)=>b.p[11]-a.p[11])){const u=clamp(f.blur,0,1);if(u>.02){const e=u*u*(3-2*u),k=calm?.5:1,n=thrift<1&&koiDetail>.7?3:koiDetail>.3?2:1; // the blur: pairs of copies, wider and paler outward, trembling; the outer pair in the marble's colour
-  for(let i=n;i>0;i--){const w=e*i/n*(.92+.08*Math.sin(t*23+i*2+f.seed*9)),l=k*Math.min(1,u*2.2)*(.34-.07*i);put(f,-w,.16*w*Math.sin(t*9+i),l,i===n?1:0);put(f,w,-.16*w*Math.sin(t*9+i),l,i===n?1:0)}}put(f,0,0,1-.45*u,0)}
+  for(let i=n;i>0;i--){const w=e*i/n*(.92+.08*Math.sin(t*23+i*2+f.seed*9)),l=k*Math.min(1,u*2.2)*(.34-.07*i);put(f,-w,.16*w*Math.sin(t*9+i),l,i===n?1:0);put(f,w,-.16*w*Math.sin(t*9+i),l,i===n?1:0)}}put(f,0,0,(1-.45*u)*(s&&!f.star?.6:1),0)}
  return n}
