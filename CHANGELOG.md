@@ -1,5 +1,12 @@
 # Changelog
 
+## Studio, not released: harder, faster, louder (2026-12-29)
+- A far stronger arm: half a load is what a full one was, a full one crosses the box in under a tenth of a second and leaves a white hot thread. One exact law of drag and weight for every throw.
+- A tap pulls the marble back to the glass in about a quarter of a second, by a real force through the fluid.
+- The gauntlet: still hoops for ten seconds, then they set off, cross the room, and circle in depth. The marble bounces off a moving rim by the rim's own speed.
+- 3, 2, 1 before the clock starts, and a song of our own, thirty seconds long.
+- The end screen fits any window; the address stands at the bottom middle.
+
 ## 1.5.0, The Koi Gauntlet (2026-12-29)
 - A new name, and a game: the switch starts thirty seconds to score as high as you can. SIMULATION INITIATED types itself on, the room dims behind it, and the clock counts down to the hundredth in big figures on the back wall, red and pulsing from five. A throw in the air at zero still counts. The page opens as the quiet toy.
 - The end screen, made to be screenshot: score, best, Play again, Send to a friend (a text message, already written, with the score and the link; you pick the friend and send it). Nothing is collected; the best score stays on the device.
