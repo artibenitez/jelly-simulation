@@ -6,7 +6,8 @@ let thrift=0,rung=1,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awak
 function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?LAST:5);if(n===rung)return;rung=n;[sscale,thrift,koiDetail]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
 window.__rung=rungTo; // for the tools
 // ms: since the last screen refresh. gpu.busy: frames the chip had not finished when this one came; 3 means this one was not drawn at all
-function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // away, not slow
+function pace(ms){if(window.__still)return;if(boxAway()){W0=null;late=0;badN=0;return} // a turn has costs of its own and is soon over: nothing to learn from it
+ if(ms>250){W0=null;late=0;return} // away, not slow
  if(gpu!==who){who=gpu;awake=0;rest=.15;W0=null;late=0;badN=0} // a new chip, or the old one back after a loss: look afresh
  const s=ms/1000;late+=ms;if(gpu&&gpu.busy>2)return;const one=late;late=0;awake+=one/1000;if(rest>0){rest-=one/1000;chipN=chipS=0;return}
  const early=awake<1.5,w=W0||(W0=[]);w.push(one);const T=w.reduce((a,x)=>a+x,0);if(T<(early?200:600)||w.length<4)return;W0=null;

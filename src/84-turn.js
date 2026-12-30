@@ -17,7 +17,7 @@ function face(e,deg,off=0){const w=$('stage').clientWidth,u=Math.cos(deg/57.2958
 const flat=e=>{e.style.transform=e.style.opacity=e.style.visibility='';unlight(e)};
 // 80-loop.js calls this right after a picture is drawn, while the canvas still holds it. A frame the chip had no time for holds none: then the next one
 function takeStill(late=false){const fresh=stats.drawn!==stillDrawn;stillDrawn=stats.drawn;if(!wantStill||!fresh&&!late)return;const f=wantStill;wantStill=null;f()}
-function picture(f){wantStill=f;leg.since=performance.now()}
+function picture(f){askStill(ghost);wantStill=f;leg.since=performance.now()}
 // the only thing the buttons do is say what they want. A press during a turn is kept: the way back is taken from the angle there is, anywhere else when it has landed
 function openWheel(){TURN.want.wheel=true;turnOn()}
 function closeWheel(done){if(TURN.want.wheel)early.clear();TURN.want.wheel=false;turnOn(done)}
@@ -27,22 +27,23 @@ function turnOn(done){if(done)turnDone=done;
  if(leg){aim();return}
  if(wantShow()===TURN.show){settled();return}
  const from=TURN.show,show=wantShow();leg={from,show,x:0,v:0,y:0,u:0,h:0,h0:0,s:0,T:HEAVY.hand,to:1,at:0};TURN.busy=true;TURN.from=from;TURN.way=PLACE[show]>PLACE[from]?1:-1;TURN.k=TURN.x=TURN.v=0;letLie();
- picture(()=>{if(c.width&&c.height){ghost.width=c.width;ghost.height=c.height;ghost.getContext('2d').drawImage(c,0,0)}ghost.hidden=false;TURN.show=show;if(show==='gauntlet'&&!game)atRest();$('dial').classList.toggle('on',show==='wheel'||from==='wheel');rollTo();leg.at=performance.now()});
+ picture(()=>{const got=makeStill(ghost);leg.one=!got;ghost.hidden=!got;if(got)TURN.show=show;if(show==='gauntlet'&&!game)atRest();$('dial').classList.toggle('on',show==='wheel'||from==='wheel');rollTo();leg.at=performance.now()});
  requestAnimationFrame(rolling)}
 // where is the box to go now? The hand turns round where it is; a shorter way takes it less long
 function aim(){const to=wantShow()===leg.from?0:1;if(leg.landing||to===leg.to)return;leg.to=to;leg.h0=leg.h;leg.s=0;leg.T=HEAVY.hand*Math.sqrt(Math.max(.2,Math.abs(to-leg.h)))}
 // one stretch of the turn, s seconds, in small steps, so that it is the same turn at any refresh rate
 function heave(s){const n=Math.ceil(s*2000)||1,h=s/n,{box:[w,z],wheel:[a,q]}=HEAVY;for(let i=0;i<n;i++){leg.s+=h;const k=Math.min(1,leg.s/leg.T);leg.h=leg.h0+(leg.to-leg.h0)*k*k*(3-2*k);leg.v+=(w*w*(leg.h-leg.x)-2*z*w*leg.v)*h;leg.x+=leg.v*h;leg.u+=(a*a*(leg.x-leg.y)-2*q*a*leg.u)*h;leg.y+=leg.u*h}}
 function rollTo(){const o=90*TURN.way,wheel=$('dial');
+ if(leg.one){const q=clamp(leg.x,0,1);TURN.show=q<.5?leg.from:leg.show;if(calm)c.style.opacity=Math.abs(1-2*q).toFixed(3);else face(c,q<.5?-o*2*q:o*2*(1-q))} // no copy to be had (83-still.js): the one picture leaves, is changed at the edge, and comes
  if(calm){const y=clamp(leg.x,0,1);ghost.style.opacity=(1-y).toFixed(3);wheel.style.opacity=(leg.show==='wheel'?y:1-y).toFixed(3)} // less motion: the one fades into the other
- else{face(ghost,-o*leg.x);face(c,o*(1-leg.x));if(leg.show==='wheel')face(wheel,o*(1-leg.y),FLOAT);else if(leg.from==='wheel')face(wheel,-o*leg.y,FLOAT)}
+ else{if(!leg.one){face(ghost,-o*leg.x);face(c,o*(1-leg.x))}if(leg.show==='wheel')face(wheel,o*(1-leg.y),FLOAT);else if(leg.from==='wheel')face(wheel,-o*leg.y,FLOAT)}
  TURN.x=leg.x;TURN.v=leg.v;TURN.k=clamp(leg.x,0,1)}
 function rolling(){if(!leg)return;requestAnimationFrame(rolling);const now=performance.now();
  if(wantStill){if(now-leg.since>400)takeStill(true);return} // nothing is being drawn: do not wait for ever
- heave(clamp((now-leg.at)/1000,0,.1)*.63/TURN.last);leg.at=now;const o=leg,e=HEAVY.ends,near=(x,v)=>Math.abs(x-o.to)<e&&Math.abs(v)<e*20;
+ heave(clamp((now-leg.at)/1000,0,.1)*.63/(calm?.24:TURN.last));leg.at=now;const o=leg,e=HEAVY.ends,near=(x,v)=>Math.abs(x-o.to)<e&&Math.abs(v)<e*20;
  if(o.s>=o.T&&near(o.x,o.v)&&near(o.y,o.u)){o.x=o.y=o.to;o.v=o.u=0;o.landing=true;rollTo();
   if(o.to)landing();else{TURN.show=o.from;flat(c);flat(ghost);picture(landing)}}else rollTo()} // turned back: the still lies on top until the live picture is of the old side again
-function landing(){leg=null;for(const e of[c,ghost,$('dial')])flat(e);ghost.hidden=true;TURN.from=TURN.show;TURN.wheel=TURN.show==='wheel';$('dial').classList.toggle('on',TURN.wheel);TURN.busy=false;TURN.k=TURN.x=1;TURN.v=0;
+function landing(){leg=null;for(const e of[c,ghost,$('dial')])flat(e);dropStill(ghost);TURN.from=TURN.show;TURN.wheel=TURN.show==='wheel';$('dial').classList.toggle('on',TURN.wheel);TURN.busy=false;TURN.k=TURN.x=1;TURN.v=0;
  // a round begins, or ends for good, only now that its side has landed or left; turned back before that, nothing has happened to it
  if(!TURN.wheel){const on=TURN.show==='gauntlet';TURN.side=on?'arena':'front';if(on!==game){if(!on){hoop=null;b.spin=0}setGame(on)}}
  if(wantShow()!==TURN.show)turnOn();else settled()}
