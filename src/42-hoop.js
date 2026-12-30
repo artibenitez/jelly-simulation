@@ -44,10 +44,10 @@ const STOP={hold:[.09,.13],ease:.40,slow:.15,creep:.02};
 function tempo(real){SCORE.age+=real;WAVE.age+=real;if(SCORE.broke&&SCORE.age>1)return 1;const hold=calm?.03:STOP.hold[SCORE.clean],a=SCORE.age;if(a<hold)return calm?1:STOP.creep;
  if(!SCORE.broke){SCORE.broke=true;if(!hoop)return 1;pop(1,calm?0:SCORE.clean?1500:950,SCORE.clean?1.25:.9);const far=deepOf(hoop.c[2]);crack(far);HOLO.at=[...hoop.c];hoop=null;wait=1.05+far*.45}
  if(calm)return 1;const k=(a-hold)/STOP.ease;return k<1?STOP.slow+(1-STOP.slow)*k*k*(3-2*k):1}
-function setGame(on){game=on;try{localStorage.setItem('marble-game',on?'on':'off')}catch(e){}hide();verse=0;if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}else wait=.55;roundTo(on?'intro':'off');tally()}
+function setGame(on){game=on;hide();verse=0;if(!on){if(hoop&&!hoop.won){pop(.5,calm?0:500,.6);crackle()}hoop=null;SCORE.broke=true;scoreOn=0}roundTo(on?'intro':'off');tally()}
 let tally=()=>{}; // tells the switch and VoiceOver; see 86-mode.js
 function hoopFrame(real,dt){if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)return;
  if(hoop){hoop.lit=(hoop.lit||0)+((sure()?1:0)-(hoop.lit||0))*(1-Math.exp(-real*16));hoop.hit=Math.max(hoop.hit*Math.exp(-real*7),hoop.lit*.5);
   if(!hoop.won){hoop.v+=((1-hoop.grow)*260-hoop.v*15)*dt;hoop.grow=clamp(hoop.grow+hoop.v*dt,0,1.2)}}
- else if(game&&hid&&W&&(wait-=dt)<=0){spawn();appear()}
+ else if(game&&hid&&W&&hoopsCome()&&(wait-=dt)<=0){spawn();appear()}
  dim+=((hoop||!score||!game?1:.45)-dim)*(1-Math.exp(-real*(hoop?9:5)))} // the room holds its breath until the next one is there

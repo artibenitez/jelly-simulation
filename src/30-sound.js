@@ -43,6 +43,12 @@ function spin(k){k=on&&ac&&ac.state==='running'?clamp(k,0,1):0;if(!ac)return;con
  if(k<.02&&T-whirrAt>.6){for(const x of[whirr.o,whirr.o2,whirr.n,whirr.beat])x.stop(T);whirr.g.disconnect();whirr=null;return}if(k<.02||T-whirrAt<.05)return;whirrAt=T;const f=196*2**(k*1.17),to=(p,v)=>p.setTargetAtTime(v,T,.06);
  to(whirr.o.frequency,f);to(whirr.o2.frequency,f*1.503);to(whirr.z.frequency,500+1500*k);to(whirr.beat.frequency,5+15*k);const p=whirr.g.gain;p.cancelScheduledValues(T);p.setTargetAtTime(.055*k**1.3,T,.05);p.setTargetAtTime(0,T+.25,.08)}
 
+// the round. soon: play it now, or as soon as a phone has woken its audio, if that is quick. boot: the machine starts: relays, a hum that climbs, and two notes that lock. tick: the last five seconds, 5 to 1. timeUp: the power goes. newBest: four steps up the scale and a bell
+function soon(f){if(!on||!ac)return;if(ac.state==='running'){f();return}const t=performance.now();ac.resume().then(()=>{if(performance.now()-t<500)f()}).catch(()=>{})}
+function boot(){const v=voice();if(!v)return;for(let i=0;i<11;i++){const a=.02+i*.085+(i%3)*.012;v.tone(1500+(i*7%5)*170,1300,.020,.045,a,.001);v.air(3000,2100,.018,.05,a,.001)}v.tone(65,196,1.15,.20,0,.5);v.tone(130.5,392,1.10,.055,.04,.6);v.air(240,2600,1.05,.030,.05,.8);v.tone(520,518,.46,.19,1.10,.004);v.tone(780,778,.55,.15,1.22,.004);v.tone(1560,1555,.40,.030,1.22,.004);v.tone(98,49,.30,.26,1.10,.004)}
+function tick(n){const v=voice();if(!v)return;const f=n>1?780:1040;v.tone(f,f*.995,.16,.30,0,.002);v.tone(f*2,f*1.99,.09,.07,0,.002);v.tone(120,70,.08,.24);if(n<3)v.tone(f*1.5,f*1.49,.13,.14,.11,.002)}
+function timeUp(){const v=voice();if(!v)return;v.tone(1040,260,.80,.12,0,.006);v.tone(520,130,.85,.18,0,.006);v.tone(390,97,.80,.10,.02,.006);v.tone(110,38,.70,.30);v.air(2400,180,.60,.09);v.tone(260,65,.9,.05,.10,.02)}
+function newBest(){const v=voice();if(!v)return;[1,1.25,1.5,2].forEach((k,i)=>{v.tone(520*k,519*k,.40+.12*i,.10,.12+i*.10,.004);v.tone(260*k,260*k,.34,.045,.12+i*.10,.006)});v.tone(1560,1556,1.0,.055,.52,.006);v.tone(2080,2075,.8,.022,.54,.006)}
 // the switch and the dial are things: a click, and the small tick of a detent
 function click(on){const v=voice();if(!v)return;v.tone(on?310:240,on?210:150,.035,.16);v.air(2600,1800,.02,.12);v.tone(on?2900:2300,on?2850:2250,.018,.05,.012)}
 function detent(){const v=voice();if(!v)return;v.air(3400,2600,.010,.05);v.tone(1700,1500,.012,.018)}
