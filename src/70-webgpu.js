@@ -168,14 +168,14 @@ fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec4f{let gz=vec2f(8.4,6.);let gg=g+vec2f
 // the light that the fluid throws to the eye on its way down: a few steps along the line of sight, each asks the map. Strongest towards the sun, and less and less with depth. far: where the line ends, in focal lengths
 fn shafts(rd:vec2f,far:f32,j:f32)->f32{let K=u.padO[2].w;if(K<=0.){return 0.;}let n=u.LN.w;let h=u.S*.5-M;let end=min(min(far,1.+u.ZD.x/CAM),min(h.x/max(abs(rd.x)/CAM,1e-4),h.y/max(abs(rd.y)/CAM,1e-4))/CAM);if(end<=1.){return 0.;}
  var a=0.;var s0=1.;for(var i=1.;i<=n;i+=1.){let s1=1.+(end-1.)*pow(i/n,1.35);let s=mix(s0,s1,j);let x=vec3f(u.S*.5+rd*s,(s-1.)*CAM);a+=max(sun(x)-.14,0.)*exp(-x.z*.0016)*(s1-s0)*CAM;s0=s1;}
- let v=normalize(vec3f(rd,CAM));let up=dot(v,-normalize(vec3f(u.padO[2].x,1.,u.padO[2].y)));return K*a*.00125*(.34+1.5*pow(clamp(up+.12,0.,1.),1.6));}
+ let v=normalize(vec3f(rd,CAM));let up=dot(v,-normalize(vec3f(u.padO[2].x,1.,u.padO[2].y)));return K*a*.00112*(.34+1.5*pow(clamp(up+.12,0.,1.),1.6));}
 // the lily pads, seen a little from below: thin leaves of dots with a slit, the light coming faintly through between the veins and past the rim. x light, y how much it hides, z how far, in focal lengths
 fn lily(rd:vec3f)->vec3f{var o=vec3f(0.,0.,1e9);let eye=ey();for(var i=0;i<i32(u.padO[1].w);i++){let a=u.PD[i*2];let b=u.PD[i*2+1];let n=vec3f(-b.x,1.,-b.y);let c=vec3f(a.x,SF+b.z,a.y);let s=dot(c-eye,n)/dot(rd,n);if(!(s>1.)||s>=o.z){continue;}
   let X=eye+rd*s-c;let w=X.xz;let l=length(w);if(l>a.z*1.02){continue;}let g=atan2(w.y,w.x)-a.w;let an=abs(atan2(sin(g),cos(g)));let q=l/a.z;let px=s*s*1.3/max(-rd.y/CAM*s,.12)*.35;
   let slit=an*l-mix(0.,.15,q)*a.z;let wave=a.z*(1.-.022*sin(an*9.+b.w*7.));let ed=min(wave-l,slit);let on=smoothstep(-.5*px,.7*px,ed);if(on<=0.){continue;}
   let k=(an/3.14159)*7.;let f=abs(fract(k)-.5)*2.;let vein=smoothstep(.9-.16*q,1.,1.-abs(f-smoothstep(.5,1.,q)*.34))*smoothstep(1.,.8,q);
-  let dot=.72+.28*smoothstep(.42,.20,length(fract(w/5.2)-.5))*smoothstep(3.2,1.4,s)*1.6;let sky=mix(.35,1.,sun(vec3f(c.x+w.x*1.12,SF,c.z+w.y*1.12)));
-  let I=((.105+.05*q)*dot*(1.-.25*vein)+vein*.17*(1.-.35*q)*smoothstep(3.6,1.6,s)+exp(-ed*.42/max(px,.6))*.40+exp(-ed*.10)*.07)*sky*exp(-max(c.z,0.)*.0010);o=vec3f(I,on,s);}
+  let dot=.72+.28*smoothstep(.42,.20,length(fract(w/5.2)-.5))*smoothstep(3.2,1.4,s)*1.6;let sky=mix(.35,1.,sun(vec3f(c.x,SF,c.z)+vec3f(w.x,0.,w.y)/max(l,1.)*a.z*1.22));
+  let I=((.150+.06*q)*dot*(1.-.25*vein)+vein*.26*(1.-.35*q)*smoothstep(4.2,1.8,s)+exp(-ed*.42/max(px,.6))*.40+exp(-ed*.10)*.07)*sky*exp(-max(c.z,0.)*.0010);o=vec3f(I,on,s);}
  return o;}
 fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.OU.xyz);let dn=dot(rd,n);if(abs(dn)<1e-3){return 0.;}var I=0.;let row=floor(py/3.);let bad=step(.93-.5*exp(-u.OU.w*7.)-.6*(1.-min(u.O.w,1.)),hs(vec2f(row*.13,floor(u.OU.w*24.))));let slip=(hs(vec2f(row,floor(u.OU.w*24.)+3.))-.5)*bad*26.;
  for(var l=0;l<7;l++){let c=u.O.xyz+n*(f32(l)-3.)*3.1;let t=dot(c-ey(),n)/dn;let x=ey()+rd*t-c;let q=vec2f(dot(x,u.OR.xyz)+slip,dot(x,u.OU.xyz)/max(u.O.w,.03))/u.OR.w;let v=.5+q/u.ZD.yz;if(any(v<vec2f(0.))||any(v>vec2f(1.))){continue;}
