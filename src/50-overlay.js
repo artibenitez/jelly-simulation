@@ -7,7 +7,7 @@ let hintOn=1;
 // blue: what hangs in the room (hint, points). red: what is on the glass (the words)
 let written='';
 const SAY={intro:['SIMULATION','INITIATED'],last:['SIMULATION','TERMINATED']}; // change them here; two lines, up to about eleven letters each
-const saying=()=>gpu?SAY[ROUND.phase]:null,sayZ=()=>Math.max(2,Math.floor(Math.min((hw-8)/43,hh*.045))),sayY=()=>ROUND.phase==='last'?.25:.34;
+const saying=()=>gpu?SAY[ROUND.phase]:null,sayZ=()=>Math.max(2,Math.floor(Math.min((hw-8)/43,hh*.022))),sayY=()=>hw>hh*1.2?.21:ROUND.phase==='last'?.25:.34; // clear of the clock
 // typed in half a second, still for most of one, and folded away before the phase ends
 function words(){const s=saying();if(!s)return null;const a=ROUND.age,end=ROUND.phase==='intro'?INTRO:LAST_CALL,z=sayZ(),k=clamp((end-a)/.24,0,1);return{typed:clamp(a/.24,0,1)+clamp((a-.24)/.22,0,1),open:k*k*(3-2*k),box:[...s.map(l=>wide(l,z)/hw/2),sayY()],half:z*3.7/hh}}
 // the clock on the back wall: the figures, how bright, and the alarm, two flashes a second from 5.00 down (one, and softer, for those who asked for less motion)
