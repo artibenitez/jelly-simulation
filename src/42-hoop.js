@@ -18,10 +18,15 @@ function spawn(k,tries=0){const rnd=(a,b)=>a+Math.random()*(b-a),deep=k===undefi
  hoop={c,home:[...c],sway,age:0,axis:[0,0,1],Q,T,grow:0,v:0,glow:0,hit:0};over=side();going=0;rimmed=-9;pop(.62,260,.75)}
 // the room changes shape: the hoop keeps its place in it
 function carry(ow,oh){if(!hoop)return;const{home,sway,c,Q,T}=hoop,m=M+Q+T+R*.6;[[ow,W],[oh,H]].forEach(([o,n],i)=>{const k=(n-2*m)/(o-2*m);home[i]=m+(home[i]-m)*k;sway[i]*=Math.min(1,k)});place().forEach((x,i)=>c[i]=x);over=side();going=0}
-// help with aiming: would the marble go through if you let go now, standing still? The throw is flown ahead in thought, by the same drag, weight and spin; the hoop glows while the answer is yes
-function sure(){const f=fing.get(holder);if(!f||f.up||!hoop||hoop.won||b.hold<.25||b.z>REACH)return false;const{ray}=under(f.tx,f.ty),s=arm(b.power),p=[b.x,b.y,b.z],v=ray.map(x=>x*s),h=1/60;let sp=b.spin;
+// a throw flown ahead in thought, by the same drag, weight and spin, to where the hoop will be by then: how far beside its middle it comes, or null when a wall or the jelly stops it first
+function fly(v,sp){const p=[b.x,b.y,b.z],h=1/60;v=[...v];
  for(let i=0;i<180;i++){const k=Math.exp(-(HEFT.thick+HEFT.form*Math.hypot(...v))*h);sp=whirl(v,sp,h);for(let a=0;a<3;a++)v[a]*=k;v[1]+=HEFT.pull*h;const z=p[2];for(let a=0;a<3;a++)p[a]+=v[a]*h;
-  if(p[2]>=hoop.c[2]){const g=(hoop.c[2]-z)/(p[2]-z)-1,c=place(h*(i+2+g));return Math.hypot(p[0]+v[0]*h*g-c[0],p[1]+v[1]*h*g-c[1])<hoop.Q-R*.75}if(v[2]<25||p[0]<M+R||p[0]>W-M-R||p[1]<M+R||p[1]>H-M-R)return false}return false}
+  if(p[2]>=hoop.c[2]){const g=(hoop.c[2]-z)/(p[2]-z)-1,c=place(h*(i+2+g));return[p[0]+v[0]*h*g-c[0],p[1]+v[1]*h*g-c[1]]}if(v[2]<25||p[0]<M+R||p[0]>W-M-R||p[1]<M+R||p[1]>H-M-R)return null}return null}
+// help with aiming, for a hold: the hoop glows while letting go now, standing still, would score
+function sure(){const f=fing.get(holder);if(!f||f.up||!hoop||hoop.won||b.hold<.25||b.z>REACH)return false;const s=arm(b.power),m=fly(under(f.tx,f.ty).ray.map(x=>x*s),b.spin);return!!m&&Math.hypot(...m)<hoop.Q-R*.95}
+// help for a flick, which nobody can aim to the point: one that would pass close by leaves the hand turned part of the way towards the hoop. A wild one gets nothing, and the speed stays the flick's own
+const HELP={near:150,pull:.72};
+function help(v,sp){if(!hoop||hoop.won||hoop.grow<.6)return v;const m=fly(v,sp),l=m?Math.hypot(...m):1e9;if(l>HELP.near)return v;const k=HELP.pull*Math.min(1,2-2*l/HELP.near)*v[2]/(hoop.c[2]-b.z),d=[v[0]-m[0]*k,v[1]-m[1]*k,v[2]],q=Math.hypot(...v)/Math.hypot(...d);return d.map(x=>x*q)}
 // a pop in the jelly where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
 // the score as a hologram: where the glass broke, moved in just far enough to be read whole, facing you and swinging a little. Gives its middle, its right and up, and how far it is unfolded
 const HOLO={at:[0,0,0],from:.11,len:.95,flip:.36,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+'+SCORE.worth:String(score); // first what it was worth, then what you have; folded up again as the next hoop lights
