@@ -82,5 +82,5 @@ with sync_playwright() as p:
         def go(n):
             for i in range(n):q.ev(["turnGame(true)","turnGame(false)","openWheel()","closeWheel()"][i%4]+",0");q.g.wait_for_timeout(30);q.rest(90000)
         go(4);q.g.wait_for_timeout(2500);a=L();go(48);q.g.wait_for_timeout(2500);z=L();d=q.ev(REST);ok('fifty turns: the chip holds what it held',a==z and d['big']<=1,[a,z,q.ev('STILL.good')])
-        q.g.evaluate('__made.at(-1)()');q.tap('#mode');d=q.rest(60000);ok('lost just before a turn: does not wait for ever',q.clean(d) and d['side']=='front',d['side']);ok('no page errors',not q.er,q.er[:3]);q.x.close()
+        q.g.evaluate('__made.at(-1)()');q.tap('#mode');d=q.rest(60000);ok('lost just before a turn: does not wait for ever',q.clean(d) and d['side']=='arena',d['side']);ok('no page errors',not q.er,q.er[:3]);q.x.close()
 print('all ok' if not bad else f'{bad} FAILED');sys.exit(bad>0)
