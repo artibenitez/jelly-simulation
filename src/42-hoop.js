@@ -11,13 +11,14 @@ const PHRASE=[[0,.28],[.18,.52],[.42,.76],[.66,1]];let verse=0;
 const ringFor=k=>(RIM.near+(RIM.far-RIM.near)*k)*R*clamp(Math.sqrt(.927/zoom),.82,1.12);
 // the gauntlet: what the rings do by now. from: the share of the round at which a stage begins. wide, high, deep: how far they swing to either side, up and down, in and out; turn: how fast, radians a second of the world; ring: how large they are
 // 1. still, a friendly welcome. 2. they set off, slowly from side to side. 3. across the room, any way, plainly moving. 4. smaller, in fast circles, and in and out as well
-const STAGE=[{from:0,wide:0,high:0,deep:0,turn:0,ring:1},{from:10/30,wide:85,high:0,deep:0,turn:1.8,ring:.86},{from:14/30,wide:116,high:130,deep:0,turn:3.2,ring:.72},{from:20/30,wide:116,high:150,deep:180,turn:4,ring:.68}],EASE=.35; // EASE: seconds in which a ring picks up speed: nothing ever jerks
+const STAGE=[{from:0,wide:0,high:0,deep:0,turn:0,ring:1},{from:10/30,wide:85,high:0,deep:0,turn:1.8,ring:.86},{from:14/30,wide:116,high:130,deep:0,turn:3.2,ring:.80},{from:20/30,wide:116,high:150,deep:180,turn:4,ring:.74}],EASE=.35; // EASE: seconds in which a ring picks up speed: nothing ever jerks
 // the clock alone brings the stages on, at 10, 14 and 20 seconds, so that they fall on the bars of the tune (two seconds each). Letting skill hurry them was tried: it cost a practised player three hits in a hundred throws, and took the rings out of step with the music
+let staged=0; // the last stage the ear was told of
 const stage=()=>{const p=press();let i=3;while(p<STAGE[i].from)i--;return i},hard=()=>stage()/3;
 // where a ring may go: never through a wall, never out at the glass or into the back
-const room=(Q,T)=>{const m=M+Q+T+R*.6;return[[m,W-m],[m,H-m],[SPOT.near,SPOT.far]]};
+const roamOf=(Q,T)=>{const m=M+Q+T+R*.6;return[[m,W-m],[m,H-m],[SPOT.near,SPOT.far]]};
 // its path: on each axis a swing of `amp` about `mid`, all in one rhythm, in and out half as fast. th: how far round it is; w: how fast it goes now, W: how fast it wants to. Laid so that it goes through where the ring is, and it starts from rest
-function setOff(h,i,c,round){const S=STAGE[i],L=room(h.Q,h.T),a=2*Math.PI*Math.random(),line=[Math.cos(a),Math.sin(a),1],amp=[S.wide,S.high,S.deep].map((x,k)=>Math.min(x*(i===2?Math.abs(line[k]):1),(L[k][1]-L[k][0])/2));if(i===2&&amp[0]<45)amp[0]=Math.min(45,(L[0][1]-L[0][0])/2);
+function setOff(h,i,c,round){const S=STAGE[i],L=roamOf(h.Q,h.T),a=2*Math.PI*Math.random(),line=[Math.cos(a),Math.sin(a),1],amp=[S.wide,S.high,S.deep].map((x,k)=>Math.min(x*(i===2?Math.abs(line[k]):1),(L[k][1]-L[k][0])/2));if(i===2&&amp[0]<45)amp[0]=Math.min(45,(L[0][1]-L[0][0])/2);
  h.mid=c.map((x,k)=>clamp(x,L[k][0]+amp[k],L[k][1]-amp[k]));h.ph=c.map((x,k)=>amp[k]?Math.asin(clamp((x-h.mid[k])/amp[k],-1,1)):0);if(round){h.ph=[a,a+(Math.random()<.5?1:-1)*Math.PI/2,a]}h.amp=amp;h.th=h.w=0;h.want=S.turn;h.stage=i}
 // how far round it will be in h seconds of the world, and how fast it goes then; where the ring is by then, and its speed. sure() and help() ask the same, or the glow would lie
 const turned=(o,h)=>o.th+o.want*h+(o.w-o.want)*EASE*(1-Math.exp(-h/EASE)),pacing=(o,h)=>o.want+(o.w-o.want)*Math.exp(-h/EASE);
@@ -25,7 +26,7 @@ const place=(h=0,o=hoop)=>{const a=turned(o,h);return o.mid.map((x,k)=>x+o.amp[k
 const drift=(h=0,o=hoop)=>{const a=turned(o,h),w=pacing(o,h);return o.mid.map((x,k)=>{const r=k===2?.5:1;return o.amp[k]*r*w*Math.cos(o.ph[k]+a*r)})};
 // a ring still there when a new stage begins: a still one sets off from where it is, a moving one goes faster on the same path. Never while a throw is in the air, or it would miss what was aimed at
 function restage(){if(!hoop||hoop.won||hoop.stage===stage()||holder===null&&Math.hypot(b.vx,b.vy,b.vz)>110)return;if(hoop.stage)Object.assign(hoop,{want:STAGE[stage()].turn,stage:stage()});else setOff(hoop,stage(),hoop.c)}
-function spawn(k,tries=0){const rnd=(a,b)=>a+Math.random()*(b-a),deep=k===undefined?rnd(...PHRASE[verse%4]):k,z=SPOT.near+(SPOT.far-SPOT.near)*deep,i=stage(),Q=Math.max(1.55*R,ringFor(deep)*STAGE[i].ring),T=RIM.tube*R,L=room(Q,T),o={Q,T};setOff(o,i,[rnd(...L[0]),rnd(...L[1]),z],i===3);const c=place(0,o);
+function spawn(k,tries=0){const rnd=(a,b)=>a+Math.random()*(b-a),deep=k===undefined?rnd(...PHRASE[verse%4]):k,z=SPOT.near+(SPOT.far-SPOT.near)*deep,i=stage(),Q=Math.max(1.55*R,ringFor(deep)*STAGE[i].ring),T=RIM.tube*R,L=roamOf(Q,T),o={Q,T};setOff(o,i,[rnd(...L[0]),rnd(...L[1]),z],i===3);const c=place(0,o);
  if(tries<60&&(k===undefined&&Math.abs(z-lastZ)<.17*(SPOT.far-SPOT.near)||Math.hypot(b.x-c[0],b.y-c[1],b.z-z)<Q+2.2*R))return spawn(k,tries+1);lastZ=z;if(k===undefined)verse++;
  hoop=Object.assign(o,{c,axis:[0,0,1],grow:0,v:0,glow:0,hit:0});over=side();going=0;rimmed=-9;pop(.62,260,.75)}
 // the room changes shape: the hoop keeps its place in it, and its path fits again
@@ -75,7 +76,7 @@ function setGame(on){game=on;hide();verse=0;if(!on){if(hoop&&!hoop.won){pop(.5,c
 let tally=()=>{}; // tells the switch and VoiceOver; see 86-mode.js
 function hoopFrame(real,dt){
  if(SCORE.age>HOLO.from+HOLO.len)scoreOn=0;if(!gpu)return;
- restage();if(hoop){hoop.sure=sure();hoop.lit=(hoop.lit||0)+((hoop.sure?1:0)-(hoop.lit||0))*(1-Math.exp(-real*16));hoop.hit=Math.max(hoop.hit*Math.exp(-real*7),hoop.lit*.5);
+ {const i=stage();if(i>staged&&(i===1||i===3))stageCue(i===1?1:2);staged=i}restage();if(hoop){hoop.sure=sure();hoop.lit=(hoop.lit||0)+((hoop.sure?1:0)-(hoop.lit||0))*(1-Math.exp(-real*16));hoop.hit=Math.max(hoop.hit*Math.exp(-real*7),hoop.lit*.5);
   if(!hoop.won){hoop.v+=((1-hoop.grow)*260-hoop.v*15)*dt;hoop.grow=clamp(hoop.grow+hoop.v*dt,0,1.2)}}
  else if(game&&hid&&W&&hoopsCome()&&(wait-=dt)<=0){spawn();appear()}
  dim+=((hoop||!score||!game?1:.45)-dim)*(1-Math.exp(-real*(hoop?9:5)))} // the room holds its breath until the next one is there
