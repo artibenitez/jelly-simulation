@@ -1526,7 +1526,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   // the fingers on the skin are those of 48-stir.js. Four even steps a picture, so it is the same sheet at any refresh rate
   {let n=0;if(shown==='garden')for(const f of dabs.values())if(f.down&&n<4){ua.set([f.x,f.y,F,0],40+n*4);ua.set([f.v[0],f.v[1],F,1],56+n*4);n++}SKIN.quiet=n?0:SKIN.quiet+real;SKIN.on=!ball&&SKIN.quiet<SKIN.rests;ua[16]=SKIN.on?1:0;ua[17]=dt/4}
   // the sun and the pads. padO[2]: how it leans, how far the dawn has come (points from the touched place), how strong; LN.w: steps along each line of sight
-  {const L=PADS,k=DAWN.k,q=k*k*(3-2*k),[a,c]=LEAN(),at=DAWN.at||[W/2,30];ua[19]=Math.min(9,L.length);ua.set([a,c,DAWN.at?2600*(.12*k+.88*q):0,SUNS[shown]*Math.min(1,k*4)],20);ua[379]=koiDetail>.4?14:8;if(shown==='garden')ua[7]=DAWN.dark+(1-DAWN.dark)*q;L.slice(0,9).forEach((p,i)=>ua.set([p.x,p.z,p.r,p.turn,p.tilt[0],p.tilt[1],p.dip,p.seed??i],544+i*8));RINGS.slice(0,6).forEach((o,i)=>o.age<6&&ua.set([o.x,o.z,o.age,o.f],616+i*4));ua[15]=at[0];ua[18]=at[1]}
+  {const L=PADS,k=DAWN.k,q=k*k*(3-2*k),[a,c]=LEAN(),at=DAWN.at||[W/2,30];ua[19]=Math.min(9,L.length);ua.set([a,c,DAWN.at?2600*(.12*k+.88*q):0,SUNS[shown]*Math.min(1,k*4)],20);ua[379]=lightSteps;if(shown==='garden')ua[7]=DAWN.dark+(1-DAWN.dark)*q;L.slice(0,9).forEach((p,i)=>ua.set([p.x,p.z,p.r,p.turn,p.tilt[0],p.tilt[1],p.dip,p.seed??i],544+i*8));RINGS.slice(0,6).forEach((o,i)=>o.age<6&&ua.set([o.x,o.z,o.age,o.f],616+i*4));ua[15]=at[0];ua[18]=at[1]}
   dev.queue.writeBuffer(ub,0,ua);if(inked!==written){dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);inked=written} // copying is slow on phones: only when the lettering is another
   
   const vol=f3&&!window.__flat,en=dev.createCommandEncoder();
@@ -1631,8 +1631,8 @@ function koiList(){let n=0;const s=star(),L=s?[...KOI,s]:KOI,put=(f,x,y,l,m)=>{i
 /* ===== 80-loop.js ===== */
 // ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the fineness of the light shafts, then the detail of the koi, then the scene's sharpness, then the fluid's effort, last its volume
 // [scene scale, thrift, koiDetail, lightSteps]; it starts on the second rung and climbs when there is clear room; SOFT: the last one that only softens; thrift 1: fewer pressure sweeps, 2: fluid steps every second frame, 3: the flat fluid of release 1.0
-const RUNGS=[[1,0,1,8],[.84,0,1,8],[.84,0,1,5],[.84,0,.5,5],[.7,0,.5,5],[.59,0,.35,4],[.5,0,.35,3],[.5,1,.35,3],[.5,2,.2,3],[.5,3,.2,2]],LAST=RUNGS.length-1,SOFT=6,stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
-let lightSteps=8; // how often a line of sight asks for the light in the fluid: for 70-webgpu.js. The pads, their shadows and the pools on the walls cost next to nothing and always stay
+const RUNGS=[[1,0,1,14],[.84,0,1,14],[.84,0,1,8],[.84,0,.5,8],[.7,0,.5,8],[.59,0,.35,7],[.5,0,.35,6],[.5,1,.35,6],[.5,2,.2,5],[.5,3,.2,4]],LAST=RUNGS.length-1,SOFT=6,stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
+let lightSteps=14; // how often a line of sight asks for the light in the fluid: for 70-webgpu.js. The pads, their shadows and the pools on the walls cost next to nothing and always stay
 let koiDetail=1; // 1 all there is to a koi, towards 0 less and less: for 70-webgpu.js
 let thrift=0,rung=1,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awake=0,rest=0,chipN=0,chipS=0;
 function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?LAST:SOFT);if(n===rung)return;rung=n;[sscale,thrift,koiDetail,lightSteps]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}

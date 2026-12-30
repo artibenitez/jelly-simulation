@@ -1,7 +1,7 @@
 // ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the fineness of the light shafts, then the detail of the koi, then the scene's sharpness, then the fluid's effort, last its volume
 // [scene scale, thrift, koiDetail, lightSteps]; it starts on the second rung and climbs when there is clear room; SOFT: the last one that only softens; thrift 1: fewer pressure sweeps, 2: fluid steps every second frame, 3: the flat fluid of release 1.0
-const RUNGS=[[1,0,1,8],[.84,0,1,8],[.84,0,1,5],[.84,0,.5,5],[.7,0,.5,5],[.59,0,.35,4],[.5,0,.35,3],[.5,1,.35,3],[.5,2,.2,3],[.5,3,.2,2]],LAST=RUNGS.length-1,SOFT=6,stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
-let lightSteps=8; // how often a line of sight asks for the light in the fluid: for 70-webgpu.js. The pads, their shadows and the pools on the walls cost next to nothing and always stay
+const RUNGS=[[1,0,1,14],[.84,0,1,14],[.84,0,1,8],[.84,0,.5,8],[.7,0,.5,8],[.59,0,.35,7],[.5,0,.35,6],[.5,1,.35,6],[.5,2,.2,5],[.5,3,.2,4]],LAST=RUNGS.length-1,SOFT=6,stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
+let lightSteps=14; // how often a line of sight asks for the light in the fluid: for 70-webgpu.js. The pads, their shadows and the pools on the walls cost next to nothing and always stay
 let koiDetail=1; // 1 all there is to a koi, towards 0 less and less: for 70-webgpu.js
 let thrift=0,rung=1,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awake=0,rest=0,chipN=0,chipS=0;
 function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?LAST:SOFT);if(n===rung)return;rung=n;[sscale,thrift,koiDetail,lightSteps]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
