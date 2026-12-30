@@ -44,9 +44,9 @@ diverge:`@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var
 skin:`@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var dst:texture_storage_2d<rgba16float,write>;
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){let n=vec2i(textureDimensions(src));let i=vec2i(id.xy);if(any(i>=n)){return;}let a=vec2i(0);let z=n-1;let c=textureLoad(src,i,0).xy;let dt=u.padO[1].y;let dx=u.S.y/f32(n.y);
  let m=textureLoad(src,clamp(i+vec2i(1,0),a,z),0).xy+textureLoad(src,clamp(i-vec2i(1,0),a,z),0).xy+textureLoad(src,clamp(i+vec2i(0,1),a,z),0).xy+textureLoad(src,clamp(i-vec2i(0,1),a,z),0).xy-4.*c;
- var g=c.y+(m.x*(190.*190.)/(dx*dx)-c.x*5.)*dt+m.y*min(260.*dt/(dx*dx),.2);g*=exp(-dt*1.15);let p=(vec2f(i)+.5)/vec2f(n)*u.S;
- for(var k=0;k<4;k++){let v=u.GV[k];if(v.w<=0.){continue;}let b=-v.xy*u.dt;let r=p-u.G[k].xy;let s=clamp(dot(r,b)/max(dot(b,b),.01),0.,1.);let q=r-b*s;let e=exp(-dot(q,q)/1300.);let sp=length(v.xy); // it is pressed all along the way the finger went since the last picture
-  g+=((-20.-min(sp,2600.)*.008-c.x)*170.*dt-g*min(13.*dt,1.))*e;}
+ var g=c.y+(m.x*(190.*190.)/(dx*dx)-c.x*40.)*dt+m.y*min(260.*dt/(dx*dx),.2);g*=exp(-dt*1.15);let p=(vec2f(i)+.5)/vec2f(n)*u.S;
+ for(var k=0;k<4;k++){let v=u.GV[k];if(v.w<=0.){continue;}let b=-v.xy*u.dt;let r=p-u.G[k].xy;let s=clamp(dot(r,b)/max(dot(b,b),.01),0.,1.);let q=r-b*s;let e=exp(-dot(q,q)/1100.);let sp=length(v.xy); // it is pressed all along the way the finger went since the last picture
+  g+=((-22.-min(sp,2600.)*.008-c.x)*420.*dt-g*min(22.*dt,1.))*e;}
  let edge=smoothstep(0.,16.,-sdw(p,rest()));g*=edge;textureStore(dst,i,vec4f(clamp((c.x+g*dt)*edge,-60.,60.),clamp(g,-900.,900.),0.,1.));}`,
 press:`@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var dst:texture_storage_2d<rgba16float,write>;
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){let n=vec2i(textureDimensions(src));let i=vec2i(id.xy);if(any(i>=n)){return;}let a=vec2i(0);let z=n-1;let c=textureLoad(src,i,0);
@@ -181,13 +181,13 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  // the way it came: a hot thread in a paler sheath, along where it truly went, so that a throw too quick for the eye is still seen
  var tr=0.;var hot=0.;if(u.TR[1].w>0.){for(var i=0;i<13;i++){let A=u.TR[i];let Z=u.TR[i+1];if(Z.w<=0.){break;}let ba=Z.xy-A.xy;let k=clamp(dot(p-A.xy,ba)/max(dot(ba,ba),.01),0.,1.);let w=max(mix(A.z,Z.z,k),.8);let q=length(p-A.xy-ba*k)/w;if(q>4.5){continue;}
    let ha=mix(floor(A.w)/255.,floor(Z.w)/255.,k);let st=mix(fract(A.w),fract(Z.w),k);tr=max(tr,ha*(exp(-q*q*(15.-6.*ha))*(.25+1.15*ha)+exp(-q*q*1.6)*.20));hot=max(hot,ha*exp(-q*q*2.));wake=max(wake,st*exp(-q*q*.42)*1.1);}}
- var sl=vec2f(0.); // the slope of the skin here
+ var sl=vec2f(0.);var hh=0.; // the slope of the skin here, and its height
  if(face){let e=-sd;let calmly=smoothstep(0.,26.,e);let zm=clamp(u.wb.z,20.,u.ZD.x-30.);
   // the gel bends what is behind it: ripples from hits, drag behind the marble
   let q0=lies(eye+rd*((CAM+zm)/CAM));var w=vec2f(0.);
   for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){let q=q0-j.xy;let l=length(q)+.01;let f=l-j.z*820.;w+=q/l*sin(f*.075)*exp(-abs(f)*.016)*j.w*exp(-j.z*2.6)*12.*calmly;}} // above 13 the picture would fold
   let qb=q0-B.xy;w-=u.V*min(1.,1900./max(length(u.V),1.))*.030*exp(-dot(qb,qb)/(B.z*B.z*4.5))*calmly;
-  if(u.padO[1].x>0.){sl=slope(p);w-=sl*SKB*calmly;}
+  if(u.padO[1].x>0.){sl=slope(p);hh=textureSampleLevel(SK,smp,p/u.S,0.).r;w-=sl*SKB*calmly;}
   var nn=vec2f(0.);if(e<60.){nn=nrm(p);}let p1=p+w;let r1=vec3f(p1-S*.5,CAM);
   if(r2>.9||tm>=1e8){let z=tank(eye,normalize(r1-vec3f(nn*exp(-e*.075)*9.,0.)),1.05);I=z.x;C=z.y;red=z.z;
    if(u.HF.y>0.&&u.HF.w>.02){let hc=on(u.HC.xyz);I*=mix(1.,mix(.40,1.,smoothstep(1.2,1.6,length(p-hc.xy)/(u.HC.w*hc.z))),min(u.HF.w,1.));}} // the clock steps back where the hoop hangs before it
@@ -237,8 +237,9 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
    let e=abs(fract(q)-.5);let on=f32((FIG[n]>>((4u-u32(q.y))*3u+2u-u32(q.x)))&1u)*smoothstep(.5,.475,max(e.x,e.y))*select(1.,step(far,1./mb.z),tm<1e8);let edge=smoothstep(.40,.47,max(e.x,e.y));if(on>0.){k=max(k*(1.-on*.5),on*select(.07+.13*edge,.20+.80*edge+.10*smoothstep(-.5,.5,.5-fract(q.y)),i==0));}}
   k*=al*(.88+.12*step(.5,fract(p.y/4.)));I=max(I*(1.-min(k,1.)*.6),k);let m=min(k*2.2,1.);T=mix(T,0.,m);C=mix(C,0.,m);red*=1.-m;}
  I+=shafts(p)*step(sd,0.);
- // a little light on the slopes of the skin: the side that looks up at the lamp takes it, the other loses it
- if(u.padO[1].x>0.){let k=dot(sl,vec2f(-.42,-.90));let lm=.55+.45*nz(p*.05+vec2f(u.t*.2,0.));I=I*(1.-.6*clamp(-k*2.2,0.,1.))+lm*(.62*pow(max(k,0.),.85)+.10*max(-k,0.));}
+ // the skin shines as a wet thing does: a glint only where it leans just so towards the lamp, a crescent in a dent, thin arcs on the rings; and the pit of a dent is dark
+ if(u.padO[1].x>0.){let q=(sl-vec2f(-.10,-.21))/.075;let r=(sl-vec2f(-.022,-.052))/.021;let brk=.55+.45*nz(p*.09+vec2f(u.t*.3,0.));
+  I=I*(1.-.65*clamp(-hh*.045,0.,1.))+brk*(.48*max(exp(-dot(q,q))-.001,0.)+.17*max(exp(-dot(r,r))-.002,0.)+.10*max(dot(sl,vec2f(-.42,-.90)),0.));}
  // the wheel floats before the glass: under it lies its shadow, round it the light of its lamps, in the marble's colour
  if(u.padO[0].z>0.){let W=u.padO[0].z;let l=length(p-S*.5);let lo=length(p-S*.5-vec2f(0.,W*.10));let sh=smoothstep(W*1.12,W*.92,lo)*smoothstep(W*.34,W*.50,lo);I*=1.-.75*sh;G*=1.-.75*sh;let g=exp(-max(l-W,0.)*.030)*.060*step(sd,0.);I+=g;T=max(T,min(1.,g*13.));}
  return vec4f(max(I+G,0.),clamp(C,0.,1.),clamp(T,0.,1.),1.-clamp(red,0.,1.));}`,
