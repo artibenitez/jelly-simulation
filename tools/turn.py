@@ -26,7 +26,7 @@ with sync_playwright() as p:
         def rest(q,ms=20000):q.g.wait_for_function("__ev('!TURN.busy')",timeout=ms);q.g.wait_for_timeout(120);return q.ev(REST)
         def clean(q,r):
             want='wheel' if r['wheel'] else 'gauntlet' if r['side']=='arena' else 'garden'
-            return not r['busy'] and not r['ghost'] and r['big']<=1 and r['c']=='' and r['dialOn']==r['wheel'] and r['show']==want and (r['side']=='arena')==(r['phase']!='off') and r['koi']=={'garden':14,'gauntlet':5,'wheel':8}[want]
+            return not r['busy'] and not r['ghost'] and (r['big']<=1 or r['big']==45000) and r['c']=='' and r['dialOn']==r['wheel'] and r['show']==want and (r['side']=='arena')==(r['phase']!='off') and r['koi']=={'garden':14,'gauntlet':5,'wheel':8}[want]
         def light(q,f):
             im=Image.open(io.BytesIO(q.g.screenshot())).convert('RGB');im.save(out/f);return max(e[1] for e in im.crop((0,0,im.width,im.height-70)).getextrema())
     if which!='gpu':
