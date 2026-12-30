@@ -200,14 +200,14 @@ function tick(n){const v=voice();if(!v)return;const f=n>1?780:1040;v.tone(f,f*.9
 function timeUp(){const v=voice();if(!v)return;v.tone(1040,260,.80,.12,0,.006);v.tone(520,130,.85,.18,0,.006);v.tone(390,97,.80,.10,.02,.006);v.tone(110,38,.70,.30);v.air(2400,180,.60,.09);v.tone(260,65,.9,.05,.10,.02)}
 function newBest(){const v=voice();if(!v)return;[1,1.25,1.5,2].forEach((k,i)=>{v.tone(520*k,519*k,.40+.12*i,.10,.12+i*.10,.004);v.tone(260*k,260*k,.34,.045,.12+i*.10,.006)});v.tone(1560,1556,1.0,.055,.52,.006);v.tone(2080,2075,.8,.022,.54,.006)}
 // the box turns: a heavy glass thing in thick fluid. boxTurn: it groans and drags the fluid along, s seconds long; boxLand: it settles, a soft weight and one touch of glass. light: the side with the wheel, smaller and higher. Meant for twenty times an evening
-function boxTurn(s=.6,light=false,way=1){const v=voice(way*.25);if(!v)return;const k=(light?1.5:1)*(.97+Math.random()*.06),l=light?.62:1;v.tone(62*k,94*k,s*1.05,.30*l,0,s*.45);v.tone(186*k,248*k,s,.060*l,0,s*.5);v.air(240*k,820*k,s*1.05,.17*l,0,s*.5);v.air(1500*k,900*k,s*.9,.030*l,0,s*.4)}
-function boxLand(light=false){const v=voice();if(!v)return;const k=(light?1.45:1)*(.98+Math.random()*.04),l=light?.55:1;v.tone(108*k,41*k,.26,.42*l,0,.003);v.tone(330*k,150*k,.10,.15*l,0,.002);v.air(700*k,190,.34,.085*l,.01,.03);v.tone(1040*k,1036*k,.22,.030*l,.006,.002);v.tone(2410*k,2400*k,.10,.010*l,.006,.001)}
+function boxTurn(s=.6,light=false,way=1){const v=voice(way*.25);if(!v)return;const k=(light?1.5:1)*(.97+Math.random()*.06),l=light?.62:1;v.tone(62*k,94*k,s*1.05,.27*l,0,s*.45);v.tone(186*k,248*k,s,.075*l,0,s*.5);v.tone(470*k,610*k,s*.95,.020*l,0,s*.5);v.air(240*k,820*k,s*1.05,.17*l,0,s*.5);v.air(1500*k,900*k,s*.9,.030*l,0,s*.4)}
+function boxLand(light=false){const v=voice();if(!v)return;const k=(light?1.45:1)*(.98+Math.random()*.04),l=light?.55:1;v.tone(108*k,41*k,.26,.42*l,0,.003);v.tone(470*k,190*k,.12,.17*l,0,.002);v.air(700*k,190,.34,.085*l,.01,.03);v.tone(1040*k,1036*k,.26,.052*l,.006,.002);v.tone(2410*k,2400*k,.10,.010*l,.006,.001)}
 // the skin of the thick fluid, touched. dent: it gives, softly and wet, and closes again (out). drawn: a finger goes through it, k 0..1 how fast, told every picture, like spin(). swish: a hard flick, a push into the deep. Quiet: the garden is for minutes. The koi themselves are never heard
-function dent(pan=0,out=false){const v=voice(pan);if(!v)return;const k=.93+Math.random()*.14;if(out){v.tone(150*k,262*k,.10,.050,0,.03);v.air(260,520,.09,.016,0,.03);return}v.tone(236*k,118*k,.17,.13,0,.012);v.tone(330*k,560*k,.075,.040,.045,.02);v.air(620*k,240,.15,.040,0,.012)}
+function dent(pan=0,out=false){const v=voice(pan);if(!v)return;const k=.93+Math.random()*.14;if(out){v.tone(190*k,430*k,.11,.060,0,.03);v.air(420,900,.10,.030,0,.03);return}v.tone(236*k,118*k,.18,.13,0,.012);v.tone(420*k,760*k,.10,.085,.040,.02);v.air(900*k,320,.18,.085,0,.012)}
 let wet=null,wetAt=0;
 function drawn(k,pan=0){k=on&&ac&&ac.state==='running'?clamp(k,0,1):0;if(!ac)return;const T=ac.currentTime;if(!wet){if(k<.03||!noise)return;const n=ac.createBufferSource(),z=ac.createBiquadFilter(),o=ac.createOscillator(),og=ac.createGain(),w=ac.createOscillator(),wg=ac.createGain(),g=ac.createGain();n.buffer=noise;n.loop=true;z.type='bandpass';z.Q.value=1.6;z.frequency.value=300;o.frequency.value=92;og.gain.value=.35;w.frequency.value=3.1;wg.gain.value=60;g.gain.value=.0001;w.connect(wg).connect(z.frequency);n.connect(z).connect(g);o.connect(og).connect(g);g.connect(out);for(const x of[n,o,w])x.start(T);wet={n,z,o,w,g};wetAt=0}
- if(k<.02&&T-wetAt>.7){for(const x of[wet.n,wet.o,wet.w])x.stop(T);wet.g.disconnect();wet=null;return}if(k<.02||T-wetAt<.05)return;wetAt=T;wet.z.frequency.setTargetAtTime(260+620*k,T,.08);wet.o.frequency.setTargetAtTime(84+46*k,T,.10);const p=wet.g.gain;p.cancelScheduledValues(T);p.setTargetAtTime(.085*k**.8,T,.07);p.setTargetAtTime(0,T+.22,.12)}
-function swish(q,pan=0){const v=voice(pan);if(!v)return;q=clamp(q,0,1);v.air(760+500*q,170,.22+.16*q,.05+.11*q,0,.02);v.tone(168,58,.20+.10*q,.07+.12*q,0,.012);v.tone(420,190,.10,.025+.03*q,0,.01)}
+ if(k<.02&&T-wetAt>.7){for(const x of[wet.n,wet.o,wet.w])x.stop(T);wet.g.disconnect();wet=null;return}if(k<.02||T-wetAt<.05)return;wetAt=T;wet.z.frequency.setTargetAtTime(360+760*k,T,.08);wet.o.frequency.setTargetAtTime(84+46*k,T,.10);const p=wet.g.gain;p.cancelScheduledValues(T);p.setTargetAtTime(.085*k**.8,T,.07);p.setTargetAtTime(0,T+.22,.12)}
+function swish(q,pan=0){const v=voice(pan);if(!v)return;q=clamp(q,0,1);v.air(1000+700*q,240,.24+.18*q,.08+.18*q,0,.02);v.tone(168,58,.20+.10*q,.07+.12*q,0,.012);v.tone(420,190,.10,.025+.03*q,0,.01)}
 // the switch and the dial are things: a click, and the small tick of a detent
 function click(on){const v=voice();if(!v)return;v.tone(on?310:240,on?210:150,.035,.16);v.air(2600,1800,.02,.12);v.tone(on?2900:2300,on?2850:2250,.018,.05,.012)}
 function detent(){const v=voice();if(!v)return;v.air(3400,2600,.010,.05);v.tone(1700,1500,.012,.018)}
@@ -605,27 +605,6 @@ const dots=s=>{let x=0,p='';for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{co
 // the lesson, for whoever has never finished a round: GRAB on 3, SPIN on 2, FLICK on 1, over the marble, which is already there to be held. It costs none of the thirty seconds. After the first round it is gone
 {const el=$('teach'),WORDS=['GRAB','SPIN','FLICK'];let shown='';onTeach=()=>{const w=ROUND.phase==='count'&&!played&&!boxAway()?WORDS[3-figure()]:'';if(w===shown)return;shown=w;el.hidden=!w;if(w)el.innerHTML=dots(w)}}
 
-/* ===== 49-garden.js ===== */
-// ---------- the garden, for somebody who has just come: what is heard under a finger, how one finds out that it answers, and when the name goes. The fingers themselves are in 48-stir.js (dabs, puff, skinAt)
-// Nothing explains the garden. Until somebody has touched it once on this device, the fluid does it: every few seconds a dent comes into the skin by itself, as if a drop had fallen, rests a moment and goes, and a curious koi comes to look. No sound: no finger was there
-// The name stays while you only look, and through the first touches. When a finger has been in there for two and a half seconds it has found the garden, and the name goes; after half a minute of nobody touching it is back
-const GARDEN={first:4,every:8,rest:2.6,enough:2.5,back:30};
-let touchedOnce=false;try{touchedOnce=!!localStorage.getItem('koi-touched')}catch(e){}
-let idle=0,playing=0,rain=GARDEN.first,ghosts=0;const fingered=new Map();
-const canStir=()=>typeof dabs!=='undefined'&&!!gpu&&sideUp()==='garden'&&!boxAway();
-// a dent without a finger, s seconds long
-function dentBy(x,y,s,who='drop'){if(!canStir())return false;const id=who+ghosts++;dabs.set(id,{p:skinAt(x,y),v:[0,0,0],x,y,down:true,on:0,log:[[0,x,y,0,0]],ends:s,ghost:true});return true}
-function callKoi(){hide();if(!dentBy(W/2,H*.55,5,'call'))return false;dent();return true}
-function scatterKoi(){if(!canStir())return false;puff(skinAt(W/2,H*.5),[0,0,1900]);swish(.8);return true}
-function gardenStep(real){if(!canStir()){fingered.clear();drawn(0);idle=playing=0;return}
- let real1=false,fast=0,pan=0;for(const[id,f]of dabs){if(f.ghost){if(f.down&&(f.ends-=real)<=0)f.down=false;continue}
-  const side=clamp(f.x/W*2-1,-1,1)*.5,was=fingered.get(id);if(f.down){real1=true;if(!was){fingered.set(id,{top:0});dent(side)}const s=Math.hypot(...f.v);if(s>fast){fast=s;pan=side}fingered.get(id).top=s}
-  else if(was){fingered.delete(id);const L=f.log,z=L[L.length-1],a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000,s=d>.004?Math.hypot(z[3]-a[3],z[4]-a[4])/d:0;s>FLICK.from*3?swish((s-FLICK.from)/FLICK.full,side):dent(side,true)}}
- for(const id of fingered.keys())if(!dabs.has(id))fingered.delete(id);
- drawn(clamp((fast-40)/1100,0,1),pan);
- if(real1){idle=0;playing+=real;if(playing>GARDEN.enough)hide();if(!touchedOnce){touchedOnce=true;for(const f of dabs.values())if(f.ghost)f.down=false;try{localStorage.setItem('koi-touched','1')}catch(e){}}}
- else{idle+=real;if(idle>GARDEN.back&&hid){hid=false;playing=0}if(!touchedOnce&&(rain-=real)<=0){rain=GARDEN.every;dentBy(W*(.3+.4*Math.random()),H*(.48+.22*Math.random()),GARDEN.rest)}}}
-
 /* ===== 48-stir.js ===== */
 // ---------- the finger in the garden: it touches the skin of a thick fluid, and the fluid carries what it does to the koi. Only 90-input.js starts anything here, and only in the garden; anywhere else both lists are empty and stirAt gives nothing
 // ONE LAW, gentle or hard. Whatever pushes the fluid is a ball of it that moves: p where, v how fast (points a second of the world), r how big. Around it the fluid moves too, less and less with distance: v / (1 + d^2/r^2)^1.5, the far flow of any push in a fluid that cannot be squeezed (it dies as the cube of the distance)
@@ -656,6 +635,27 @@ function stirAt(x,y,z){if(!dabs.size&&!puffs.length)return NOTHING;const push=[0
  const alarm=smooth3(...STIR.fear,Math.hypot(...push));call*=1-alarm;return{push,alarm,call,at:alarm>.05?from:to}}
 // the same balls for the fluid that is drawn (65-fluid3d.js), the four strongest: what you see there is what the koi feel. Its balls are soft ones, .56 as wide for the same reach
 const stirring=()=>[...puffs,...[...dabs.values()].filter(f=>Math.hypot(...f.v)>15)].map(o=>({x:o.p[0],y:o.p[1],z:o.p[2],vx:o.v[0],vy:o.v[1],vz:o.v[2],r:(o.r||STIR.r)*.56,s:Math.hypot(...o.v)})).sort((a,b)=>b.s-a.s).slice(0,4);
+
+/* ===== 49-garden.js ===== */
+// ---------- the garden, for somebody who has just come: what is heard under a finger, how one finds out that it answers, and when the name goes. The fingers themselves are in 48-stir.js (dabs, puff, skinAt)
+// Nothing explains the garden. Until somebody has touched it once on this device, the fluid does it: every few seconds a dent comes into the skin by itself, as if a drop had fallen, rests a moment and goes, and a curious koi comes to look. No sound: no finger was there
+// The name stays while you only look, and through the first touches. When a finger has been in there for two and a half seconds it has found the garden, and the name goes; after half a minute of nobody touching it is back
+const GARDEN={first:4,every:8,rest:2.6,enough:2.5,back:30};
+let touchedOnce=false;try{touchedOnce=!!localStorage.getItem('koi-touched')}catch(e){}
+let idle=0,playing=0,rain=GARDEN.first,ghosts=0;const fingered=new Map();
+const canStir=()=>typeof dabs!=='undefined'&&!!gpu&&sideUp()==='garden'&&!boxAway();
+// a dent without a finger, s seconds long
+function dentBy(x,y,s,who='drop'){if(!canStir())return false;const id=who+ghosts++;dabs.set(id,{p:skinAt(x,y),v:[0,0,0],x,y,down:true,on:0,log:[[0,x,y,0,0]],ends:s,ghost:true});return true}
+function callKoi(){hide();if(!dentBy(W/2,H*.55,5,'call'))return false;dent();return true}
+function scatterKoi(){if(!canStir())return false;puff(skinAt(W/2,H*.5),[0,0,1900]);swish(.8);return true}
+function gardenStep(real){if(!canStir()){fingered.clear();drawn(0);idle=playing=0;return}
+ let real1=false,fast=0,pan=0;for(const[id,f]of dabs){if(f.ghost){if(f.down&&(f.ends-=real)<=0)f.down=false;continue}
+  const side=clamp(f.x/W*2-1,-1,1)*.5,was=fingered.get(id);if(f.down){real1=true;if(!was){fingered.set(id,{top:0});dent(side)}const s=Math.hypot(...f.v);if(s>fast){fast=s;pan=side}fingered.get(id).top=s}
+  else if(was){fingered.delete(id);const L=f.log,z=L[L.length-1],a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000,s=d>.004?Math.hypot(z[3]-a[3],z[4]-a[4])/d:0;s>FLICK.from*3?swish((s-FLICK.from)/FLICK.full,side):dent(side,true)}}
+ for(const id of fingered.keys())if(!dabs.has(id))fingered.delete(id);
+ drawn(clamp((fast-40)/1100,0,1),pan);
+ if(real1){idle=0;playing+=real;if(playing>GARDEN.enough)hide();if(!touchedOnce){touchedOnce=true;for(const f of dabs.values())if(f.ghost)f.down=false;try{localStorage.setItem('koi-touched','1')}catch(e){}}}
+ else{idle+=real;if(idle>GARDEN.back&&hid){hid=false;playing=0}if(!touchedOnce&&(rain-=real)<=0){rain=GARDEN.every;dentBy(W*(.3+.4*Math.random()),H*(.48+.22*Math.random()),GARDEN.rest)}}}
 
 /* ===== 50-overlay.js ===== */
 // ---------- overlay: the lettering, drawn once and read by the picture: the first hint, the points, and the words that open and close a round
