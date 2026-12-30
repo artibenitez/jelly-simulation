@@ -24,6 +24,12 @@ with sync_playwright() as p:
     seen=[]
     for k in range(3):g.wait_for_function(f"__ev('ROUND.phase===\"count\"&&figure()==={3-k}')",timeout=9000);g.wait_for_timeout(150);seen.append(ev(g,"$('teach').hidden?'':$('teach').querySelectorAll('path').length+' '+$('teach').querySelector('path').getAttribute('d').length"))
     ok('first round: a word on every figure of the countdown',all(seen) and len(set(seen))==3,seen);g.wait_for_function("__ev('ROUND.phase===\"play\"')");g.wait_for_timeout(60);ok('gone when the clock runs',ev(g,"$('teach').hidden"));ev(g,"roundTo('over');roundTo('count');1");g.wait_for_timeout(120);ok('and not shown again after a finished round',ev(g,"$('teach').hidden"));g.context.close()
+    # the lesson's words: clear of the figure as it stands and of the marble as it lies, in one spot, on every shape of screen
+    for vw,vh in((390,844),(320,568),(844,390),(1280,800)):
+        g=page();g.set_viewport_size({'width':vw,'height':vh});g.wait_for_timeout(250);B=[]
+        ev(g,"played=false;setPlace(true);Object.assign(b,{x:W/2,y:H-M-R,z:REST,vx:0,vy:0,vz:0});1");g.wait_for_timeout(1000) # it lies
+        for k in range(3):ev(g,f"roundTo('count');ROUND.age={k}+.6;1");g.wait_for_timeout(50);B.append(ev(g,"(()=>{const T=$('teach').firstChild.getBoundingClientRect(),s=$('stage').getBoundingClientRect(),m=seen(),a=shown(0,H/2+figureSize()*FOOT)[1]+s.top,z=shown(0,m.y-m.r)[1]+s.top;return[T.top-a,z-T.bottom,T.height,T.top,T.width/s.width,figureSize()/Math.min(W*.215,H*.115)]})()"))
+        ok(f'{vw}x{vh}: the word touches neither figure nor marble, and does not move',all(x[0]>=8 and x[1]>=8 and x[2]>=17.9 and x[4]<.5 and x[5]>.4 for x in B) and len({round(x[3]) for x in B})==1,[round(v,2) for v in B[0]]);g.context.close()
     # the wheel over every part of a round
     same=lambda P,Q:P[0]==Q[0] and all(abs(a-b)<(.04 if i==9 else 1e-6) for i,(a,b) in enumerate(zip(P[1:],Q[1:])))
     for ph in('intro','count','play','last'):
@@ -56,10 +62,11 @@ with sync_playwright() as p:
     for _ in range(9):g.evaluate("document.getElementById('mode').click();document.getElementById('bead').click()");g.keyboard.press('Escape');g.wait_for_timeout(60)
     g.wait_for_timeout(300);ok('hammered: whole, without errors',ev(g,"game===(ROUND.phase!=='off')&&game===(ROOM.place==='gauntlet')&&$('mode').getAttribute('aria-checked')===String(game)") and not g.er,[st(g),g.er[:2]]);g.context.close()
     # the garden, for a newcomer
-    g=page();ev(g,'window.W2=wake;wake=()=>{};ac=null;1');log(g);ok('it opens dark, with the name, and says so; no words beside the switch, its lamp asks',ev(g,"!hid&&DAWN.k===0&&$('mode').classList.contains('new')&&!$('start')&&c.getAttribute('aria-label')")=='A garden, almost dark: a glass marble, and koi asleep. Touch it, and light comes down.' and ev(g,"$('koido').firstChild.getAttribute('aria-label')")=='Let the light in')
+    g=page();ev(g,'window.W2=wake;wake=()=>{};ac=null;1');log(g);ok('it opens dark, with the name, and says so; no words beside the switch, and it does not ask yet',ev(g,"!hid&&DAWN.k===0&&!$('mode').classList.contains('new')&&!$('start')&&c.getAttribute('aria-label')")=='A garden, almost dark: a glass marble, and koi asleep. Touch it, and light comes down.' and ev(g,"$('koido').firstChild.getAttribute('aria-label')")=='Let the light in')
     g.wait_for_function("__ev('[...dabs.values()].some(f=>f.ghost)')",timeout=9000);ok('a koi is called to look, without a sound, and it stays dark',not log(g) and not ev(g,'!!DAWN.at'))
     WATER="(()=>{const p=shown(seen().x,seen().y);return p[1]>H*zoom/2?[p[0]>195?60:330,130]:[p[0]>195?60:330,560]})()";x,y=ev(g,WATER)
     g.mouse.move(x,y);g.mouse.down();g.wait_for_timeout(250);n=names(g);ok('a finger beside the marble: the dawn begins, and all that is heard is the marble called to it',set(n)<={'pulled','landed','sound','sunrise'} and ev(g,"!!DAWN.at&&!sung&&DAWN.k>0&&DAWN.k<.5&&DAWN.long===DAWN.first&&![...dabs.values()].some(f=>f.ghost&&f.down)"),n);ev(g,"ac={state:'running',currentTime:1};1");g.wait_for_timeout(80);n=log(g);ok('its sound joins as soon as the phone lets it',len(n)==1 and n[0][0]=='sunrise' and 1.6<=n[0][1]<4 and 'Light comes down' in said(g),n);ev(g,'ac=null;1');g.wait_for_timeout(3200);ok('with the light the name goes',ev(g,'hid&&DAWN.k>.5'));g.mouse.up();g.wait_for_timeout(120);ok('lifted, the marble is let go of',ev(g,'holder===null'));log(g)
+    g.wait_for_function("__ev('DAWN.k===1')",timeout=9000);g.wait_for_timeout(100);ok('with the light the lamp and the crown begin to ask',ev(g,"$('mode').classList.contains('new')"))
     ev(g,"idle=29.9;1");g.wait_for_timeout(700);ok('left alone, the name comes back and it stays light',ev(g,'!hid&&!!DAWN.at'))
     dark=lambda:(ev(g,'clear();stirClear();b.call=null;DAWN.at=null;DAWN.k=0;1'),g.wait_for_timeout(500),ev(g,'!DAWN.at'))[-1]
     a=dark();g.touchscreen.tap(x,y);g.wait_for_timeout(200);ok('a short tap is enough, and the next dawn is shorter',a and ev(g,'!!DAWN.at&&DAWN.long===DAWN.again'))
