@@ -1,12 +1,11 @@
 # Changelog
 
 ## Studio, not released: 2.0, the garden (2026-12-30)
-- The box has three sides, and turns to show them, heavy as glass full of thick fluid: only for the crown and the jewel, never in play. In front the garden, on the left the gauntlet, on the right the color wheel, floating before the box.
-- The garden: fourteen koi and no marble. A slow finger or soft taps call them, a hard flick drives the near ones off; each has a boldness of its own. They feel the fluid itself. It opens almost dark, the koi asleep; the first touch brings the light.
-- Light: sunbeams between lily pads, from one map of the surface. The pads are bodies: they float, drift, tip under the marble and slip from a finger. They change no fair throw.
-- The gauntlet has five koi, still noticing nothing. The round begins when its side has landed; behind the wheel it stands still and goes on. GRAB, SPIN, FLICK come with 3, 2, 1.
-- Sounds: the turning box, the touched skin, the pads, the light arriving. Words and buttons for VoiceOver.
-- A new picture for messages (preview-2.jpg).
+- One room, a garden and a game: the crown starts and ends the gauntlet on the spot, the jewel opens the color wheel over it. The marble is there in both. (A box that turned to show three sides was tried in the studio and taken out, with the words "Play 30 seconds"; the lamp and the crown on the switch breathe until a first round has been played.)
+- The garden: fourteen koi, each with a boldness of its own. A slow finger or soft taps call them, a hard flick drives the near ones off, and so does the marble flying hard past them. A finger leaves no trace on the water and makes no sound. A finger on the marble, near or far, has to do with the marble. It opens almost dark, the koi asleep; the first touch brings the light, with a sound of its own.
+- Light: sunbeams between lily pads, from one map of the surface. The pads are bodies: they float, drift, and tip under the marble, with a wet slap. They change no fair throw.
+- The gauntlet has five koi, still noticing nothing. Behind the wheel a round stands still, and it goes on after it. GRAB, SPIN, FLICK come with 3, 2, 1.
+- New words and buttons for VoiceOver. A new picture for messages (preview-2.jpg).
 
 ## 1.6.3, for Safari 26 (2026-12-29)
 - Over the plain marble: kinder words, and the reason in small print.
