@@ -1,8 +1,8 @@
 // ---------- the box turns, and only for the two buttons: the jewel turns it to its right side, where the colour wheel is, the crown to its left side, the arena. Never in play
 // one canvas is enough: as a turn begins the old picture is copied to a still that rides the leaving side, while the live one rides the side that comes. At rest there is no transform at all
 const TURN={side:'front',wheel:false,busy:false,k:1,last:.62},ghost=$('ghost');
-// still: the world and the clock of a round stand while the box turns and while the wheel is open
-const still=()=>TURN.busy||TURN.wheel;
+// boxAway: the world and the clock of a round stand while the box turns and while the wheel is open
+const boxAway=()=>TURN.busy||TURN.wheel;
 let wantStill=null;
 // a face at an angle, in degrees, about the axis in the middle of the box
 function face(e,deg){const w=$('stage').clientWidth;e.style.transform=`perspective(${Math.round(w*3)}px) translateZ(${-w/2}px) rotateY(${deg.toFixed(2)}deg) translateZ(${w/2}px)`;e.style.opacity=Math.max(0,Math.cos(deg/57.2958)).toFixed(3);e.style.visibility=Math.abs(deg)<89.5?'visible':'hidden'}
