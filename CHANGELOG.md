@@ -1,5 +1,13 @@
 # Changelog
 
+## Studio, not released: 2.0, the garden (2026-12-30)
+- The box has three sides, and turns to show them, heavy as glass full of thick fluid: only for the crown and the jewel, never in play. In front the garden, on the left the gauntlet, on the right the color wheel, floating before the box.
+- The garden: fourteen koi and no marble. A slow finger or soft taps call them, a hard flick drives the near ones off; each has a boldness of its own. They feel the fluid itself. It opens almost dark, the koi asleep; the first touch brings the light.
+- Light: sunbeams between lily pads, from one map of the surface. The pads are bodies: they float, drift, tip under the marble and slip from a finger. They change no fair throw.
+- The gauntlet has five koi, still noticing nothing. The round begins when its side has landed; behind the wheel it stands still and goes on. GRAB, SPIN, FLICK come with 3, 2, 1.
+- Sounds: the turning box, the touched skin, the pads, the light arriving. Words and buttons for VoiceOver.
+- A new picture for messages (preview-2.jpg).
+
 ## 1.6.3, for Safari 26 (2026-12-29)
 - Over the plain marble: kinder words, and the reason in small print.
 - For Safari on iOS 26: no override constants, no names that start with an underscore; errors of the graphics chip are heard there too, and #check tells which line of which program was refused.

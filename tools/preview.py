@@ -1,4 +1,4 @@
-"""usage: preview.py  Photographs preview.jpg (1200 x 630, for text messages) in the game itself: the garden by day: sunbeams between the lily pads, a koi close by, and the name in the game's own dots"""
+"""usage: preview.py  Photographs preview-2.jpg (1200 x 630, for text messages) in the game itself: the garden by day: sunbeams between the lily pads, a koi close by, and the name in the game's own dots"""
 import sys,pathlib,tempfile
 ROOT=pathlib.Path(__file__).resolve().parent.parent;src=(ROOT/'tools/capture.py').read_text();head=src[:src.index("    g.wait_for_timeout(15000)")]
 head=head.replace("'width':393,'height':760","'width':800,'height':1652")
@@ -20,5 +20,5 @@ exec(compile(head+'''
     ev("go(8)")
     d=g.evaluate("""()=>new Promise(r=>{window.__cap=o=>{let s='';for(let i=0;i<o.d.length;i+=32768)s+=String.fromCharCode(...o.d.subarray(i,i+32768));r({w:o.w,h:o.h,row:o.row,bgra:o.bgra,d:btoa(s)})};__ev('go(1)')})""")
     im=Image.frombuffer('RGBA',(d['w'],d['h']),base64.b64decode(d['d']),'raw','BGRA' if d['bgra'] else 'RGBA',d['row'],1).convert('RGB')
-    im=im.crop((0,0,d['w'],round(d['w']*.525)));im.resize((1200,630),Image.LANCZOS).save(ROOT/'preview.jpg',quality=86,optimize=True,progressive=True);print(d['w'],d['h'],(ROOT/'preview.jpg').stat().st_size,er[:3])
+    im=im.crop((0,0,d['w'],round(d['w']*.525)));im.resize((1200,630),Image.LANCZOS).save(ROOT/'preview-2.jpg',quality=86,optimize=True,progressive=True);print(d['w'],d['h'],(ROOT/'preview-2.jpg').stat().st_size,er[:3])
 ''','preview','exec'))
