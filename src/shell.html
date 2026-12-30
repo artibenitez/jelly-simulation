@@ -37,7 +37,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .pane .dusk{background:linear-gradient(90deg,#000b,#000 85%)}.pane:not(.right) .dusk{background:linear-gradient(270deg,#000b,#000 85%)}
 .pane .sheen{background:linear-gradient(100deg,#0000 32%,#8fa0ff12 44%,#a9b6ff1f 50%,#8fa0ff0c 53%,#0000 66%)}
 .pane .rim{right:auto;width:22px;background:linear-gradient(90deg,#8d9cf5 0 1px,#4f61e055 1.5px,#4a5cff1c 6px,#0000)}.pane:not(.right) .rim{left:auto;right:0;background:linear-gradient(270deg,#8d9cf5 0 1px,#4f61e055 1.5px,#4a5cff1c 6px,#0000)}
-#old{transition:opacity .15s}#stage:has(#dial.on)>#old{opacity:0}
+#endlink{transition:opacity .12s}#stage:has(.pane:not([hidden])) #endlink{opacity:0}#old{transition:opacity .15s}#stage:has(#dial.on)>#old{opacity:0}
 /* the wheel is a ring of dark glass and steel, open in the middle, and as thick as a thumb: the rings behind it are its side, seen only as it turns */
 .disc{position:absolute;left:50%;top:50%;width:min(276px,80vw,60vh);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) translateZ(var(--z,0px));pointer-events:none}
 i.disc{border:1.5px solid #23283c}i.disc::after{content:"";position:absolute;inset:27.5%;border-radius:50%;border:1.5px solid #171b2b}
