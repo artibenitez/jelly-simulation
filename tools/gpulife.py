@@ -20,7 +20,7 @@ exec(compile(head.replace("    g.goto(","    g.add_init_script(SPY);g.goto(")+''
     for r in (3,5,6,7,6,4,0):
         g.evaluate('window.__rung('+str(r)+')');step(1800);q=J();print('rung',q['rung'],'scale',q['scale'],'thrift',q['thrift'],L(),er[:2])
     ok('every rung and back',L()==a and J()['rung']==0,L())
-    g.evaluate('window.__rung(7)');step(600);g.set_viewport_size({'width':844,'height':390});step();g.set_viewport_size({'width':393,'height':760});step();g.evaluate('window.__rung(0)');step();ok('turned while saving',L()==a,L())
+    g.evaluate('window.__rung(8)');step(600);g.set_viewport_size({'width':844,'height':390});step();g.set_viewport_size({'width':393,'height':760});step();g.evaluate('window.__rung(0)');step();ok('turned while saving',L()==a,L())
     g.focus('#c')
     for i in range(2):
         n=g.evaluate('__made.length');e=len(er);g.evaluate('__made.at(-1).lose()');g.wait_for_function('n=>__made.length>n',arg=n,timeout=40000);step(7000);m=g.evaluate('__made.length');[g.keyboard.press('ArrowUp') for _ in range(3)];y=J()['y'];step(800)

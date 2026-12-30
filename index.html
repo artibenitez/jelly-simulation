@@ -497,7 +497,7 @@ let kS=null; // the school in sight
 let kTime=0,kNext=9,kLast=null,kDice=1+Math.floor(performance.now()*1000)%2147483000; // a dice of their own: the koi never change where a hoop comes
 const kr=(a=0,b=1)=>{kDice=kDice*16807%2147483647;return a+(b-a)*kDice/2147483647},turnTo=x=>Math.atan2(Math.sin(x),Math.cos(x));
 function koiNew(f,how){const len=kS.len[0]+(kS.len[1]-kS.len[0])*(f.big??=kr())**1.35;
- Object.assign(f,{p:new Float32Array(24),len,girth:len*.13,kind:koiCoat(f),seed:kr(),bold:f.nerve??kr(),bolt:null,guest:null,wary:0,bored:0,fade:0,blur:0,hit:[0,0,0],dir:[0,0,1],roll:0,mode:how,cruise:len**.7*3.9*kr(.55,.8)*kS.pace,v:50,w:0,wp:0,phase:kr(0,6),amp:.2,hitU:3,side:1,goalT:0,goal:null,gait:1,gaitT:kr(1,3),lag:new Float64Array(7),tilt:new Float64Array(7),cur:new Float64Array(24),old:new Float64Array(24)});
+ Object.assign(f,{p:new Float32Array(24),len,girth:len*.13,kind:koiCoat(f),seed:kr(),bold:f.nerve??kr(),bolt:null,guest:null,wary:0,bored:0,shade:null,fade:0,blur:0,hit:[0,0,0],dir:[0,0,1],roll:0,mode:how,cruise:len**.7*3.9*kr(.55,.8)*kS.pace,v:50,w:0,wp:0,phase:kr(0,6),amp:.2,hitU:3,side:1,goalT:0,goal:null,gait:1,gaitT:kr(1,3),lag:new Float64Array(7),tilt:new Float64Array(7),cur:new Float64Array(24),old:new Float64Array(24)});
  f.dice=1+Math.floor(kr()*2147483000);
  if(how==='in'){const k=(EYE-300)/EYE,over=kr()<.35,s=kr()<.5?-1:1;f.at=over?[W/2+s*kr(10,70),H/2-H/2*k-30-kr(0,20),-300]:[W/2+s*(W/2*k+30+kr(0,25)),H/2+kr(-.18,.12)*H,-300];f.goal=[W/2-s*kr(10,80),H/2+kr(-.12,.18)*H,330];f.goalT=9;f.v=f.cruise*1.8;f.gaitT=5} // from behind your shoulder or over your head, close by, then in through the glass
  else{f.at=koiSpot(f,()=>[kr(M,W-M),kr(M+20,H-M-20),kr(...koiDeep(f))],o=>o.at);koiGoal(f)}
@@ -510,11 +510,24 @@ function koiFeel(f,h){f.wary=Math.max(0,(f.wary||0)-h);f.bored=Math.max(0,(f.bor
  const S=stirAt(...f.at),s=S.alarm,q=MIND.flee[0]+(MIND.flee[1]-MIND.flee[0])*f.bold;
  if(s>q&&!(f.bolt&&f.bolt.t<.6)){ // away from what moved the fluid, a little to its own side, never towards your eye
   const x=S.at?f.at[0]-S.at[0]:kr(-1,1),y=S.at?f.at[1]-S.at[1]:kr(-1,1),l=Math.hypot(x,y)||1,by=clamp((s-q)/(1-q),.15,1);
-  f.bolt={t:0,by,beat:MIND.beat[0]+(MIND.beat[1]-MIND.beat[0])*by,yaw:Math.atan2(x/l+kr(-.25,.25),.35+f.at[2]/900+kr(0,.3)),pitch:clamp(y/l*.5,-.5,.5)};f.guest=null;f.tempt=0;f.wary=(8+22*(1-f.bold))*(.5+by);f.bored=0;return}
+  f.bolt={t:0,by,beat:MIND.beat[0]+(MIND.beat[1]-MIND.beat[0])*by,yaw:Math.atan2(x/l+kr(-.25,.25),.35+f.at[2]/900+kr(0,.3)),pitch:clamp(y/l*.5,-.5,.5)};f.guest=f.shade=null;f.tempt=0;f.wary=(8+22*(1-f.bold))*(.5+by);f.bored=0;return}
  if(s>q*.4&&!f.bolt&&f.gait!==1){f.gait=1;f.gaitT=kr(1,2)} // only noticed: it swims on a little brisker
  const call=S.alarm>.05?0:S.call,g=f.guest;f.tempt=clamp((f.tempt||0)+(call>.05?call*1.4:-.5)*h,0,9); // the longer a finger lies quiet, and the nearer, the more it is drawn
  if(g){g.t+=h;if(call>.12){g.o=[...S.at];g.left=false}else if(!g.left){g.left=true;g.stay=Math.min(g.stay,g.t+kr(.3,2.5))}if(g.t>g.stay){f.guest=null;f.tempt=0;f.bored=kr(9,22);koiGoal(f)}}
- else if(call>.05&&f.mode==='swim'&&!f.wary&&!f.bored&&f.bold>MIND.shy&&f.tempt>.45+(1-f.bold)*6&&KOI.filter(o=>o.guest).length<MIND.guests)f.guest={o:[...S.at],t:0,stay:7+12*f.bold+kr(0,5),way:Math.atan2(f.at[1]-S.at[1],f.at[0]-S.at[0])}}
+ else if(call>.05&&!asleep(f)&&f.mode==='swim'&&!f.wary&&!f.bored&&f.bold>MIND.shy&&f.tempt>.45+(1-f.bold)*6&&KOI.filter(o=>o.guest).length<MIND.guests)f.guest={o:[...S.at],t:0,stay:7+12*f.bold+kr(0,5),way:Math.atan2(f.at[1]-S.at[1],f.at[0]-S.at[0])}}
+// ---------- shade. Koi like to stand under a lily pad, out of the light. A pull, not a rule: the shyer one is, the likelier it goes there next; it hangs there a while just under the leaf, slowly fanning, moves along when the leaf drifts, and swims on. The others cross the light. A pad has room for as many as fit
+const SHADE={most:.45,stay:[9,24],under:[34,120]}; // most: the share of the school that rests at once; under: how far below the skin of the fluid
+const pads=()=>typeof PADS==='undefined'?[]:PADS;
+function koiShade(f){const P=pads();f.shade=null;if(!P.length||KOI.filter(o=>o.shade).length>=KOI.length*SHADE.most||kr()>.72-.45*f.bold)return false;
+ let best=null,d=1e9;for(const p of P){const full=KOI.filter(o=>o!==f&&o.shade&&o.shade.p===p).length>=Math.max(1,Math.floor(p.r/30));if(full||p.r<f.len*.3)continue;const q=Math.hypot(p.x-f.at[0],(p.z-f.at[2])*.7)+kr(0,260);if(q<d){d=q;best=p}}
+ if(!best)return false;const a=kr(0,6.283),e=kr(0,.45)*best.r;f.shade={p:best,x:Math.cos(a)*e,z:Math.sin(a)*e,y:kr(...SHADE.under)+f.girth,t:0,stay:kr(...SHADE.stay)*(1.2-.5*f.bold),in:false};f.goalT=40;return true}
+// its place, wherever the leaf is now
+function koiUnder(f,h,d){const s=f.shade,g=[s.p.x+s.x,M+s.y,clamp(s.p.z+s.z,90,BACK-60)];for(let a=0;a<3;a++)d[a]=g[a]-f.at[a];const l=Math.hypot(...d);if(l<f.len*.55+18)s.in=true;else if(l>s.p.r*1.5+90)s.in=false;if(s.in&&(s.t+=h)>s.stay||f.goalT<1){f.shade=null;f.goalT=-1}
+ if(!s.in)return l;for(let a=0;a<3;a++){f.at[a]+=d[a]*(1-Math.exp(-.35*h))}d[0]=f.dir[0];d[1]=0;d[2]=f.dir[2];return 1e3} // there it keeps the way it came in, and is carried along
+// ---------- night. Before the first touch the garden is almost dark, and they are asleep: low over the floor, hardly moving, a slow fin now and then. As the light comes they wake one by one, the bold first
+const dawn=()=>typeof DAWN==='undefined'?1:DAWN.k,WAKE=[.3,5.5]; // DAWN.k: 0 night, 1 day; seconds until the boldest and the shyest are up
+const asleep=f=>kS===SCHOOL.garden&&!f.woken&&f.mode==='swim'&&f.bold<.93; // the very boldest one is up all night: it is the one that comes to look when a drop falls
+function koiSleep(f,h){if(dawn()>.03&&(f.wakeIn=(f.wakeIn??WAKE[0]+(WAKE[1]-WAKE[0])*(1-f.bold)*(dawn()>.97?.3:1))-h)<=0||f.bolt){f.woken=true;f.gait=1;f.gaitT=kr(2,3.5);f.goalT=-1;return false}return true}
 // a flight: the body bends into a C, head away; then strong strokes; then it glides, slower and slower. Returns true while it lasts
 function koiBolt(f,h){const o=f.bolt;o.t+=h;const e=turnTo(o.yaw-f.yaw),b=o.t<MIND.bend,k=b?1:.45;f.w+=(clamp(e*16,-15,15)*k-f.w)*(1-Math.exp(-(b?45:14)*h));f.yaw+=f.w*h;f.wp+=(clamp((o.pitch-f.pitch)*8,-5,5)*k-f.wp)*(1-Math.exp(-30*h));f.pitch+=f.wp*h;
  const go=o.t>MIND.bend*.6&&o.t<MIND.bend+o.beat,top=f.len**.5*(55+75*o.by);f.v+=((go?top:f.cruise)-f.v)*(1-Math.exp(-(go?11:1.5)*h));f.amp+=((go?.42:.05)-f.amp)*(1-Math.exp(-(go?14:5)*h));f.phase+=6.283*(go?Math.min(9,f.v/(.72*f.len)+2.5):.5)*h;
@@ -535,24 +548,24 @@ const koiDeep=f=>[[140,470],[380,900],[850,BACK-60]][f.zone];
 function koiSpot(f,make,where){let best=null,far=-1;for(let k=0;k<5;k++){const p=make(),a=project(p);let d=1e9;for(const o of KOI){if(o===f||!o.at||o.rest>0)continue;const q=where(o);if(q){const e=project(q);d=Math.min(d,Math.hypot(a.x-e.x,a.y-e.y)+Math.abs(p[2]-q[2])*.12)}}if(d>far){far=d;best=p}}return best}
 // where to next: across to the other side and often out through the wall, a turn in the dark, and back in somewhere else
 function koiGoal(f){const side=f.at[0]<W/2?1:-1,[a,b]=koiDeep(f);
- f.goal=koiSpot(f,()=>[W/2+side*(W/2+kr(-110,80)),clamp(f.at[1]+kr(-260,260),M+10,H-M-10),clamp(f.at[2]+kr(-190,190),a,b)],o=>o.goal);f.goalT=kr(7,13)/kS.pace}
+ f.goal=koiSpot(f,()=>[W/2+side*(W/2+kr(-110,80)),asleep(f)?H-M-kr(24,H*.24):clamp(f.at[1]+kr(-260,260),M+10,H-M-10),clamp(f.at[2]+kr(-190,190),a,b)],o=>o.goal);f.goalT=kr(7,13)/kS.pace}
 // the spine from its angles, so its length can never change: where the body follows the head, plus the wave that grows towards the tail. Held at the third joint, so the head sways a little against the tail
 function koiBody(f){const n=7,g=f.len/n,Y=[],c=f.cur;for(let i=0;i<n;i++)Y[i]=f.lag[i]+f.amp*(.12+.88*(i/6)**1.4)*Math.sin(f.phase-i*.72);
  const most=.46;for(let i=3;i<n;i++)Y[i]=Y[i-1]+clamp(Y[i]-Y[i-1],-most,most);for(let i=1;i>=0;i--)Y[i]=Y[i+1]+clamp(Y[i]-Y[i+1],-most,most);
  const way=i=>{const q=Math.cos(f.tilt[i]);return[q*Math.sin(Y[i]),Math.sin(f.tilt[i]),q*Math.cos(Y[i])]};
  for(let a=0;a<3;a++)c[6+a]=f.at[a];for(let i=2;i<n;i++){const d=way(i);for(let a=0;a<3;a++)c[(i+1)*3+a]=c[i*3+a]-d[a]*g}for(let i=1;i>=0;i--){const d=way(i);for(let a=0;a<3;a++)c[i*3+a]=c[(i+1)*3+a]+d[a]*g}}
-function koiMind(f,h){f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.at[a]),free=f.mode!=='swim';if(kS===SCHOOL.garden)koiFeel(f,h);
- const bolt=f.bolt&&koiBolt(f,h),l=(f.guest?koiVisit(f,h,d):Math.hypot(...d))||1,near=f.guest&&f.guest.near;if(f.guest)f.goalT=9;
+function koiMind(f,h){f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.at[a]),free=f.mode!=='swim';if(kS===SCHOOL.garden)koiFeel(f,h);const sleeps=asleep(f)&&koiSleep(f,h);if(f.guest||f.bolt)f.shade=null;
+ const bolt=f.bolt&&koiBolt(f,h),l=(f.guest?koiVisit(f,h,d):f.shade?koiUnder(f,h,d):Math.hypot(...d))||1,still=sleeps||f.shade&&f.shade.in,near=f.guest&&f.guest.near;if(f.guest)f.goalT=9;
  // two of them side by side drift apart, softly: room enough for each
  if(!free)for(const o of KOI)if(o!==f&&!(o.rest>0)&&!(o.spare&&!o.fade)){const x=f.at[0]-o.at[0],y=f.at[1]-o.at[1],z=f.at[2]-o.at[2],q=Math.hypot(x,y,z),m=(f.len+o.len)*(f.guest&&o.guest?.45:.75);if(q<m&&q>1){const k=l*.8*(1-q/m)/q;d[0]+=x*k;d[1]+=y*k;d[2]+=z*k}}
- if(!bolt){if(f.goalT<0||l<70&&!f.guest){if(f.mode==='in')f.mode='swim';if(f.mode==='swim')koiGoal(f)}
- if(f.gaitT<0){const x=kr();f.gait=f.gait===1?(x<.18?2:0):1;f.gaitT=f.gait===1?kr(1.4,3.4):f.gait===0?kr(.8,2):kr(1.5,3.5)} // beats, glides, and now and then all but hangs still
+ if(!bolt){if(f.goalT<0||l<70&&!f.guest&&!f.shade){if(f.mode==='in')f.mode='swim';if(f.mode==='swim'&&(sleeps||kS!==SCHOOL.garden||!koiShade(f)))koiGoal(f)}
+ if(still)f.gait=2;else if(f.gaitT<0){const x=kr();f.gait=f.gait===1?(x<.18?2:0):1;f.gaitT=f.gait===1?kr(1.4,3.4):f.gait===0?kr(.8,2):kr(1.5,3.5)} // beats, glides, and now and then all but hangs still
  let e=turnTo(Math.atan2(d[0],d[2])-f.yaw);if(Math.abs(e)>2.4)e=Math.abs(e)*f.side;else f.side=Math.sign(e)||f.side; // once it has chosen a side it keeps turning that way
  const lim=near?1.1:f.guest?1.7:f.gait===2&&!free?.4:1.3,tp=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.45,.45);
  f.w+=(clamp(e*1.6,-lim,lim)-f.w)*(1-Math.exp(-3*h));f.yaw+=f.w*h;f.wp+=(clamp((tp-f.pitch)*1.6,-.7,.7)-f.wp)*(1-Math.exp(-4*h));f.pitch+=f.wp*h;
  // speed: the tail drives it, the water takes it back
- const beat=free||f.gait===1,goal=near?f.guest.creep:f.cruise*(f.guest?1.15+.5*Math.min(1,l/500):free?1.45:f.gait===1?1.12:f.gait===0?.65:.15);f.v+=(goal-f.v)*(1-Math.exp(-(beat?1.6:.8)*h));
- f.amp+=((beat?.34:f.gait===0?.09+.3*Math.min(1,Math.abs(f.w)):.10)-f.amp)*(1-Math.exp(-5*h));f.phase+=6.283*Math.max(.38,f.v/(.72*f.len))*h}
+ const beat=free||f.gait===1,goal=near?f.guest.creep:f.cruise*(still?.10:f.guest?1.15+.5*Math.min(1,l/500):free?1.45:f.gait===1?1.12:f.gait===0?.65:.15);f.v+=(goal-f.v)*(1-Math.exp(-(beat?1.6:.8)*h));
+ f.amp+=((beat?.34:still?.055+.045*Math.sin(kTime*.5+f.seed*30):f.gait===0?.09+.3*Math.min(1,Math.abs(f.w)):.10)-f.amp)*(1-Math.exp(-5*h));f.phase+=6.283*Math.max(.38,f.v/(.72*f.len))*h}
  // the body follows the way the head went; standing still it straightens slowly
  f.lag[0]=f.yaw;f.tilt[0]=f.pitch;const flow=Math.min(.9,(f.v/(f.len/7)+1.5)*h);for(let i=6;i>0;i--){f.lag[i]+=(f.lag[i-1]-f.lag[i])*flow;f.tilt[i]+=(f.tilt[i-1]-f.tilt[i])*flow}
  for(let i=1;i<7;i++){f.lag[i]=f.lag[i-1]+clamp(f.lag[i]-f.lag[i-1],-.3,.3);f.tilt[i]=f.tilt[i-1]+clamp(f.tilt[i]-f.tilt[i-1],-.2,.2)}
@@ -569,7 +582,7 @@ const koiRoom=()=>Math.max(4,Math.round(kS.n*(.45+.55*Math.min(1,koiDetail/.8)))
 // the nearest that the marble's way through this frame, a to c, comes to one bone of the spine, p to q: how far, and where along the bone (two straight pieces, closest points)
 function koiNear(a,c,p,q){const u=[0,1,2].map(i=>c[i]-a[i]),v=[0,1,2].map(i=>q[i]-p[i]),w=[0,1,2].map(i=>a[i]-p[i]),A=dot3(u,u),B=dot3(u,v),C=dot3(v,v),D=dot3(u,w),E=dot3(v,w),n=A*C-B*B;let s=n>1e-6?clamp((B*E-C*D)/n,0,1):0,k=clamp((B*s+E)/C,0,1);if(A>1e-9)s=clamp((B*k-D)/A,0,1);return[Math.hypot(...w.map((x,i)=>x+u[i]*s-v[i]*k)),k]}
 // a school as it is met for the first time: already swimming for a while, spread over the room; the last one comes in past you a little later
-function koiSchool(){const who=Math.floor(kr(0,kS.n-.001));for(let i=0;i<kS.n;i++){const f={nerve:((i*9+who)%kS.n+.5)/kS.n,zone:i<kS.near?0:i<kS.near+kS.far?2:1,big:kS.n<9?undefined:((i*5)%kS.n+.5)/kS.n};if(f.big===undefined)delete f.big;KOI.push(f);koiNew(f,'swim');f.fade=1}for(let i=0;i<240;i++)koiTick(KH);const f=KOI[kS.near-1];f.rest=3.5;f.fade=0;for(const g of KOI)g.p.set(g.cur)}
+function koiSchool(){const who=Math.floor(kr(0,kS.n-.001));for(let i=0;i<kS.n;i++){const f={nerve:((i*9+who)%kS.n+.5)/kS.n,zone:i<kS.near?0:i<kS.near+kS.far?2:1,big:kS.n<9?undefined:((i*5)%kS.n+.5)/kS.n};if(f.big===undefined)delete f.big;KOI.push(f);koiNew(f,'swim');f.fade=1;f.woken=dawn()>.5;if(asleep(f)){f.at[1]=H-M-kr(24,H*.24);koiGoal(f);koiBody(f);f.old.set(f.cur)}}for(let i=0;i<240;i++)koiTick(KH);const f=KOI[kS.near-1];f.rest=3.5;f.fade=0;for(const g of KOI)g.p.set(g.cur)}
 // another side comes into view: its own school, where it was left
 function koiSide(){const s=SCHOOL[TURN.show]||SCHOOL.gauntlet;if(s===kS)return;if(kS){kS.fish=KOI.slice();kS.next=kNext}kS=s;KOI.length=0;KOI.push(...s.fish||[]);kNext=s.next??9;kLast=null}
 function koiStep(dt){if(!W)return;koiSide();if(!KOI.length)koiSchool();{const n=koiRoom();for(let i=0;i<KOI.length;i++)KOI[i].spare=i>=n}
@@ -1513,7 +1526,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   // the fingers on the skin are those of 48-stir.js. Four even steps a picture, so it is the same sheet at any refresh rate
   {let n=0;if(shown==='garden')for(const f of dabs.values())if(f.down&&n<4){ua.set([f.x,f.y,F,0],40+n*4);ua.set([f.v[0],f.v[1],F,1],56+n*4);n++}SKIN.quiet=n?0:SKIN.quiet+real;SKIN.on=!ball&&SKIN.quiet<SKIN.rests;ua[16]=SKIN.on?1:0;ua[17]=dt/4}
   // the sun and the pads. padO[2]: how it leans, how far the dawn has come (points from the touched place), how strong; LN.w: steps along each line of sight
-  {const L=PADS,k=DAWN.k,q=k*k*(3-2*k),[a,c]=LEAN(),at=DAWN.at||[W/2,30];ua[19]=Math.min(9,L.length);ua.set([a,c,DAWN.at?2600*(.12*k+.88*q):0,SUNS[shown]*Math.min(1,k*4)],20);ua[379]=koiDetail>.4?14:8;if(shown==='garden')ua[7]=DAWN.dark+(1-DAWN.dark)*q;L.slice(0,9).forEach((p,i)=>ua.set([p.x,p.z,p.r,p.turn,p.tilt[0],p.tilt[1],p.dip,p.seed??i],544+i*8));RINGS.slice(0,6).forEach((o,i)=>o.age<6&&ua.set([o.x,o.z,o.age,o.f],616+i*4));ua[15]=at[0];ua[18]=at[1]}
+  {const L=PADS,k=DAWN.k,q=k*k*(3-2*k),[a,c]=LEAN(),at=DAWN.at||[W/2,30];ua[19]=Math.min(9,L.length);ua.set([a,c,DAWN.at?2600*(.12*k+.88*q):0,SUNS[shown]*Math.min(1,k*4)],20);ua[379]=lightSteps;if(shown==='garden')ua[7]=DAWN.dark+(1-DAWN.dark)*q;L.slice(0,9).forEach((p,i)=>ua.set([p.x,p.z,p.r,p.turn,p.tilt[0],p.tilt[1],p.dip,p.seed??i],544+i*8));RINGS.slice(0,6).forEach((o,i)=>o.age<6&&ua.set([o.x,o.z,o.age,o.f],616+i*4));ua[15]=at[0];ua[18]=at[1]}
   dev.queue.writeBuffer(ub,0,ua);if(inked!==written){dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);inked=written} // copying is slow on phones: only when the lettering is another
   
   const vol=f3&&!window.__flat,en=dev.createCommandEncoder();
@@ -1616,12 +1629,13 @@ function koiList(){let n=0;const s=star(),L=s?[...KOI,s]:KOI,put=(f,x,y,l,m)=>{i
  return n}
 
 /* ===== 80-loop.js ===== */
-// ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the detail of the koi, then the scene's sharpness, then the fluid's effort, last its volume
-// [scene scale, thrift, koiDetail]; it starts on the second rung and climbs when there is clear room; thrift 1: fewer pressure sweeps, 2: fluid steps every second frame, 3: the flat fluid of release 1.0
-const RUNGS=[[1,0,1],[.84,0,1],[.84,0,.5],[.7,0,.5],[.59,0,.35],[.5,0,.35],[.5,1,.35],[.5,2,.2],[.5,3,.2]],LAST=RUNGS.length-1,stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
+// ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the fineness of the light shafts, then the detail of the koi, then the scene's sharpness, then the fluid's effort, last its volume
+// [scene scale, thrift, koiDetail, lightSteps]; it starts on the second rung and climbs when there is clear room; SOFT: the last one that only softens; thrift 1: fewer pressure sweeps, 2: fluid steps every second frame, 3: the flat fluid of release 1.0
+const RUNGS=[[1,0,1,14],[.84,0,1,14],[.84,0,1,8],[.84,0,.5,8],[.7,0,.5,8],[.59,0,.35,7],[.5,0,.35,6],[.5,1,.35,6],[.5,2,.2,5],[.5,3,.2,4]],LAST=RUNGS.length-1,SOFT=6,stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
+let lightSteps=14; // how often a line of sight asks for the light in the fluid: for 70-webgpu.js. The pads, their shadows and the pools on the walls cost next to nothing and always stay
 let koiDetail=1; // 1 all there is to a koi, towards 0 less and less: for 70-webgpu.js
 let thrift=0,rung=1,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awake=0,rest=0,chipN=0,chipS=0;
-function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?LAST:5);if(n===rung)return;rung=n;[sscale,thrift,koiDetail]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
+function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?LAST:SOFT);if(n===rung)return;rung=n;[sscale,thrift,koiDetail,lightSteps]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
 window.__rung=rungTo; // for the tools
 // ms: since the last screen refresh. gpu.busy: frames the chip had not finished when this one came; 3 means this one was not drawn at all
 function pace(ms){if(window.__still)return;if(boxAway()){W0=null;late=0;badN=0;return} // a turn has costs of its own and is soon over: nothing to learn from it
@@ -1631,11 +1645,11 @@ function pace(ms){if(window.__still)return;if(boxAway()){W0=null;late=0;badN=0;r
  const early=awake<1.5,w=W0||(W0=[]);w.push(one);const T=w.reduce((a,x)=>a+x,0);if(T<(early?200:600)||w.length<4)return;W0=null;
  const o=[...w].sort((a,b)=>a-b),mid=(T-o[o.length-1])/(o.length-1),best=o[o.length>>3],chip=chipN?chipS/chipN:-1;chipN=chipS=0;stats.ms=mid;stats.chip=chip; // one hitch in a window is forgiven
  // long frames while the chip sits idle are a screen held at 30 (low power), not our doing: nothing to give away
- const idle=chip>=0&&chip<9,slow=mid>17.5&&!idle,uneven=!slow&&!idle&&mid>best*1.35&&rung<5;
+ const idle=chip>=0&&chip<9,slow=mid>17.5&&!idle,uneven=!slow&&!idle&&mid>best*1.35&&rung<SOFT;
  if(slow||uneven){calmT=0;if(++badN<(early&&slow?1:2))return;if(performance.now()/1000-upAt<8)fails=Math.min(5,fails+1);rungTo(rung+(uneven?1:clamp(Math.ceil((mid/16.7-1)*3),1,LAST)));return}
  badN=0;if(!rung)return;
  // up again only after a long calm with clear room to spare, one rung at a time; every climb that failed doubles the wait
- const room=chip<0?mid<best*1.12:chip<(rung>6?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>7?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
+ const room=chip<0?mid<best*1.12:chip<(rung>SOFT+1?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>SOFT+2?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
 // how long the chip needs for a frame, from handing it over to done
 function timeChip(){if(!gpu||!gpu.dev||gpu.busy>2)return;const t0=performance.now(),g=gpu;g.dev.queue.onSubmittedWorkDone().then(()=>{if(g===gpu){chipS+=performance.now()-t0;chipN++}},()=>{})}
 const PACE=1.3; // the clock of the whole world, against yours: marble, fluid, specks and the filling of the ring all run faster together, so weight and thickness keep their character. A finger's speed is told to it in its own time; what a hand has to judge, a tap or a hold, stays in yours
