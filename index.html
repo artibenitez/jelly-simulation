@@ -3,12 +3,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="The Koi Gauntlet"><meta property="og:description" content="30 seconds. How many hoops can you hit?">
-<meta property="og:image" content="https://artibenitez.github.io/koi-gauntlet/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A glowing koi, a hoop of glass blocks and a marble in dark water, and the name The Koi Gauntlet"><meta name="twitter:card" content="summary_large_image">
-<meta property="og:type" content="website"><meta property="og:url" content="https://artibenitez.github.io/koi-gauntlet/"><meta name="description" content="Flick the marble. Mind the koi. 30 seconds. How many hoops can you hit?">
+<meta property="og:image" content="https://artibenitez.github.io/koi-gauntlet/preview-2.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A glowing koi, a hoop of glass blocks and a marble in dark water, and the name The Koi Gauntlet"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:url" content="https://artibenitez.github.io/koi-gauntlet/"><meta name="description" content="A quiet garden of koi. Turn the box: one marble, 30 seconds. How many hoops can you hit?">
 <link rel="icon" href="data:,">
 </head><body>
 <title>The Koi Gauntlet</title>
-<meta name="claude:search" content="The Koi Gauntlet: a 30 second browser game with a retro console look. Flick a glowing glass marble through floating hoops among hologram koi, spin it for curveballs, and text your high score to a friend.">
+<meta name="claude:search" content="The Koi Gauntlet: a garden of hologram koi with a 30 second game on the other side, in a retro console look. Turn the box, flick a glowing glass marble through floating hoops among hologram koi, spin it for curveballs, and text your high score to a friend.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}
@@ -34,15 +34,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #mode[aria-checked=true] .slot::after{opacity:1}
 #mode.new .slot::after{left:auto;right:10px;animation:breathe 2.8s ease-in-out infinite}
 @keyframes breathe{0%,100%{opacity:.18}50%{opacity:1}}
-#start{position:fixed;left:calc(max(14px,env(safe-area-inset-left)) + 90px);bottom:max(6px,env(safe-area-inset-bottom));z-index:3;font-size:14px;line-height:60px;color:#b4bfff;cursor:pointer;white-space:nowrap}
+#mode.new .bat .cr{animation:crown 2.8s ease-in-out infinite}@keyframes crown{0%,100%{fill:#24272e}50%{fill:var(--n)}}
 #mode .bat{position:absolute;top:0;left:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#0000 57%,#0006 60% 64%,#0000 67%),conic-gradient(from 20deg,#f4f5f7,#9296a0 12%,#e2e4e8 25%,#7d818b 38%,#f4f5f7 50%,#9296a0 62%,#dfe1e6 75%,#7d818b 88%,#f4f5f7);box-shadow:0 2px 4px #000d,inset 0 1px 1px #fffc,inset 0 -2px 2px #0005;transition:transform .17s cubic-bezier(.3,1.5,.6,1)}
 #mode .bat svg{position:absolute;inset:4px;width:18px;height:18px}#mode .bat .cr{fill:#24272e;transition:fill .16s}#mode[aria-checked=true] .bat .cr{fill:var(--n)}
 #mode[aria-checked=true] .bat{transform:translateX(26px)}
 #mode:active .bat{filter:brightness(.86)}
+/* the color wheel: over everything, at its full light; the world behind it goes dimmer while it is up */
 #dial{position:fixed;inset:0;z-index:4;touch-action:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
 #dial.on{opacity:1;visibility:visible;transition:opacity .2s}
+/* the room dims in the engine (LIT.dim); what lies over the picture dims here, and in the older engine the picture too */
+.set,#end{transition:opacity .2s}body:has(#dial.on) :is(.set,#end){opacity:.5}body:has(#dial.on) .set{z-index:5}#stage:has(#old:not([hidden])) #dial{background:#01020780}
 #ring{position:absolute;left:50%;top:42%;width:min(276px,80vw,72vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);transition:transform .2s;border-radius:50%;outline:0;touch-action:none;cursor:pointer;background:radial-gradient(circle,#0000 66%,#0008 67% 68%,#0000 69%),radial-gradient(circle at 36% 26%,#33363d,#15171b 58%,#0b0c0f);box-shadow:0 14px 34px #000d,0 0 0 1.5px #000,0 0 0 3px #4a4e57,inset 0 2px 2px #fff4,inset 0 -3px 8px #000}
 #dial.on #ring{transform:translate(-50%,-50%)}
+/* the score card steps aside for the wheel */
+#stage:has(#dial.on)>#end{visibility:hidden}
 #ring svg{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 #ring:focus-visible{outline:2px solid #fff;outline-offset:6px}
 #knob{position:absolute;inset:18.5%;border-radius:50%;background:#7a7e88;box-shadow:0 9px 16px #000e,0 2px 3px #000,0 0 0 1px #000}
@@ -54,8 +59,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #again::before{content:"";position:absolute;inset:11px;border-radius:50%;background:linear-gradient(145deg,#4c505a,#c9ccd3);box-shadow:inset 0 2px 4px #000a}
 #again::after{content:"";position:absolute;inset:15px;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff 0 8%,#fff0 16%),radial-gradient(circle at 66% 78%,#fff6,#fff0 36%),radial-gradient(circle at 40% 34%,var(--m),var(--n) 74%,#000 120%);box-shadow:inset 0 0 5px 1px #0009,0 0 14px -2px var(--m)}
 #again:active::after{transform:scale(.95)}
+#old{transition:opacity .15s}#stage:has(#dial.on)>#old{opacity:0}
 button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24px}
-@media (prefers-reduced-motion:reduce){#dial,#ring,#mode .bat{transition:none!important}#mode.new .slot::after{left:auto;right:10px;animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#dial,#ring,#mode .bat{transition:none!important}#mode.new .slot::after{left:auto;right:10px;animation:none;opacity:1}#mode.new .bat .cr{animation:none;fill:var(--n)}}
 /* after a round: the whole screen, made to be a screenshot. The room goes on, dim, behind it; only the two buttons take a touch */
 /* every measure on the card hangs on the room there really is (cqw, cqh), so nothing can be pushed into anything else */
 #end{container-type:size;position:absolute;inset:0;z-index:2;text-align:center;color:#cfd6ff;pointer-events:none;animation:on .3s steps(6)}
@@ -77,14 +83,15 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 #endtext{pointer-events:auto;width:100%;height:66px;padding:7px;border:1px solid #6675d8;border-radius:10px;resize:none;background:#02030a;color:#fff;font:13px/1.3 ui-monospace,Menlo,Consolas,monospace;-webkit-user-select:text;user-select:text}
 #end:has(#endtext:not([hidden])) #endhoop{width:min(200px,24cqh)}
 @container (max-height:430px) and (min-aspect-ratio:1/1){#endin{grid-template:auto 1fr auto/1fr 1fr;padding:18px max(24px,env(safe-area-inset-right)) 10px max(24px,env(safe-area-inset-left));gap:6px 20px}#endname{grid-area:1/2}#endhoop{grid-area:1/1/4/2;width:min(270px,82cqh,42cqw)}#endunder{grid-area:2/2}#enddo{grid-area:3/2}}
+#teach{position:absolute;left:0;right:0;bottom:33%;z-index:1;pointer-events:none;color:#c6d0ff;filter:drop-shadow(0 0 7px #5b70ff)}#teach svg{display:block;height:clamp(15px,2.9vh,24px);margin:0 auto}#teach path{fill:currentColor}
 @media (prefers-reduced-motion:reduce){#end{animation:none}}
 </style>
-<div id="stage"><canvas id="c" tabindex="0" role="application" aria-label="A glass marble floating among koi. Hold a finger still to call it to the glass, flick to throw it, or use the arrow keys."></canvas>
-<div id="dial"><div id="ring" role="slider" tabindex="-1" aria-label="Marble colour" aria-valuemin="0" aria-valuemax="359"></div></div>
-<button id="bead" class="set" type="button" aria-label="Marble colour" aria-expanded="false" aria-controls="dial"></button>
+<div id="stage"><canvas id="c" tabindex="0" role="application" aria-label="Koi swimming in dark water."></canvas>
+<div id="dial"><div id="ring" role="slider" tabindex="-1" aria-label="Color" aria-valuemin="0" aria-valuemax="359"></div></div>
+<button id="bead" class="set" type="button" aria-label="Color" aria-expanded="false" aria-controls="dial"></button>
 <button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="30 second game"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="#fff" fill-opacity=".85" transform="translate(0 .6)"><path d="M3.5 10.9 2.2 5.1 5.4 7.6 8 3.1 10.6 7.6 13.8 5.1 12.5 10.9ZM3.6 11.9h8.8v1.5H3.6Z"/><circle cx="2.1" cy="4.5" r="1.05"/><circle cx="8" cy="2.5" r="1.15"/><circle cx="13.9" cy="4.5" r="1.05"/></g><g class="cr"><path d="M3.5 10.9 2.2 5.1 5.4 7.6 8 3.1 10.6 7.6 13.8 5.1 12.5 10.9ZM3.6 11.9h8.8v1.5H3.6Z"/><circle cx="2.1" cy="4.5" r="1.05"/><circle cx="8" cy="2.5" r="1.15"/><circle cx="13.9" cy="4.5" r="1.05"/></g></svg></span></span></span></button>
-<span id="start" aria-hidden="true" hidden>Play 30 seconds</span>
 <div id="told" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+<div id="teach" aria-hidden="true" hidden></div>
 <div id="end" role="dialog" aria-labelledby="endhead" aria-describedby="endbest" hidden><h2 id="endhead" tabindex="-1"></h2><div id="endin"><div id="endname"></div>
 <div id="endhoop"><svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none"><path style="fill:none" stroke="#5c70f0" stroke-opacity=".78" stroke-width="11" d="M186.15 112.1A87 87 0 0 1 155.04 167.38M152.36 169.48A87 87 0 0 1 91.27 186.56M87.9 186.15A87 87 0 0 1 32.62 155.04M30.52 152.36A87 87 0 0 1 13.44 91.27M13.85 87.9A87 87 0 0 1 44.96 32.62M47.64 30.52A87 87 0 0 1 108.73 13.44M112.1 13.85A87 87 0 0 1 167.38 44.96M169.48 47.64A87 87 0 0 1 186.56 108.73"/><path style="fill:none" stroke="#c9d3ff" stroke-width="1.6" d="M191.09 112.9A92 92 0 0 1 158.28 171.19M155.29 173.53A92 92 0 0 1 90.88 191.55M87.1 191.09A92 92 0 0 1 28.81 158.28M26.47 155.29A92 92 0 0 1 8.45 90.88M8.91 87.1A92 92 0 0 1 41.72 28.81M44.71 26.47A92 92 0 0 1 109.12 8.45M112.9 8.91A92 92 0 0 1 171.19 41.72M173.53 44.71A92 92 0 0 1 191.55 109.12M181.2 111.4A82 82 0 0 1 151.87 163.51M149.36 165.48A82 82 0 0 1 91.77 181.59M88.6 181.2A82 82 0 0 1 36.49 151.87M34.52 149.36A82 82 0 0 1 18.41 91.77M18.8 88.6A82 82 0 0 1 48.13 36.49M50.64 34.52A82 82 0 0 1 108.23 18.41M111.4 18.8A82 82 0 0 1 163.51 48.13M165.48 50.64A82 82 0 0 1 181.59 108.23"/><path style="fill:none" stroke="#f3f5ff" stroke-width="2.2" d="M186.75 117.5A88.5 88.5 0 0 1 159.97 165.09M148.97 173.72A88.5 88.5 0 0 1 96.38 188.43M82.5 186.75A88.5 88.5 0 0 1 34.91 159.97M26.28 148.97A88.5 88.5 0 0 1 11.57 96.38M13.25 82.5A88.5 88.5 0 0 1 40.03 34.91M51.03 26.28A88.5 88.5 0 0 1 103.62 11.57M117.5 13.25A88.5 88.5 0 0 1 165.09 40.03M173.72 51.03A88.5 88.5 0 0 1 188.43 103.62"/><path style="fill:none" stroke="#6b7ef5" stroke-opacity=".6" stroke-width="1.1" d="M198 100A98 98 0 1 1 2 100A98 98 0 1 1 198 100"/></g></svg><div id="endscore"></div></div>
 <div id="endunder"><p aria-hidden="true">points in 30 seconds</p><div id="endbest" role="img"></div></div>
@@ -102,7 +109,7 @@ const EYE=487; // depth of the viewer, in front of the glass
 let game=false;if(window.__game!==undefined)game=window.__game;
 // the world: its shorter side is SIDE, its longer side follows the screen, and its depth is to the shorter side a little over three to 1: a long well. The screen only zooms it (45-size.js): width, height and depth grow together
 const SIDE=424,BACK=1350,REST=140; // the back wall, and the depth where the marble lies
-let W=0,H=0,R=31,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:REST,vz:0,lift:0},q=[1,0,0,0],fing=new Map(),last={},flash=0,glitch=0,swap=-9,pal=0,seed=1;
+let W=0,H=0,R=31,born=false,t=0,holder=null,b={x:0,y:0,vx:0,vy:0,s:0,sv:0,a:0,z:REST,vz:0,lift:0},q=[1,0,0,0],fing=new Map(),last={},flash=0,glitch=0,pal=0,seed=1;
 const wall=[0,1,2,3].map(()=>({d:new Float32Array(N),w:new Float32Array(N)}));
 const PAL=[[[.40,.52,1],[.17,.20,.80]]]; // ultramarine and lavender; one palette, no colour jumps
 let colA=[...PAL[0][0]],colB=[...PAL[0][1]];
@@ -192,6 +199,15 @@ function pip(n){const v=voice();if(!v)return;v.tone(390,387,.55,.20,0,.004);v.to
 function tick(n){const v=voice();if(!v)return;const f=n>1?780:1040;v.tone(f,f*.995,.16,.30,0,.002);v.tone(f*2,f*1.99,.09,.07,0,.002);v.tone(120,70,.08,.24);if(n<3)v.tone(f*1.5,f*1.49,.13,.14,.11,.002)}
 function timeUp(){const v=voice();if(!v)return;v.tone(1040,260,.80,.12,0,.006);v.tone(520,130,.85,.18,0,.006);v.tone(390,97,.80,.10,.02,.006);v.tone(110,38,.70,.30);v.air(2400,180,.60,.09);v.tone(260,65,.9,.05,.10,.02)}
 function newBest(){const v=voice();if(!v)return;[1,1.25,1.5,2].forEach((k,i)=>{v.tone(520*k,519*k,.40+.12*i,.10,.12+i*.10,.004);v.tone(260*k,260*k,.34,.045,.12+i*.10,.006)});v.tone(1560,1556,1.0,.055,.52,.006);v.tone(2080,2075,.8,.022,.54,.006)}
+// a ball strikes a lily pad: a soft slap of something leathery, wet, and the water that answers from under it. strength 0..1; x: where, 0..W in the room. Many at once step back
+let padAt=-9,padBusy=0;
+function padHit(q,x=W/2){const v=voice(clamp(x/W*2-1,-1,1)*.6);if(!v)return;padBusy*=Math.exp(-(v.T-padAt)/.35);if(v.T-padAt<.05)return;padAt=v.T;q=clamp(q,0,1);const k=.92+Math.random()*.16,l=(.25+.75*q)/(1+padBusy);padBusy+=.6;
+ v.air(1150*k,360,.055+.03*q,.30*l,0,.002);v.tone(205*k,92*k,.13+.06*q,.30*l,0,.002);v.tone(326*k,171*k,.085,.21*l,0,.002);v.tone(540*k,300*k,.03,.08*l,0,.001);const at=.045+.02*Math.random();v.tone(250*k,560*k,.10+.04*q,.12*l,at,.02);v.air(700,230,.20+.14*q,.10*l,at,.03)}
+// the dawn, s seconds long: light comes down. A low D opens under everything; glass notes fall from high up, slower and slower, each with its own shadow, on a path that is drawn anew every time, in the key of the song (D: D E F# A B, and now and then a G#); and they come to rest in an open chord that is left hanging. It only ever gets softer after that
+function sunrise(s=4,pan=0){const v=voice(pan*.2);if(!v)return;const f=m=>440*520/523.251*2**((m-69)/12),any=a=>a[Math.floor(Math.random()*a.length)],N=[98,95,93,92,90,88,86,83,81,78,76,74],n=Math.round(3+s*1.35);
+ v.tone(f(38),f(38),s+2.6,.042,0,s*.55);v.tone(f(50)*1.002,f(50),s+2.4,.034,0,s*.6);v.tone(f(57),f(57)*1.001,s+2.2,.024,s*.15,s*.6);v.air(700,3600,s*1.1,.020,0,s*.6);v.air(3000,1500,s,.010,s*.7,s*.4);
+ let i=Math.floor(Math.random()*3);for(let k=0;k<n;k++){const x=k/n,at=.08+s*.94*x**1.25+(Math.random()-.5)*.08,m=Math.random()<.10&&N[i]>80&&N[i]<96?(N[i]>88?92:80):N[i],l=.029*(1-.35*x),L=1.3+1.3*x,g=f(m);v.tone(g,g*.9995,L,l,Math.max(0,at),.02+.05*x);v.tone(g*1.0035,g*1.003,L*.8,l*.55,Math.max(0,at)+.012,.06);v.tone(g*2,g*1.999,.35,l*.16,Math.max(0,at),.01);i=clamp(i+any(k%3===2?[-1,-2]:[1,1,2,3]),0,Math.min(N.length-1,3+Math.round(9*x)))}
+ any([[69,74,76],[66,69,76],[62,69,73+5],[69,71,78]]).forEach((m,j)=>{const g=f(m),at=s*.90+j*.17+Math.random()*.05;v.tone(g,g,3.0,.019-.003*j,at,.30);v.tone(g*1.004,g*1.004,2.6,.010,at,.40)})}
 // the switch and the dial are things: a click, and the small tick of a detent
 function click(on){const v=voice();if(!v)return;v.tone(on?310:240,on?210:150,.035,.16);v.air(2600,1800,.02,.12);v.tone(on?2900:2300,on?2850:2250,.018,.05,.012)}
 function detent(){const v=voice();if(!v)return;v.air(3400,2600,.010,.05);v.tone(1700,1500,.012,.018)}
@@ -282,8 +298,8 @@ function playNote([beat,m,len,v,kind,pan=0],T){if(kind==='cut'){const g=tune.all
  else if(kind==='kick')osc('sine',f*2.6,v*.62,.24,.002,f*.85);
  else if(kind==='rise')osc('sawtooth',f,v*.07,L,L*.97,f*2);
  else{const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain(),l=kind==='snap'?.10:.05;s.buffer=noise;z.type='highpass';z.frequency.value=kind==='snap'?2600:6500;a.gain.setValueAtTime(v,T);a.gain.exponentialRampToValueAtTime(.0001,T+l);s.connect(z).connect(a).connect(g);s.start(T);s.stop(T+l+.02)}}
-// starts when the clock starts; tuneTo is told the clock every frame and writes the next bit of the score, a quarter second ahead, so a phone put away or a round left early leaves nothing hanging
-function tuneStart(){if(!on||!ac||ac.state!=='running')return;tuneStop(.05);tune={...tuneDesk(),rows:score16(),i:0,t0:ac.currentTime+.03}}
+// starts when the clock starts, or in the middle, sec seconds in, when a round goes on after standing still: long notes that would be sounding there are taken up again for what is left of them; tuneTo is told the clock every frame and writes the next bit of the score, a quarter second ahead, so a phone put away or a round left early leaves nothing hanging
+function tuneStart(sec=0){if(!on||!ac||ac.state!=='running')return;tuneStop(.05);tune={...tuneDesk(),rows:score16(),i:0,t0:ac.currentTime+.03-sec};if(sec>0){const at=sec/TUNE_BEAT,r=tune.rows,k=r.findIndex(x=>x[0]>=at),old=r.slice(0,k<0?r.length:k).filter(x=>x[2]>=2&&x[0]+x[2]>at+.5).map(([a,m,l,...q])=>[at,m,a+l-at,...q]);tune.rows=[...old,...r.slice(k<0?r.length:k)]}}
 function tuneTo(sec){if(!tune)return;const at=ac.currentTime-tune.t0;if(Math.abs(at-sec)>.12)tune.t0=ac.currentTime-sec;while(tune.i<tune.rows.length&&tune.rows[tune.i][0]*TUNE_BEAT<sec+.25){const r=tune.rows[tune.i++],T=tune.t0+r[0]*TUNE_BEAT;if(T>ac.currentTime-.05)playNote(r,Math.max(T,ac.currentTime))}}
 // a score: the tune steps back for half a second, the bass and the drum go on. Called from cheer()
 function tuneDuck(){if(!tune)return;const g=tune.duck.gain,T=ac.currentTime;g.cancelScheduledValues(T);g.setTargetAtTime(.35,T,.02);g.setTargetAtTime(1,T+.45,.18)}
@@ -359,7 +375,7 @@ function step(h,k){const V=view(),{eye:E,right:r,up:p,fwd:w}=V,dot=(a,x,y,z)=>a[
   if(b.hold>.15){const was=b.power;b.power=Math.min(1,(b.hold-.15)*PACE/CHARGE);const n=Math.floor(b.power*8);if(n>Math.floor(was*8)){charge(n);if(n===8&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}}if(!f.up)b.shot=b.power}
  else{b.hold=b.power=0;if(f&&!f.up)b.shot=0;if(!c)b.far=0}
  {const q=[b.x,b.y,b.z],v=[b.vx,b.vy,b.vz];if(b.spin&&!(f&&home))b.spin=whirl(v,b.spin,h);glide(q,v,h,G);[b.x,b.y,b.z]=q;[b.vx,b.vy,b.vz]=v}
- hoopStep(h,!!c);if(rimmed===t){if(t-b.rim>.1)b.spin*=1-SPIN.grip*5/7;b.rim=t} // the ring grips it as the glass does
+ hoopStep(h,!!c);lilyBall(h,!!f);if(rimmed===t){if(t-b.rim>.1)b.spin*=1-SPIN.grip*5/7;b.rim=t} // the ring grips it as the glass does
  // the six walls
  touching=0;for(let a=0;a<3;a++)for(const s of[1,-1]){const L=limit(a,s),x=AX[a],v=VX[a];if((b[x]-L)*s>0)continue;b[x]=L;touching|=1<<sideNo(a,s);const hard=-b[v]*s;if(hard<=0)continue;
   if(hard<=WALL.eats){b[v]=0;for(const o of VX)if(o!==v)b[o]*=Math.exp(-1.1*h)} // it lies against the wall; rolling there is slower
@@ -461,48 +477,128 @@ function hoopFrame(real,dt){
  dim+=((hoop||!score||!game?1:.45)-dim)*(1-Math.exp(-real*(hoop?9:5)))} // the room holds its breath until the next one is there
 
 /* ===== 44-koi.js ===== */
-// ---------- koi: holograms of fish. They swim about, in and out through the walls as if there were none, and know nothing of the marble, of the hoop or of you. Where the marble goes through one, its picture tears and knits together again; the fish swims on
+// ---------- koi: holograms of fish. They swim about, in and out through the walls as if there were none. While a round is on they know nothing of the marble, the hoop or you. In the garden they feel whatever moves the fluid, and your finger. Where the marble goes through one, its picture tears and knits together again; the fish swims on
 // Drawn by 70-webgpu.js from: p, 8 joints of the spine, nose first, evenly spaced, the last at the root of the tail fin; len, girth (half its height), kind (its coat), seed; fade, how present it is; blur, how torn; hit, where, carried along with the body;
 // dir, which way it swims; roll, how far it leans into a turn (radians, small)
-const KOI=[],KH=1/120,KOIS={n:7,len:[62,112],heal:2}; // how many; how long, in points of the world (the marble is 62 across); seconds a tear takes to close
+// ONE SCHOOL IN ONE ROOM. When a round begins most of it swims off into the depth and fades, one by one; when it ends they come back the same way, the same fish. rank: who stays longest, also on a phone that is short of breath
+// len: how long, in points of the world (the marble is 62 across); near, far: how many keep to the front, and how many to the deep; heal: seconds a tear takes to close. n: how many there are; pace: how briskly they go about
+const KOI=[],KH=1/120,KOIS={heal:2,len:[46,150],near:5,far:4},SCHOOL={garden:{n:14,pace:.72},gauntlet:{n:5,pace:1}};
+const koiHere=()=>SCHOOL[ROOM.place];
+let koiMinds=true,koiPace=SCHOOL.garden.pace; // koiMinds: are they their own masters, curious, shy and sleepy? Not while a round is on
 let kTime=0,kNext=9,kLast=null,kDice=1+Math.floor(performance.now()*1000)%2147483000; // a dice of their own: the koi never change where a hoop comes
 const kr=(a=0,b=1)=>{kDice=kDice*16807%2147483647;return a+(b-a)*kDice/2147483647},turnTo=x=>Math.atan2(Math.sin(x),Math.cos(x));
-function koiNew(f,how){const len=kr(...KOIS.len);
- Object.assign(f,{p:new Float32Array(24),len,girth:len*.13,kind:Math.floor(kr(0,7.999)),seed:kr(),fade:0,blur:0,hit:[0,0,0],dir:[0,0,1],roll:0,mode:how,cruise:len*kr(.55,.8),v:50,w:0,wp:0,phase:kr(0,6),amp:.2,hitU:3,side:1,goalT:0,goal:null,gait:1,gaitT:kr(1,3),lag:new Float64Array(7),tilt:new Float64Array(7),cur:new Float64Array(24),old:new Float64Array(24)});
+function koiNew(f,how){const len=KOIS.len[0]+(KOIS.len[1]-KOIS.len[0])*(f.big??=kr())**1.35;
+ Object.assign(f,{p:new Float32Array(24),len,girth:len*.13,kind:koiCoat(f),seed:kr(),bold:f.nerve??kr(),bolt:null,guest:null,wary:0,bored:0,look:0,late:0,shade:null,fade:0,blur:0,hit:[0,0,0],dir:[0,0,1],roll:0,mode:how,cruise:len**.7*3.9*kr(.55,.8),v:50,w:0,wp:0,phase:kr(0,6),amp:.2,hitU:3,side:1,goalT:0,goal:null,gait:1,gaitT:kr(1,3),lag:new Float64Array(7),tilt:new Float64Array(7),cur:new Float64Array(24),old:new Float64Array(24)});
  f.dice=1+Math.floor(kr()*2147483000);
- if(how==='in'){const k=(EYE-300)/EYE,over=kr()<.35,s=kr()<.5?-1:1;f.at=over?[W/2+s*kr(10,70),H/2-H/2*k-30-kr(0,20),-300]:[W/2+s*(W/2*k+30+kr(0,25)),H/2+kr(-.18,.12)*H,-300];f.goal=[W/2-s*kr(10,80),H/2+kr(-.12,.18)*H,330];f.goalT=9;f.v=f.cruise*1.8;f.gaitT=5} // from behind your shoulder or over your head, close by, then in through the glass
- else{f.at=[kr(M,W-M),kr(M,H-M),kr(140,1300)];koiGoal(f)}
+ if(how==='in'){const k=(EYE-300)/EYE,over=kr()<.35,s=kr()<.5?-1:1;f.at=over?[W/2+s*kr(10,70),H/2-H/2*k-30-kr(0,20),-300]:[W/2+s*(W/2*k+30+kr(0,25)),H/2+kr(-.18,.12)*H,-300];f.goal=[W/2-s*kr(10,80),H/2+kr(-.12,.18)*H,330];f.goalT=9;f.v=f.cruise*koiPace*1.8;f.gaitT=5} // from behind your shoulder or over your head, close by, then in through the glass
+ else{f.at=koiSpot(f,()=>[kr(M,W-M),kr(M+20,H-M-20),kr(...koiDeep(f))],o=>o.at);koiGoal(f)}
  const d=f.goal.map((g,i)=>g-f.at[i]);f.yaw=Math.atan2(d[0],d[2]);f.pitch=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.6,.6);f.lag.fill(f.yaw);f.tilt.fill(f.pitch);koiBody(f);f.old.set(f.cur);f.p.set(f.cur);return f}
-// where to next: across to the other side and often out through the wall, a turn in the dark, and back in somewhere else. Four of them keep to the front of the box, where you see them well
-function koiGoal(f){const far=f.at[0]<W/2?1:-1,front=KOI.filter(o=>o!==f&&o.front&&!(o.rest>0)).length;f.front=front<4&&(f.at[2]<800||front<2);
- f.goal=[W/2+far*(W/2+kr(-90,110)),clamp(f.at[1]+kr(-230,230),M-30,H-M+30),f.front?clamp(f.at[2]+kr(-160,160),130,620):kr(300,BACK+60)];f.goalT=kr(7,13)}
+// ---------- the garden: what a finger is to a koi. It feels only how fast the fluid moves where it is: stirAt() (48-stir.js). Quiet draws it, haste drives it off
+// bold, 0 to 1, is its own for the whole visit. A bold one comes at once and stays, flees only from a stronger push and is back sooner; a shy one never comes at all. Observed so of koi and other fish (research/koi-minds.md), though nobody has measured koi
+// guests: at most so many at the finger; shy: below this none comes; flee: the alarm that makes the shyest and the boldest bolt; bend: seconds of the first C; beat: of the strong strokes after it
+const MIND={guests:5,shy:.36,flee:[.07,.18],bend:.10,beat:[.35,.8],home:46};
+// a hard flick is seen, too, by those it does not reach: the nearest few start, a short turn away and two strokes, and soon forget it. So it is never without an answer
+const START={from:600,reach:430,few:3};
+function koiStart(){if(typeof puffs==='undefined')return;for(const o of puffs){if(o.seen)continue;o.seen=true;if(Math.hypot(...o.v)<START.from)continue;
+ const near=KOI.map(f=>[Math.hypot(...f.at.map((x,i)=>x-o.p[i])),f]).filter(([d,f])=>d<START.reach&&f.mode==='swim'&&!(f.rest>0)&&!f.spare&&!f.bolt&&!asleep(f)&&f.at[0]>0&&f.at[0]<W).sort((a,c)=>a[0]-c[0]).slice(0,START.few);
+ for(const[d,f]of near){koiFlee(f,o.p,.15+.25*(1-d/START.reach));f.wary=3+4*(1-f.bold)}}}
+// away from what moved the fluid, a little to its own side, never towards your eye
+function koiFlee(f,from,by){const x=from?f.at[0]-from[0]:kr(-1,1),y=from?f.at[1]-from[1]:kr(-1,1),l=Math.hypot(x,y)||1;
+ f.bolt={t:0,by,beat:MIND.beat[0]+(MIND.beat[1]-MIND.beat[0])*by,yaw:Math.atan2(x/l+kr(-.25,.25),.35+f.at[2]/900+kr(0,.3)),pitch:clamp(y/l*.5,-.5,.5)};f.guest=f.shade=null;f.look=f.tempt=f.bored=0}
+function koiFeel(f,h){f.wary=Math.max(0,(f.wary||0)-h);f.bored=Math.max(0,(f.bored||0)-h);
+ const S=stirAt(...f.at),s=S.alarm,q=MIND.flee[0]+(MIND.flee[1]-MIND.flee[0])*f.bold;
+ if(s>q&&!(f.bolt&&f.bolt.t<.6)){const by=clamp((s-q)/(1-q),.15,1);koiFlee(f,S.at,by);f.wary=(8+22*(1-f.bold))*(.5+by);return}
+ if(s>q*.4&&!f.bolt&&f.gait!==1){f.gait=1;f.gaitT=kr(1,2)} // only noticed: it swims on a little brisker
+ const call=S.alarm>.05?0:S.call,g=f.guest;f.tempt=clamp((f.tempt||0)+(call>.05?call*1.4:-.5)*h,0,9); // the longer a finger lies quiet, and the nearer, the more it is drawn
+ if(g){g.t+=h;if(call>.12){g.o=[...S.at];g.left=false}else if(!g.left){g.left=true;g.stay=Math.min(g.stay,g.t+kr(.3,2.5))}if(g.t>g.stay){f.guest=null;f.tempt=0;f.bored=kr(9,22);koiGoal(f)}}
+ else if(call>.05&&!asleep(f)&&f.mode==='swim'&&!f.wary&&!f.bored&&f.bold>MIND.shy&&f.tempt>.45+(1-f.bold)*6&&KOI.filter(o=>o.guest).length<MIND.guests)f.guest={o:[...S.at],t:0,stay:7+12*f.bold+kr(0,5),way:Math.atan2(f.at[1]-S.at[1],f.at[0]-S.at[0])}}
+// a finger comes down: the nearest bold one that has nothing better to do turns to it and comes about half the way, looks, and goes on. More taps call, as they always did
+function koiTurn(){if(typeof spots==='undefined')return;for(const o of spots){if(o.seen)continue;o.seen=true;let best=null,d=1e9;for(const f of KOI){if(f.mode!=='swim'||f.rest>0||f.guest||f.bolt||f.wary||f.look>0||f.bold<.5||asleep(f)||f.spare)continue;const q=Math.hypot(...f.at.map((x,i)=>x-o.p[i]))*(1.6-f.bold);if(q<d){d=q;best=f}}
+ if(!best)continue;const f=best,l=Math.hypot(...f.at.map((x,i)=>x-o.p[i])),k=clamp((l-f.len*.6-25)/l,0,.55);f.shade=null;f.look=f.goalT=5.5;f.gait=1;f.gaitT=5.5;f.goal=f.at.map((x,i)=>x+(o.p[i]-x)*k);f.goal[2]=Math.max(60,f.goal[2]);f.eye=[...o.p]}}
+// the marble, while it lies or hardly moves, is a body among them: they keep off it by the same two rules as from each other, and it, being heavy, stays. One that flies is no body: it goes through them. In a round they know nothing of it
+const STONE={at:[0,0,0],cur:new Float64Array(24),len:2*R,girth:R,v:0,rest:0,mode:'swim',fade:1,seed:0},BODIES=[];
+function koiBodies(){BODIES.length=0;BODIES.push(...KOI);if(koiMinds&&Math.hypot(b.vx,b.vy,b.vz)<250){STONE.at[0]=b.x;STONE.at[1]=b.y;STONE.at[2]=b.z;for(let i=0;i<24;i++)STONE.cur[i]=STONE.at[i%3];BODIES.push(STONE)}return BODIES}
+// no body lies in another: whoever is too close to one, wherever along the two backs, is carried off sideways, softly. Of two that hang about it counts what you see, so there depth separates little; two that swim may pass before one another
+function koiApart(h){const B=koiBodies();for(const f of B)f.off=[0,0,0];for(let i=0;i<B.length;i++)for(let j=0;j<i;j++){const a=B[i],c=B[j];if(a.rest>0||c.rest>0||!a.fade||!c.fade||a.bolt||c.bolt||a.mode!=='swim'||c.mode!=='swim')continue;const lazy=f=>f.v<f.len*.3,e=a!==STONE&&lazy(a)&&lazy(c)?.3:1,L=(a.len+c.len)*.75;if(Math.abs(a.at[0]-c.at[0])>L||Math.abs(a.at[1]-c.at[1])>L||Math.abs(a.at[2]-c.at[2])*e>L)continue;
+  let q=1e9,v=null;for(let m=0;m<8;m++)for(let n=0;n<8;n++){const x=a.cur[m*3]-c.cur[n*3],y=a.cur[m*3+1]-c.cur[n*3+1],z=(a.cur[m*3+2]-c.cur[n*3+2])*e,l=Math.hypot(x,y,z);if(l<q){q=l;v=[x,y,z]}}
+  const need=(a.girth+c.girth)*1.15+8;if(q>=need)continue;if(q<3){const w=a.seed>c.seed?1:-1;v=[w*.3,w,0];q=1}const s=46*Math.min(1,(need-q)/need*1.6)/q;for(let k=0;k<3;k++){a.off[k]+=v[k]*s;c.off[k]-=v[k]*s}}
+ for(const f of KOI){const o=f.slide||(f.slide=[0,0,0]);for(let k=0;k<3;k++){o[k]+=(clamp(f.off[k],-60,60)-o[k])*(1-Math.exp(-3*h));f.at[k]+=o[k]*h}if(f.shade){f.shade.x+=o[0]*h;f.shade.y=Math.max(SHADE.under[0],f.shade.y+o[1]*h);f.shade.z+=o[2]*h}}}
+// ---------- shade. Koi like to stand under a lily pad, out of the light. A pull, not a rule: the shyer one is, the likelier it goes there next; it hangs there a while just under the leaf, slowly fanning, moves along when the leaf drifts, and swims on. The others cross the light. A pad has room for as many as fit
+const SHADE={most:.45,stay:[9,24],under:[34,120]}; // most: the share of the school that rests at once; under: how far below the skin of the fluid
+const pads=()=>typeof PADS==='undefined'?[]:PADS;
+function koiShade(f){const P=pads();f.shade=null;if(!P.length||KOI.filter(o=>o.shade).length>=KOI.length*SHADE.most||kr()>.72-.45*f.bold)return false;
+ let best=null,d=1e9;for(const p of P){const full=KOI.filter(o=>o!==f&&o.shade&&o.shade.p===p).length>=Math.max(1,Math.floor(p.r/30));if(full||p.r<f.len*.3)continue;const q=Math.hypot(p.x-f.at[0],(p.z-f.at[2])*.7)+kr(0,260);if(q<d){d=q;best=p}}
+ if(!best)return false;const a=kr(0,6.283),e=kr(0,.45)*best.r;f.shade={p:best,x:Math.cos(a)*e,z:Math.sin(a)*e,y:kr(...SHADE.under)+f.girth,t:0,stay:kr(...SHADE.stay)*(1.2-.5*f.bold),in:false};f.goalT=40;return true}
+// its place, wherever the leaf is now
+function koiUnder(f,h,d){const s=f.shade,g=[s.p.x+s.x,M+s.y,clamp(s.p.z+s.z,90,BACK-60)];for(let a=0;a<3;a++)d[a]=g[a]-f.at[a];const l=Math.hypot(...d);if(l<f.len*.55+18)s.in=true;else if(l>s.p.r*1.5+90)s.in=false;if(s.in&&(s.t+=h)>s.stay||f.goalT<1){f.shade=null;f.goalT=-1}
+ if(!s.in)return l;for(let a=0;a<3;a++){f.at[a]+=d[a]*(1-Math.exp(-.35*h))}d[0]=f.dir[0];d[1]=0;d[2]=f.dir[2];return 1e3} // there it keeps the way it came in, and is carried along
+// ---------- night. Before the first touch the garden is almost dark, and they are asleep: low over the floor, hardly moving, a slow fin now and then. As the light comes they wake one by one, the bold first
+const dawn=()=>typeof DAWN==='undefined'?1:DAWN.k,WAKE=[.3,5.5]; // DAWN.k: 0 night, 1 day; seconds until the boldest and the shyest are up
+const asleep=f=>koiMinds&&!f.woken&&f.mode==='swim'&&f.bold<.93; // the very boldest one is up all night: it is the one that comes to look when a drop falls
+function koiSleep(f,h){if(dawn()>.03&&(f.wakeIn=(f.wakeIn??WAKE[0]+(WAKE[1]-WAKE[0])*(1-f.bold)*(dawn()>.97?.3:1))-h)<=0||f.bolt){f.woken=true;f.gait=1;f.gaitT=kr(2,3.5);f.goalT=-1;return false}return true}
+// a flight: the body bends into a C, head away; then strong strokes; then it glides, slower and slower. Returns true while it lasts
+function koiBolt(f,h){const o=f.bolt;o.t+=h;const e=turnTo(o.yaw-f.yaw),b=o.t<MIND.bend,k=b?1:.45;f.w+=(clamp(e*16,-15,15)*k-f.w)*(1-Math.exp(-(b?45:14)*h));f.yaw+=f.w*h;f.wp+=(clamp((o.pitch-f.pitch)*8,-5,5)*k-f.wp)*(1-Math.exp(-30*h));f.pitch+=f.wp*h;
+ const go=o.t>MIND.bend*.6&&o.t<MIND.bend+o.beat,top=f.len**.5*(55+75*o.by);f.v+=((go?top:f.cruise*koiPace)-f.v)*(1-Math.exp(-(go?11:1.5)*h));f.amp+=((go?.42:.05)-f.amp)*(1-Math.exp(-(go?14:5)*h));f.phase+=6.283*(go?Math.min(9,f.v/(.72*f.len)+2.5):.5)*h;
+ if(o.t>MIND.bend+o.beat+.9){f.bolt=null;f.mode='swim';f.w=clamp(f.w,-1.3,1.3);koiGoal(f);return false}return true}
+// a guest: towards its own place round the finger, near the glass, slowly at the end; there it hangs, looks at the fingertip, noses up to it and draws back
+function koiVisit(f,h,d){const g=f.guest,o=g.o,all=KOI.filter(x=>x.guest).sort((a,b)=>a.guest.way-b.guest.way),n=all.length,i=all.indexOf(f),near=g.near=Math.hypot(o[0]-f.at[0],o[1]-f.at[1])<f.len*1.6+30&&f.at[2]<190;
+ if(n>1){const a=all[(i+1)%n].guest.way-g.way+(i===n-1?6.283:0),b=g.way-all[(i+n-1)%n].guest.way+(i===0?6.283:0);g.way+=(a-b)*.5*h} // they make room for each other all round
+ const nose=.5+.5*Math.sin(kTime*.9+f.seed*40),r=f.len*.36+10+22*(1-nose),z=MIND.home+26*f.seed+(i%2)*22,to=[o[0]+Math.cos(g.way)*r,o[1]+Math.sin(g.way)*r,z];
+ if(!near){for(let a=0;a<3;a++)d[a]=to[a]-f.at[a];return Math.hypot(...d)}
+ // near: it looks at the finger; its speed is what brings its middle to its place, on or back
+ g.creep=clamp(((to[0]-f.at[0])*f.dir[0]+(to[1]-f.at[1])*f.dir[1]+(to[2]-f.at[2])*f.dir[2])*1.1,-14,f.cruise*koiPace*.9);
+ const s=1-Math.exp(-1.3*h);f.at[0]+=(to[0]-f.at[0])*s*.5;f.at[1]+=(to[1]-f.at[1])*s*.5;f.at[2]+=(to[2]-f.at[2])*s*.5;d[0]=o[0]-f.at[0];d[1]=o[1]-f.at[1];d[2]=clamp(18-f.at[2],-40,10);return Math.hypot(...d)}
+// the coat that is worn least just now, so that all eight are to be seen
+function koiCoat(f){const n=Array(8).fill(0);for(const o of KOI)if(o!==f&&o.at)n[o.kind]++;const least=Math.min(...n),c=[];n.forEach((x,i)=>x===least&&c.push(i));return c[Math.floor(kr(0,c.length-.001))]}
+// how deep it likes to be: some near, where you see them well, some far down in the dark, the others between
+const koiDeep=f=>[[140,470],[380,900],[850,BACK-60]][f.zone];
+// of a few places the one that is farthest from where the others are, as you see it: never a crowd at one spot
+function koiSpot(f,make,where){let best=null,far=-1;for(let k=0;k<5;k++){const p=make(),a=project(p);let d=1e9;for(const o of KOI){if(o===f||!o.at||o.rest>0)continue;const q=where(o);if(q){const e=project(q);d=Math.min(d,Math.hypot(a.x-e.x,a.y-e.y)+Math.abs(p[2]-q[2])*.12)}}if(d>far){far=d;best=p}}return best}
+// where to next: across to the other side and often out through the wall, a turn in the dark, and back in somewhere else
+function koiGoal(f){const side=f.at[0]<W/2?1:-1,[a,b]=koiDeep(f);
+ f.goal=koiSpot(f,()=>[W/2+side*(W/2+kr(-110,80)),asleep(f)?H-M-kr(24,H*.24):clamp(f.at[1]+kr(-260,260),M+10,H-M-10),clamp(f.at[2]+kr(-190,190),a,b)],o=>o.goal);f.goalT=kr(7,13)/koiPace}
 // the spine from its angles, so its length can never change: where the body follows the head, plus the wave that grows towards the tail. Held at the third joint, so the head sways a little against the tail
 function koiBody(f){const n=7,g=f.len/n,Y=[],c=f.cur;for(let i=0;i<n;i++)Y[i]=f.lag[i]+f.amp*(.12+.88*(i/6)**1.4)*Math.sin(f.phase-i*.72);
  const most=.46;for(let i=3;i<n;i++)Y[i]=Y[i-1]+clamp(Y[i]-Y[i-1],-most,most);for(let i=1;i>=0;i--)Y[i]=Y[i+1]+clamp(Y[i]-Y[i+1],-most,most);
  const way=i=>{const q=Math.cos(f.tilt[i]);return[q*Math.sin(Y[i]),Math.sin(f.tilt[i]),q*Math.cos(Y[i])]};
  for(let a=0;a<3;a++)c[6+a]=f.at[a];for(let i=2;i<n;i++){const d=way(i);for(let a=0;a<3;a++)c[(i+1)*3+a]=c[i*3+a]-d[a]*g}for(let i=1;i>=0;i--){const d=way(i);for(let a=0;a<3;a++)c[i*3+a]=c[(i+1)*3+a]+d[a]*g}}
-function koiMind(f,h){f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.at[a]),l=Math.hypot(...d)||1,free=f.mode!=='swim';
- if(f.goalT<0||l<70){if(f.mode==='in')f.mode='swim';if(f.mode==='swim')koiGoal(f)}
- if(f.gaitT<0){const x=kr();f.gait=f.gait===1?(x<.18?2:0):1;f.gaitT=f.gait===1?kr(1.4,3.4):f.gait===0?kr(.8,2):kr(1.5,3.5)} // beats, glides, and now and then all but hangs still
+function koiMind(f,h){f.goalT-=h;f.gaitT-=h;const d=[0,1,2].map(a=>f.goal[a]-f.at[a]),free=f.mode!=='swim';if(koiMinds&&!f.spare)koiFeel(f,h);const sleeps=asleep(f)&&koiSleep(f,h);if(f.guest||f.bolt)f.shade=null;
+ const bolt=f.bolt&&koiBolt(f,h),l=(f.guest?koiVisit(f,h,d):f.shade?koiUnder(f,h,d):Math.hypot(...d))||1,still=sleeps||f.shade&&f.shade.in,near=f.guest&&f.guest.near;if(f.guest)f.goalT=9;const look=f.look>0&&!f.guest&&!f.bolt;f.look=look?f.look-h:0;if(look&&l<60)for(let a=0;a<3;a++)d[a]=f.eye[a]-f.at[a]; // there: it only looks
+ // two of them side by side drift apart, softly: room enough for each
+ if(!free)for(const o of koiBodies())if(o!==f&&!(o.rest>0)&&!(o.spare&&!o.fade)){const x=f.at[0]-o.at[0],y=f.at[1]-o.at[1],z=f.at[2]-o.at[2],q=Math.hypot(x,y,z),m=(f.len+o.len)*(f.guest&&o.guest?.45:.75);if(q<m&&q>1){const k=l*.8*(1-q/m)/q;d[0]+=x*k;d[1]+=y*k;d[2]+=z*k}}
+ if(!bolt){if(f.goalT<0||l<70&&!f.spare&&!f.guest&&!f.shade&&!look){if(f.mode==='in')f.mode='swim';if(f.mode==='swim'&&(sleeps||!koiMinds||!koiShade(f)))koiGoal(f)}
+ if(still)f.gait=2;else if(f.gaitT<0){const x=kr();f.gait=f.gait===1?(x<.18?2:0):1;f.gaitT=f.gait===1?kr(1.4,3.4):f.gait===0?kr(.8,2):kr(1.5,3.5)} // beats, glides, and now and then all but hangs still
  let e=turnTo(Math.atan2(d[0],d[2])-f.yaw);if(Math.abs(e)>2.4)e=Math.abs(e)*f.side;else f.side=Math.sign(e)||f.side; // once it has chosen a side it keeps turning that way
- const lim=f.gait===2&&!free?.4:1.3,tp=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.45,.45);
+ const lim=near?1.1:look?2.2:f.guest?1.7:f.gait===2&&!free?.4:1.3,steep=look?.85:.45,tp=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-steep,steep); // for something right above it a koi tilts up further than it ever swims
  f.w+=(clamp(e*1.6,-lim,lim)-f.w)*(1-Math.exp(-3*h));f.yaw+=f.w*h;f.wp+=(clamp((tp-f.pitch)*1.6,-.7,.7)-f.wp)*(1-Math.exp(-4*h));f.pitch+=f.wp*h;
  // speed: the tail drives it, the water takes it back
- const beat=free||f.gait===1,goal=f.cruise*(free?1.45:f.gait===1?1.12:f.gait===0?.65:.15);f.v+=(goal-f.v)*(1-Math.exp(-(beat?1.6:.8)*h));
- f.amp+=((beat?.34:f.gait===0?.09+.3*Math.min(1,Math.abs(f.w)):.10)-f.amp)*(1-Math.exp(-5*h));f.phase+=6.283*Math.max(.38,f.v/(.72*f.len))*h;
+ const beat=free||f.spare||f.gait===1,goal=near?f.guest.creep:f.cruise*koiPace*(still?.10:look?(f.look>4?2.2:1.3)*clamp((l-20)/70,.08,1):f.guest?1.15+.5*Math.min(1,l/500):free||f.spare?1.45:f.gait===1?1.12:f.gait===0?.65:.15);f.v+=(goal-f.v)*(1-Math.exp(-(beat?1.6:.8)*h));
+ f.amp+=((beat?.34:still?.055+.045*Math.sin(kTime*.5+f.seed*30):f.gait===0?.09+.3*Math.min(1,Math.abs(f.w)):.10)-f.amp)*(1-Math.exp(-5*h));f.phase+=6.283*Math.max(.38,f.v/(.72*f.len))*h}
  // the body follows the way the head went; standing still it straightens slowly
  f.lag[0]=f.yaw;f.tilt[0]=f.pitch;const flow=Math.min(.9,(f.v/(f.len/7)+1.5)*h);for(let i=6;i>0;i--){f.lag[i]+=(f.lag[i-1]-f.lag[i])*flow;f.tilt[i]+=(f.tilt[i-1]-f.tilt[i])*flow}
  for(let i=1;i<7;i++){f.lag[i]=f.lag[i-1]+clamp(f.lag[i]-f.lag[i-1],-.3,.3);f.tilt[i]=f.tilt[i-1]+clamp(f.tilt[i]-f.tilt[i-1],-.2,.2)}
  const c=Math.cos(f.pitch);f.dir=[c*Math.sin(f.yaw),Math.sin(f.pitch),c*Math.cos(f.yaw)];for(let a=0;a<3;a++)f.at[a]+=f.dir[a]*f.v*h;f.roll+=(clamp(f.w*.28,-.45,.45)-f.roll)*(1-Math.exp(-5*h));koiBody(f);
- f.fade=Math.min(1,f.fade+h*(f.mode==='in'?4:.9));return f.mode==='out'&&f.cur[23]>BACK+40}
-function koiTick(h){kTime+=h;
- for(const f of KOI){f.old.set(f.cur);if(f.rest>0){if((f.rest-=h)<=0)koiNew(f,'in');continue}
+ if(f.guest||f.bolt){let z=9;for(let i=0;i<8;i++)z=Math.min(z,f.cur[i*3+2]);if(z<9)f.at[2]+=(9-z)*(1-Math.exp(-30*h));if(z<2){const m=2-z;f.at[2]+=m;for(let i=0;i<8;i++)f.cur[i*3+2]+=m}} // whatever it does so close to you, it stays behind the glass
+ if(f.late>0)f.late-=h;else f.fade=clamp(f.fade+h*(f.spare?-.4:f.mode==='in'?4:.5),0,1);return f.mode==='out'&&f.cur[23]>BACK+40}
+function koiTick(h){kTime+=h;koiPace+=(koiHere().pace-koiPace)*(1-Math.exp(-h/1.5));if(koiMinds){koiTurn();koiStart();koiApart(h)}
+ for(const f of KOI){f.old.set(f.cur);if(f.rest>0){if((f.rest-=h)<=0)koiNew(f,'in');continue}if(f.spare&&!f.fade)continue; // rests, unseen, until the phone has room for it again
   const dice=kDice;kDice=f.dice;const gone=koiMind(f,h);f.dice=kDice;kDice=dice;if(gone){f.fade=0;f.blur=0;f.rest=kr(.5,3)}} // each has a dice of its own
  // now and then the one that is deepest leaves through the back, and another comes from where you are
- if((kNext-=h)<0){const c=KOI.filter(f=>f.mode==='swim'&&!(f.rest>0));if(c.length>KOIS.n-2){const f=c.reduce((a,x)=>x.at[2]>a.at[2]?x:a);f.mode='out';f.goal=[W/2+kr(-90,90),H/2+kr(-160,160),BACK+900];f.goalT=99}kNext=kr(14,28)}}
+ if((kNext-=h)<0){const c=KOI.filter(f=>f.mode==='swim'&&!(f.rest>0)&&!f.spare);if(c.length>koiRoom()-2){const f=c.reduce((a,x)=>x.at[2]>a.at[2]?x:a);f.mode='out';f.goal=[W/2+kr(-90,90),H/2+kr(-160,160),BACK+900];f.goalT=99}kNext=kr(14,28)}}
+// how many there is room for: fewer in a round, and fewer on a phone that is short of breath
+const koiRoom=()=>{const n=koiHere().n;return Math.max(4,Math.round(n*(.45+.55*Math.min(1,koiDetail/.8))))};
+// one leaves: it turns towards the depth and is lost there, each after a moment of its own; called back in the middle it simply turns round. One that was gone comes out of the dark at a new place, the same fish
+function koiLeave(f){f.spare=true;f.late=.5+1.2*f.seed;f.guest=f.shade=null;f.look=0;if(f.mode==='swim'){f.goal=[f.at[0]+(W/2-f.at[0])*.4,f.at[1]+(H/2-f.at[1])*.3,BACK+400];f.goalT=99}}
+function koiReturn(f){f.spare=false;if(f.rest>0)return;if(!f.fade){const{kind,seed}=f;koiNew(f,'swim');f.kind=kind;f.seed=seed}else if(f.mode==='swim')koiGoal(f);f.late=f.fade?0:.2+2.2*f.seed}
+// a round begins: whoever stays forgets the finger, comes out of the shade or out of its sleep and swims on; a flight is flown to its end. It ends: they have their minds back
+function koiRound(minds){koiMinds=minds;if(!minds)for(const f of KOI){f.woken=true;f.tempt=0;const was=f.guest||f.shade||f.look>0;f.guest=f.shade=null;f.look=0;if(was&&!f.spare&&f.mode==='swim')koiGoal(f)}}
 // the nearest that the marble's way through this frame, a to c, comes to one bone of the spine, p to q: how far, and where along the bone (two straight pieces, closest points)
 function koiNear(a,c,p,q){const u=[0,1,2].map(i=>c[i]-a[i]),v=[0,1,2].map(i=>q[i]-p[i]),w=[0,1,2].map(i=>a[i]-p[i]),A=dot3(u,u),B=dot3(u,v),C=dot3(v,v),D=dot3(u,w),E=dot3(v,w),n=A*C-B*B;let s=n>1e-6?clamp((B*E-C*D)/n,0,1):0,k=clamp((B*s+E)/C,0,1);if(A>1e-9)s=clamp((B*k-D)/A,0,1);return[Math.hypot(...w.map((x,i)=>x+u[i]*s-v[i]*k)),k]}
-function koiStep(dt){if(!W)return;if(!KOI.length)for(let i=0;i<KOIS.n;i++)KOI.push(koiNew({},'swim')),i===KOIS.n-1&&(KOI[i].rest=3.5,KOI[i].fade=0); // the last comes in past you
+// the school as it is met for the first time: already swimming for a while, spread over the room; one comes in past you a little later. Those of middle size stay for a round: three near, one deep, one between
+function koiSchool(){const n=SCHOOL.garden.n,{near,far}=KOIS,who=Math.floor(kr(0,n-.001));for(let i=0;i<n;i++){const f={nerve:((i*9+who)%n+.5)/n,zone:i<near?0:i<near+far?2:1,big:((i*5)%n+.5)/n};KOI.push(f);koiNew(f,'swim');f.fade=1;f.woken=dawn()>.5;if(asleep(f)){f.at[1]=H-M-kr(24,H*.24);koiGoal(f);koiBody(f);f.old.set(f.cur)}}
+ const fit=KOI.slice().sort((a,c)=>Math.abs(a.len-87)-Math.abs(c.len-87)),stay=[3,1,1].flatMap((k,z)=>fit.filter(f=>f.zone===z).slice(0,k));[...stay,...KOI.filter(f=>!stay.includes(f))].forEach((f,i)=>f.rank=i);
+ for(const f of KOI)if(f.rank>=koiRoom()){f.spare=true;f.fade=0}for(let i=0;i<240;i++)koiTick(KH);const f=stay[2];f.rest=3.5;f.fade=0;for(const g of KOI)g.p.set(g.cur)}
+function koiStep(dt){if(!W)return;const minds=koiHere()===SCHOOL.garden;if(minds!==koiMinds)koiRound(minds);if(!KOI.length)koiSchool();{const n=koiRoom();for(const f of KOI)if(f.rank>=n!==!!f.spare)f.spare?koiReturn(f):koiLeave(f)}
  koiStep.left=(koiStep.left||0)+dt;let n=0;while(koiStep.left>=KH&&n++<12){koiStep.left-=KH;koiTick(KH)}const k=clamp(koiStep.left/KH,0,1);
  const m=[b.x,b.y,b.z],from=kLast&&Math.hypot(m[0]-kLast[0],m[1]-kLast[1],m[2]-kLast[2])<22000*dt+40?kLast:m;kLast=m;
  for(const f of KOI){for(let i=0;i<24;i++)f.p[i]=f.old[i]+(f.cur[i]-f.old[i])*k;if(f.rest>0){f.fade=0;continue}
@@ -534,11 +630,18 @@ try{const s=Math.floor(+localStorage.getItem('marble-best'));if(s>0&&s<1e4)ROUND
 let played=ROUND.best>0;try{played||=!!localStorage.getItem('marble-played')}catch(e){} // has a round ever been played to its end on this device? Until then the switch asks for it
 const press=()=>ROUND.phase==='play'||ROUND.phase==='last'?clamp(1-ROUND.left/ROUND_LEN,0,1):0,clockText=()=>Math.max(0,ROUND.left).toFixed(2);
 const inHand=()=>{const f=holder===null?null:fing.get(holder);return!!f&&!f.up}; // a finger that has just let go has thrown
+// while the color wheel is up, everything of a round stands behind it: clock, words, hoops, a marble in flight, the song. It goes on from the same spot. A marble in the hand is let go of, not thrown, and its charge is lost: a pause buys no aim
+const roundStands=()=>ROOM.wheel&&/intro|count|play|last/.test(ROUND.phase);let stood=false,stoodAt=0;
+let crown=()=>{}; // what the crown does; Escape does it too
+let onRoom=()=>{}; // called every frame: tells buttons, focus and VoiceOver what the room is; see 86-mode.js
+function holdRound(on){stood=on;if(on){clear();tuneStop(.12);stoodAt=performance.now();return}
+ b.thrown+=performance.now()-stoodAt;if(ROUND.phase==='play')soon(()=>{if(ROUND.phase==='play'&&!roundStands())tuneStart(ROUND_LEN-ROUND.left)})}
 let onRound=()=>{}; // tells the card, the switch and VoiceOver; see 47-share.js
 const figure=()=>3-Math.min(2,Math.floor(ROUND.age/FIGURE)); // which one stands there now, in 'count'
 function noHoop(){if(hoop&&!hoop.won){pop(.4,calm?0:350,.5);hoop=null}}
 function roundTo(p){ROUND.phase=p;ROUND.age=0;
  if(p==='intro'){ROUND.left=ROUND_LEN;ROUND.record=ROUND.shut=false;score=SCORE.n=scoreOn=0;SCORE.broke=true;SCORE.age=9;verse=0;hoop=null;soon(boot)}
+ 
  if(p==='intro'||p==='off')tuneStop(.15);if(p==='count')soon(()=>pip(3));
  if(p==='play'){wait=0;tuneStart()}
  if(p==='last'){tuneStop(.25);timeUp();if(inHand()||!hoop&&SCORE.broke){ROUND.shut=true;noHoop()}}
@@ -547,7 +650,8 @@ function roundTo(p){ROUND.phase=p;ROUND.age=0;
 // hoops come while the clock runs; with no round at all only in the tests, which play on without end
 const hoopsCome=()=>ROUND.phase==='play'||ROUND.phase==='off';
 // s: real seconds since the last frame, by the wall clock, so a slow phone gets no longer round; a page put away stands still
-function roundStep(s){if(ROUND.phase==='off')return;if(!(s>0)||s>.5)s=0;const before=ROUND.phase==='count'?figure():0;ROUND.age+=s;
+let onTeach=()=>{}; // 47-share.js
+function roundStep(s){onTeach();if(roundStands()!==stood)holdRound(!stood);if(ROUND.phase==='off'||stood)return;if(!(s>0)||s>.5)s=0;const before=ROUND.phase==='count'?figure():0;ROUND.age+=s;
  if(ROUND.phase==='intro'&&ROUND.age>=INTRO)roundTo('count');
  else if(ROUND.phase==='count'){if(ROUND.age>=COUNT)roundTo('play');else if(figure()<before)pip(figure())}
  else if(ROUND.phase==='play'){const was=ROUND.left;ROUND.left=Math.max(0,was-s);const n=Math.ceil(ROUND.left);if(n<Math.ceil(was)&&n<=5&&n>0)tick(n);if(!ROUND.left)roundTo('last');else tuneTo(ROUND_LEN-ROUND.left)}
@@ -564,18 +668,152 @@ const dots=s=>{let x=0,p='';for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{co
  const whole=()=>shareText()+'\n'+LINK; // the link alone on the last line, so that the message shows a preview of it
  // the last way: into the clipboard; and where even that is shut, the words themselves, marked and ready
  const copy=t=>{const hand=()=>{box.hidden=false;box.value=whole();box.focus({preventScroll:true});box.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok)box.hidden=true;say(ok?t:'Copying is blocked here. Copy the text above.')};let p;try{p=navigator.clipboard.writeText(whole())}catch(e){hand();return}p.then(()=>say(t),hand)};
- a.addEventListener('click',e=>{if(ROUND.phase!=='over'||ROUND.age<.45){e.preventDefault();return}detent();
+ a.addEventListener('click',e=>{if(ROUND.phase!=='over'||ROUND.age<.45||ROOM.wheel){e.preventDefault();return}detent();
   if(phone){ // a real link, so the phone itself opens a new message, already written
    if(framed||nothing){copy('Copied. If no message opens, paste it into one.');return}say('');setTimeout(()=>{if(!document.hidden&&ROUND.phase==='over'){nothing=true;say('No message? Tap again to copy it.')}},2500);return}
   e.preventDefault();const paste=()=>copy('Copied. Paste it to a friend.');if(!navigator.share){paste();return}
   let p;try{p=navigator.share({text:shareText(),url:LINK})}catch(x){p=Promise.reject(x)}Promise.resolve(p).then(()=>say(''),x=>{if(!x||x.name!=='AbortError')paste()})});
- $('endagain').addEventListener('click',()=>{if(ROUND.phase!=='over'||ROUND.age<.45)return;wake();click(true);roundTo('intro')}); // a flick still under way must not press a button
- addEventListener('keydown',e=>{if(e.key==='Escape'&&ROUND.phase!=='off'&&!$('dial').classList.contains('on'))setGame(false)});
+ $('endagain').addEventListener('click',()=>{if(ROUND.phase!=='over'||ROUND.age<.45||ROOM.wheel)return;wake();click(true);roundTo('intro')}); // a flick still under way must not press a button
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&ROOM.place==='gauntlet'&&!ROOM.wheel)crown()});
  onRound=()=>{const up=ROUND.phase==='over',told=$('told');if(ROUND.phase==='intro')told.textContent='Get ready. 30 seconds.';if(ROUND.phase==='play')told.textContent='Go.';if(ROUND.phase==='last')told.textContent='Time is up.';
   if(!up){if(!card.hidden){if(card.contains(document.activeElement))$('mode').focus({preventScroll:true});card.hidden=true}return}
   $('endname').innerHTML=dots('THE KOI GAUNTLET');box.hidden=true;nothing=false;say('');a.href='sms:'+(apple?'&':'?')+'body='+encodeURIComponent(whole()); // an iPhone wants the & form, Android the ?
   $('endhead').textContent=score+(score===1?' point':' points')+' in 30 seconds';$('endscore').innerHTML=dots(String(score));$('endscore').className='n'+Math.min(3,String(score).length);$('endbest').innerHTML=ROUND.record?dots('NEW BEST'):dots('BEST '+ROUND.best);$('endbest').setAttribute('aria-label',ROUND.record?'New best':'Best '+ROUND.best);card.classList.toggle('record',ROUND.record);
   card.hidden=false;$('endhead').focus({preventScroll:true})}}
+// the lesson, for whoever has never finished a round: GRAB on 3, SPIN on 2, FLICK on 1, over the marble, which is already there to be held. It costs none of the thirty seconds. After the first round it is gone
+{const el=$('teach'),WORDS=['GRAB','SPIN','FLICK'];let shown='';onTeach=()=>{const w=ROUND.phase==='count'&&!played&&!ROOM.wheel?WORDS[3-figure()]:'';if(w===shown)return;shown=w;el.hidden=!w;if(w)el.innerHTML=dots(w)}}
+
+/* ===== 48-stir.js ===== */
+// ---------- what the koi of the garden feel: your finger on the water, and the marble. A finger on the water moves nothing that is drawn, neither skin nor pads; it reaches their minds alone. Only 90-input.js starts anything here, and only in the garden; in the gauntlet stirAt gives nothing
+// ONE LAW, gentle or hard. Whatever pushes the fluid is a ball of it that moves: p where, v how fast (points a second of the world), r how big. Around it the fluid moves too, less and less with distance: v / (1 + d^2/r^2)^1.5, the far flow of any push in a fluid that cannot be squeezed (it dies as the cube of the distance)
+// - a finger on the water drags such a ball along, as fast as the finger goes. - lifted, it lets go of it, and what it had goes on by itself, the way a marble would be thrown: along your line of sight, on past the finger the way the flick went. Still finger: nothing to let go of. Hard flick: a real push into the depth
+// - a ball on its own takes more and more fluid along, so it grows, and as what it carries stays the same it slows by the cube of its size; and the fluid's thickness (HEFT.thick, the marble's own number) eats the rest
+// - the marble is such a ball too, as big as it is with the fluid that clings to it, half as wide again: one that flies close by, and hard, frightens; one that lies, is held or comes back to your hand does not. It is never a call
+const STIR={r:60,grows:.12,skin:30,press:200,most:3000,calls:260,fear:[90,600],haste:[250,1300]}; // skin: how deep the finger's ball lies; press: the little push of a touch coming down; calls: how far a quiet finger is felt; fear: the speed of the fluid that begins to frighten a fish (about twice its own), and that makes it bolt; haste: a finger this quick calls nobody
+// - TAPS. A finger that taps fast comes down fast: more than 'calm' taps a second in about one place and each pushes harder, by (rate / calm)^1.5; the balls add up, and that alone frightens. Soft taps push no harder than any touch, and their rings, one after another, call the koi as at feeding: a spot remembers them, more surely with each, and forgets in a few seconds
+const TAPS={calm:3,wild:[3.5,7],near:90,short:350,learn:[.2,.2,.7],keep:5,most:10}; // wild: taps a second that begin to call less, and that call nobody; near: how far apart taps are still in one place; short: ms, longer is a finger that rests; learn: what the first tap leaves, what each later one leaves more, at most; keep: seconds
+const spots=[]; // {p,on,n,rate,last}: where it was tapped, how much it calls, soft taps so far, taps a second, when the last came
+const spotAt=p=>spots.find(o=>Math.hypot(o.p[0]-p[0],o.p[1]-p[1])<TAPS.near);
+// a finger comes down: how fast do they come here? One quick pair is not yet drumming
+function knock(p,now){let o=spotAt(p);if(!o){o={p:[...p],on:0,n:0,rate:0,last:now};spots.push(o);if(spots.length>6)spots.shift()}else{o.rate+=(Math.min(TAPS.most,1000/Math.max(1,now-o.last))-o.rate)*.5;o.last=now;for(let i=0;i<2;i++)o.p[i]+=(p[i]-o.p[i])*.4;o.on*=1-smooth3(...TAPS.wild,o.rate)}return Math.max(1,o.rate/TAPS.calm)**1.5}
+// it has been a tap: its ring arrives
+function ring(p){const o=spotAt(p);if(!o)return;const soft=1-smooth3(...TAPS.wild,o.rate),[a,b,m]=TAPS.learn;o.on+=(1-o.on)*Math.min(m,a+b*o.n)*soft;o.n=soft>.5?o.n+1:0}
+const dabs=new Map(),puffs=[]; // dabs: the fingers on the skin, {p,v,x,y,down,on,log}: on: 0 to 1, how long and quietly it has lain there, for the koi
+const smooth3=(a,b,x)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k)};
+const skinAt=(x,y)=>{const k=1+STIR.skin/EYE;return[W/2+(x-W/2)*k,H/2+(y-H/2)*k,STIR.skin]}; // the spot a little under the glass that is seen there
+function puff(p,v){const s=Math.hypot(...v);if(s<20)return;const m=Math.min(1,STIR.most/s);puffs.push({p:[...p],v:v.map(x=>x*m),r:STIR.r});if(puffs.length>8)puffs.shift()}
+function dabDown(e){const q=at(e),p=skinAt(q[0],q[1]);dabs.set(e.pointerId,{p,v:[0,0,0],x:q[0],y:q[1],down:true,on:0,log:[[e.timeStamp,...q]]});puff(p,[0,0,STIR.press*knock(p,e.timeStamp)])}
+function dabMove(e){const f=dabs.get(e.pointerId);if(!f||!f.down)return;const q=at(e);f.x=q[0];f.y=q[1];f.log.push([e.timeStamp,...q]);if(f.log.length>40)f.log.shift()}
+function dabUp(e,gone){const f=dabs.get(e.pointerId);if(!f||!f.down)return;f.down=false;const z=gone?[0,0]:lift(f.log,e.timeStamp),s=Math.hypot(...z),L=f.log,far=Math.max(...L.map(q=>Math.hypot(q[3]-L[0][3],q[4]-L[0][4])));if(!gone&&s<FLICK.from&&far<=MOVED&&e.timeStamp-L[0][0]<TAPS.short)ring(f.p);else for(const o of spots)o.on*=1-smooth3(...STIR.haste,s);if(s<20)return;
+ const V=view(),{d}=rayAt(f.x,f.y),l=Math.hypot(...d),k=Math.min(FLICK.most,Math.max(0,s-FLICK.from)*FLICK.on)/V.focal/s,w=d.map((x,i)=>x/l+(V.right[i]*z[0]+V.up[i]*z[1])*k),n=Math.hypot(...w);puff(skinAt(f.x,f.y),w.map(x=>x/n*s/zoom/PACE))}
+function stirClear(){dabs.clear();puffs.length=spots.length=0}
+// the marble's way since the last picture; null when nothing in the garden could feel it
+let flown=null,wild=false,thrownAt=null; // wild: it was thrown, and no hand has called it back since. On its way to your finger it frightens nobody
+function stirBall(){const p=[b.x,b.y,b.z],v=[b.vx,b.vy,b.vz];if(holder!==null||b.call)wild=false;else if(b.thrown!==thrownAt)wild=thrownAt!==null;thrownAt=b.thrown;flown=inGarden()&&wild?{p,v,q:flown?flown.p:p,w:flown?flown.v:v,r:R*1.5,fast:Math.max(Math.hypot(...v),flown?Math.hypot(...flown.v):0)>STIR.fear[0]}:null}
+// once a picture, dt: the world's time, real: yours
+function stirStep(dt,real){stirBall();if(!dabs.size&&!puffs.length&&!spots.length||!(dt>0))return;
+ for(let i=spots.length;i--;){const o=spots[i];o.on*=Math.exp(-real/TAPS.keep);if(o.on<.04&&performance.now()-o.last>1500)spots.splice(i,1)}
+ for(const[id,f]of dabs){const to=skinAt(f.x,f.y),k=1-Math.exp(-real*40);for(let i=0;i<3;i++){const u=(to[i]-f.p[i])/dt;f.v[i]+=((f.down?u:0)-f.v[i])*k;f.p[i]=to[i]}
+  const s=Math.hypot(...f.v);if(s>STIR.most)f.v=f.v.map(x=>x*STIR.most/s);const quiet=1-smooth3(...STIR.haste,s);f.on+=((f.down?quiet:0)-f.on)*(1-Math.exp(-real*(f.down?quiet<f.on?12:1.6:.9)));if(!f.down&&f.on<.02)dabs.delete(id)}
+ for(let i=puffs.length;i--;){const o=puffs[i],n=Math.ceil(dt*240),h=dt/n;o.q=[...o.p];o.w=[...o.v];for(let j=0;j<n;j++){const s=Math.hypot(...o.v),r=o.r+STIR.grows*s*h,k=(o.r/r)**3*Math.exp(-HEFT.thick*h);for(let a=0;a<3;a++){o.p[a]+=o.v[a]*h;o.v[a]*=k}o.r=r}
+  if(Math.hypot(...o.v)<12||o.p[2]>BACK+o.r)puffs.splice(i,1)}}
+// what a fish feels at a place. push: how fast and which way the fluid moves there; alarm: 0 it does not care, 1 it bolts, by that speed alone; call: 0 to 1, how much a quiet finger, or a place softly tapped, is felt there; at: the place of what it feels most, to flee from if alarmed, to come to if called (null: nothing is felt)
+const NOTHING=Object.freeze({push:Object.freeze([0,0,0]),alarm:0,call:0,at:null});
+function stirAt(x,y,z){const ball=flown&&flown.fast;if(!dabs.size&&!puffs.length&&!spots.length&&!ball)return NOTHING;const push=[0,0,0];let most=0,call=0,from=null,to=null;
+ const feel=o=>{let v=o.v,a=x-o.p[0],b=y-o.p[1],c=z-o.p[2];if(o.q){const l=o.q.map((e,i)=>e-o.p[i]),k=clamp((a*l[0]+b*l[1]+c*l[2])/(l[0]**2+l[1]**2+l[2]**2+1e-9),0,1);a-=l[0]*k;b-=l[1]*k;c-=l[2]*k;v=v.map((e,i)=>e+(o.w[i]-e)*k)} // from the way it went since the last picture, so that none slips by between two
+  const q=1+(a*a+b*b+c*c)/(o.r||STIR.r)**2,k=1/(q*Math.sqrt(q)),s=k*Math.hypot(...v);for(let i=0;i<3;i++)push[i]+=v[i]*k;if(s>most){most=s;from=o.p}},hear=f=>{const s=f.on/(1+(Math.hypot(x-f.p[0],y-f.p[1],z-f.p[2])/STIR.calls)**2);if(s>call){call=s;to=f.p}};
+ if(ball)feel(flown);for(const o of puffs)feel(o);for(const f of dabs.values()){feel(f);hear(f)}for(const f of spots)hear(f);
+ const alarm=smooth3(...STIR.fear,Math.hypot(...push));call*=1-alarm;return{push,alarm,call,at:alarm>.05?from:to}}
+
+/* ===== 49-garden.js ===== */
+// ---------- the garden, for somebody who has just come: how one finds out that it answers, and when the name goes. The fingers themselves are in 48-stir.js (dabs, puff, skinAt)
+// It opens almost dark. A finger leaves no trace on the water and makes no sound: what answers is the light, and the koi. Within a second the one that is still awake comes to look, by itself, and again every few seconds
+// THE DAWN is in 49-light.js (DAWN.k, dawnFrom). Every visit begins in the dark, because the light is the garden's answer to you; it does not grow dark again, for whoever only watches is not to be punished for it. Here is what wakes it (a finger on the water or on the marble, a key, a button), how it sounds and when the name goes
+const GARDEN={first:.7,every:4.4,rest:2.5,back:30};
+let touchedOnce=false;try{touchedOnce=!!localStorage.getItem('koi-touched')}catch(e){}
+let idle=0,lure=GARDEN.first,lures=0,thrown=b.thrown;
+function wakeUp(x=W/2){if(DAWN.at)return;dawnFrom(x);touchedOnce=true;sung=false;for(const f of dabs.values())if(f.ghost&&!f.called)f.down=false;try{localStorage.setItem('koi-touched','1')}catch(e){}}
+// the sound of the light. A phone lets no sound out before the first finger is lifted: then it joins the dawn where it is
+let sung=true;
+function dawnSings(){if(!sung&&ac&&ac.state==='running'){sung=true;sunrise(Math.max(1.6,DAWN.long*(1-DAWN.k)),DAWN.at[0]/W*2-1)}if(DAWN.at&&DAWN.k>.55&&!hid&&idle<GARDEN.back)hide()}
+const canStir=()=>inGarden()&&!ROOM.wheel;
+// it calls the koi like a quiet finger, and nobody's finger is there, s seconds long
+function callTo(x,y,s,who='lure'){if(!canStir())return false;const id=who+lures++;dabs.set(id,{p:skinAt(x,y),v:[0,0,0],x,y,down:true,on:0,log:[[0,x,y,0,0]],ends:s,ghost:true,called:who==='call'});return true}
+function callKoi(){if(!canStir())return false;wakeUp();return callTo(W/2,H*.55,5,'call')}
+function scatterKoi(){if(!canStir())return false;wakeUp();puff(skinAt(W/2,H*.5),[0,0,1900]);return true}
+// a finger is noted on the finger itself (known), so that even a tap shorter than a picture brings the light
+function gardenStep(real){if(!canStir()){idle=0;sung=true;thrown=b.thrown;return}dawnSings();
+ let x=null;for(const f of dabs.values())if(f.ghost){if(f.down&&(f.ends-=real)<=0)f.down=false}else if(f.down||!f.known){f.known=true;x??=f.x}
+ for(const f of fing.values())x??=f.tx;if(b.thrown!==thrown||b.call){thrown=b.thrown;x??=b.x}
+ if(x!==null){idle=0;wakeUp(x);return}
+ idle+=real;if(idle>GARDEN.back&&DAWN.at)hid=false;if(!DAWN.at&&(lure-=real)<=0){lure=GARDEN.every;callTo(W*.5,H*.62,GARDEN.rest)}}
+
+/* ===== 49-light.js ===== */
+// ---------- the light: sun through lily pads. There are no beams anywhere: 70-webgpu.js draws one small map of what the surface lets through (WG.light, from the pads and a slow swell), and shafts, pools, the light on the koi, on the dust and on the marble are all read from it, down along the sun
+// SUNS: how strong it is; in the gauntlet the hoop and the clock come first. A page opens almost dark; the first touch of the garden brings the light, from the touched place outwards and downwards. Whoever has touched it before waits less
+const SUNS={garden:1,gauntlet:.34},DAWN={first:3.6,again:2.0,dark:.26,at:null,k:0,long:3.6};
+// 49-garden.js calls it, for a finger, however short its tap, and for the button. long: seconds
+function dawnFrom(x,z=30){if(DAWN.at)return;DAWN.at=[x,z];DAWN.long=calm?.8:touchedOnce?DAWN.again:DAWN.first}
+// LIT: garden: 1 the garden, 0 the gauntlet, and it goes over in about a second and a half. ball: how loud the marble's own light is. In the gauntlet it lights the room; in the garden the sun does, and the marble is no louder than the koi. In the dark before the first touch it is an ember that breathes: that is the invitation
+// dim: 1 while the color wheel is up. It is done to the light itself, not with a veil over the picture: a veil turns what is brighter than white into gray, which looks brown beside so much blue
+const LIT={garden:1,ball:.3,dim:0};
+// DAWN.k: 0 dark, 1 broad day. Whoever goes straight to the gauntlet gets the light on the way, quickly
+function dawnStep(real){if(!inGarden()&&!DAWN.at){dawnFrom(W/2);DAWN.long=1.4}if(DAWN.at&&DAWN.k<1)DAWN.k=Math.min(1,DAWN.k+real/DAWN.long);
+ const go=clamp(real/(calm?.3:1.5),0,1);LIT.garden=clamp(LIT.garden+(inGarden()?go:-go),0,1);
+ const night=calm?.34:.22+.26*(.5-.5*Math.cos(t*1.25))**2,day=.48+(holder!==null?.30:0),g=LIT.garden,to=(1-g)+g*(night+(day-night)*DAWN.k);LIT.ball+=(to-LIT.ball)*(1-Math.exp(-real*5));LIT.dim=clamp(LIT.dim+(ROOM.wheel?real:-real)/.2,0,1)}
+// how light it is at a place, 0 to 1, for whoever wants to know: under a pad it is dark
+const LEAN=()=>[.12+.05*Math.sin(t*.031),-.30+.04*Math.sin(t*.023)];
+
+/* ===== 49-lily.js ===== */
+// ---------- lily pads: 7 light, round, stiff leaves on the surface of the fluid, at the top of the box. They belong to the water, not to the round: like the koi they go on while the wheel is open. No finger moves them, only the fluid, the marble, a hoop and each other
+// for whoever draws them: PADS = [{x,z,r,turn,tilt:[a,b],dip,vx,vz,spin,seed}]. The leaf is flat; its height at dx,dz from its middle is padY(p,dx,dz) = SURF + dip + a*dx + b*dz (y grows downwards, dip > 0: pressed under). turn: which way its slit points, radians in the x-z plane, from x towards z. seed: 0 to 1, its own
+// RINGS: the rings that go out on the surface from a hit of the marble: {x,z,age (seconds of the world),f 0..1}; age counts on, the oldest is replaced
+// THE BODY. m: against the marble's 1, for a leaf 50 wide from its middle, the thin fluid it drags along counted in; up and down it must move heavy: that many times more fluid. bob, roll: how fast it rises and falls and rocks, radians a second, by buoyancy; soft: how much of that the thick fluid eats. thick, form: drag against the fluid around it, slow and fast. mu: how the marble grips it. flow: the slow round drift of the surface itself, points a second. steep: no leaf tips further
+const LILY={sizes:[62,34,50,27,56,40,31],under:24,m:.16,heavy:2.2,bob:7,roll:6,soft:.32,thick:1.1,form:.0045,turnDrag:1.4,mu:.25,flow:9,steep:.55,bump:.35},SURF=M+LILY.under,PADS=[],RINGS=Array.from({length:6},()=>({x:0,z:0,age:99,f:0}));
+const padY=(p,dx,dz)=>SURF+p.dip+p.tilt[0]*dx+p.tilt[1]*dz;
+let lilyDice=1+Math.floor(performance.now()*977)%2147483000,lilyW=0; // a dice of their own: they never change where a hoop comes
+const lilyRnd=(a=0,b=1)=>{lilyDice=lilyDice*16807%2147483647;return a+(b-a)*lilyDice/2147483647};
+function lilySow(){PADS.length=0;lilyW=W;const n=LILY.sizes.length;LILY.sizes.forEach((r,i)=>{const z=clamp(BACK*(i+.5+lilyRnd(-.25,.25))/n,r+8,BACK-r-8),x=W/2+(i%2?1:-1)*lilyRnd(.12,.5)*(W-2*M-2*r-8);PADS.push({x,z,r,turn:lilyRnd(0,6.283),tilt:[0,0],dip:0,vx:0,vz:0,spin:0,seed:lilyRnd(),vd:0,vt:[0,0],m:LILY.m*(r/50)**2})})}
+// a school is carried into a room of another shape
+function lilyFit(){const k=(W-2*M)/(lilyW-2*M);for(const p of PADS)p.x=M+(p.x-M)*k;lilyW=W}
+function ringOut(x,z,f){let o=RINGS[0];for(const q of RINGS)if(q.age>o.age)o=q;Object.assign(o,{x,z,age:0,f:clamp(f,0,1)})}
+// how light it is in every way it can go: sideways, up and down, rocking, and turning flat
+const lilyM=p=>[p.m,p.m*LILY.heavy,p.m*LILY.heavy*p.r*p.r/4,p.m*p.r*p.r/2];
+// ONE RULE for whatever pushes a leaf: a blow j along n (a unit), at dx,dz from its middle, shoves it, sinks or lifts it, tips it and turns it, each as far as it is heavy in that way. give: how much speed at that very spot, along n, a blow of 1 makes; speedAt: how fast the spot moves
+const lilyArms=(n,dx,dz)=>[n[0],n[2],n[1],n[1]*dx,n[1]*dz,n[2]*dx-n[0]*dz];
+function lilyGive(p,n,dx,dz){const[a,h,i,t]=lilyM(p),J=lilyArms(n,dx,dz);return(J[0]**2+J[1]**2)/a+J[2]**2/h+(J[3]**2+J[4]**2)/i+J[5]**2/t}
+function lilyBlow(p,n,j,dx,dz){const[a,h,i,t]=lilyM(p),J=lilyArms(n,dx,dz);p.vx+=J[0]*j/a;p.vz+=J[1]*j/a;p.vd+=J[2]*j/h;p.vt[0]+=J[3]*j/i;p.vt[1]+=J[4]*j/i;p.spin+=J[5]*j/t}
+const speedAt=(p,dx,dz)=>[p.vx-p.spin*dz,p.vd+p.vt[0]*dx+p.vt[1]*dz,p.vz+p.spin*dx];
+// THE MARBLE, inside its own small steps. It meets a leaf as it meets a wall, by WALL's own law, only that this wall is light and gives way: what the leaf gets the marble loses. In the hand it does not give way, the leaf does
+// (the older engine has no leaves)
+function lilyBall(h,held){if(!gpu||b.y>SURF+R+45)return;lilyMove(h);lilyGone+=h;for(const p of PADS){let dx=b.x-p.x,dz=b.z-p.z;const l=Math.hypot(dx,dz);if(l>p.r+R)continue;const[A,B]=p.tilt,g=(b.y-padY(p,dx,dz))/(1+A*A+B*B);dx+=g*A;dz+=g*B;{const e=Math.hypot(dx,dz);if(e>p.r){dx*=p.r/e;dz*=p.r/e}} // the nearest spot of the leaf
+  const d=[b.x-p.x-dx,b.y-padY(p,dx,dz),b.z-p.z-dz],q=Math.hypot(...d);if(q>=R||q<1e-6)continue;const n=d.map(x=>x/q),up=n.map(x=>-x),k=lilyGive(p,n,dx,dz),u=speedAt(p,dx,dz),V=[b.vx-u[0],b.vy-u[1],b.vz-u[2]],vn=dot3(V,n),mine=held?0:1;
+  // out of each other's way: the leaf moves, it is the light one
+  {const[a,i,o]=lilyM(p),s=(R-q)/k,J=lilyArms(up,dx,dz);p.x+=J[0]*s/a;p.z+=J[1]*s/a;p.dip+=J[2]*s/i;p.tilt[0]+=J[3]*s/o;p.tilt[1]+=J[4]*s/o;lilyHold(p)}
+  if(vn>=0)continue;const e=-vn>WALL.eats?WALL.back*(1+WALL.eats/vn):0,j=-(1+e)*vn/(mine+k);lilyBlow(p,up,j,dx,dz);b.vx+=n[0]*j*mine;b.vy+=n[1]*j*mine;b.vz+=n[2]*j*mine;
+  const u2=speedAt(p,dx,dz),T=[b.vx-u2[0],b.vy-u2[1],b.vz-u2[2]],tn=dot3(T,n),w=T.map((x,i)=>x-tn*n[i]),s=Math.hypot(...w);
+  if(s>1){const f=w.map(x=>x/s),i=Math.min(LILY.mu*j,s*2/7/(mine+lilyGive(p,f,dx,dz)));lilyBlow(p,f,i,dx,dz);b.vx-=f[0]*i*mine;b.vy-=f[1]*i*mine;b.vz-=f[2]*i*mine}
+  if(j>12&&t-(p.hit??-9)>.12){p.hit=t;ringOut(p.x+dx,p.z+dz,j/160);if(j>25)padHit(j/300,b.x)}}}
+// the lid of the box is right over the surface: no rim goes through it
+function lilyHold(p){const l=Math.hypot(...p.tilt),top=LILY.under-2;if(p.dip<-top){p.dip=-top;p.vd=Math.max(0,p.vd)}if(l<1e-6)return;const over=Math.max(l*p.r-top-p.dip,(l-LILY.steep)*p.r);if(over<=0)return;
+ const a=p.tilt.map(x=>x/l),v=a[0]*p.vt[0]+a[1]*p.vt[1],k=1-over/(l*p.r)*(l>LILY.steep?1:.5);if(l<=LILY.steep)p.dip+=over*.5;p.tilt[0]*=k;p.tilt[1]*=k;if(v>0){p.vt[0]-=a[0]*v;p.vt[1]-=a[1]*v}} // half of it the leaf gives by lying flatter, half by sinking in the middle
+// how fast the fluid goes at a spot of the surface: its own slow round, two eddies that change over a minute or so and never run into a wall; and what the marble drags along, by the same law
+function lilyFlow(x,z,ball){const X=Math.PI*clamp((x-M)/(W-2*M),0,1),Z=Math.PI*clamp(z/BACK,0,1),k=BACK/(W-2*M),g=LILY.flow*(.6+.4*Math.sin(t*.05)),o=LILY.flow*.6*Math.sin(t*.031+1),v=[g*Math.sin(X)*Math.cos(Z)/k+o*2*Math.sin(X)*Math.cos(2*Z)/k,0,-g*Math.cos(X)*Math.sin(Z)-o*Math.cos(X)*Math.sin(2*Z)];
+ if(ball){const q=1+((x-b.x)**2+(SURF-b.y)**2+(z-b.z)**2)/(R*R),s=1/(q*Math.sqrt(q));if(s>.004){v[0]+=b.vx*s;v[1]+=b.vy*s;v[2]+=b.vz*s}}return v}
+// once a picture; dt: the world's time
+function lilyStep(dt){if(!W||!gpu)return;if(!PADS.length)lilySow();if(W!==lilyW)lilyFit();for(const o of RINGS)o.age+=dt;if(!(dt>0))return;const ball=marbleLives();
+ for(const p of PADS){ // the flow, felt in the middle and at four places of the rim: it carries, and where it is uneven it tips and turns
+  const Q=p.r*.7,c=lilyFlow(p.x,p.z,ball),e=lilyFlow(p.x+Q,p.z,ball),w=lilyFlow(p.x-Q,p.z,ball),f=lilyFlow(p.x,p.z+Q,ball),g=lilyFlow(p.x,p.z-Q,ball);p.u=c.map((x,i)=>(x*2+e[i]+w[i]+f[i]+g[i])/6);p.ut=[(e[1]-w[1])/(2*Q),(f[1]-g[1])/(2*Q)];p.us=(e[2]-w[2]-f[0]+g[0])/(4*Q)}
+ const left=dt-lilyGone;lilyGone=0;const n=Math.ceil(left*200-1e-6);for(let i=0;i<n;i++)lilyMove(left/n)}
+// their bodies, h seconds on. While the marble is near the surface it is done in the marble's own small steps (lilyBall), and only the rest once a picture
+let lilyGone=0;
+function lilyMove(h){for(const p of PADS){if(!p.u)continue;const X=p.u[0]-p.vx,Z=p.u[2]-p.vz,k=1-Math.exp(-(LILY.thick+LILY.form*Math.hypot(X,Z))*h);p.vx+=X*k;p.vz+=Z*k;p.spin+=(p.us-p.spin)*(1-Math.exp(-LILY.turnDrag*h));
+   const o=LILY.bob*Math.sqrt(50/p.r),q=LILY.roll*Math.sqrt(50/p.r);p.vd+=(-o*o*p.dip-2*LILY.soft*o*(p.vd-clamp(p.u[1],-400,400)))*h;for(let a=0;a<2;a++){p.vt[a]+=(-q*q*p.tilt[a]-2*LILY.soft*q*(p.vt[a]-clamp(p.ut[a],-6,6)))*h;p.tilt[a]+=p.vt[a]*h}p.dip+=p.vd*h;p.x+=p.vx*h;p.z+=p.vz*h;p.turn+=p.spin*h;lilyHold(p)}
+ lilyMeet()}
+// walls, each other, and a hoop that comes up among them: round things that bump softly
+function lilyMeet(){const e=1+LILY.bump;for(let i=0;i<PADS.length;i++){const p=PADS[i];for(let j=0;j<i;j++){const o=PADS[j],x=p.x-o.x,z=p.z-o.z,l=Math.hypot(x,z)||1,g=p.r+o.r+2-l;if(g<=0)continue;const a=x/l,c=z/l,s=p.m+o.m,k=g/s;p.x+=a*k*o.m;p.z+=c*k*o.m;o.x-=a*k*p.m;o.z-=c*k*p.m;const v=(p.vx-o.vx)*a+(p.vz-o.vz)*c;if(v<0){const q=-e*v/s;p.vx+=a*q*o.m;p.vz+=c*q*o.m;o.vx-=a*q*p.m;o.vz-=c*q*p.m}}
+  if(hoop&&!hoop.won&&hoop.c[1]-hoop.Q-hoop.T<SURF+14){const w=Math.sqrt(Math.max(0,(hoop.Q+hoop.T)**2-(hoop.c[1]-SURF-14)**2)),x=p.x-clamp(p.x,hoop.c[0]-w,hoop.c[0]+w),z=p.z-hoop.c[2],l=Math.hypot(x,z),g=p.r+hoop.T+4-l;if(g>0){const c=l>1?z/l:p.seed<.5?1:-1,a=l>1?x/l:0,u=Math.min(g,1.2);p.x+=a*u;p.z+=c*u;const v=p.vx*a+p.vz*c;if(v<0){p.vx-=a*v;p.vz-=c*v}}}
+  for(const[q,v,m]of[['x','vx',W-M],['z','vz',BACK]]){const lo=(q==='x'?M:0)+p.r+2,hi=m-p.r-2;if(p[q]<lo){p[q]=lo;if(p[v]<0)p[v]*=-LILY.bump}else if(p[q]>hi){p[q]=hi;if(p[v]>0)p[v]*=-LILY.bump}}}}
 
 /* ===== 50-overlay.js ===== */
 // ---------- overlay: the lettering, drawn once and read by the picture: the first hint, the points, and the words that open and close a round
@@ -589,9 +827,9 @@ let written='';
 const SAY={intro:['SIMULATION','INITIATED'],last:['SIMULATION','TERMINATED']}; // change them here; two lines, up to about eleven letters each
 const saying=()=>gpu?SAY[ROUND.phase]:null,sayZ=()=>Math.max(2,Math.floor(Math.min((hw-8)/43,hh*.022))),sayY=()=>hw>hh*1.2?.21:ROUND.phase==='last'?.25:.34; // clear of the clock
 // typed in half a second, still for most of one, and folded away before the phase ends
-// the opening, on the glass too: the name, and under it the three things a hand can do. It goes with the first touch, and the room lights up
-const NAME='THE KOI GAUNTLET',HANDS='GRAB  SPIN  FLICK',opening=()=>hintOn>.02&&scoreOn<=.02,openY=()=>hw>hh*1.2?.24:.27,nameZ=()=>Math.max(1,Math.floor(Math.min(hw*.80/wide(NAME,1),hh*.030)));
-function words(){const s=saying();if(!s){if(!gpu||!opening())return null;const k=clamp(hintOn*1.15-.1,0,1),z=nameZ();return{typed:calm?2:clamp(t/.8,0,1)+clamp((t-.9)/.6,0,1),open:k*k*(3-2*k),box:[wide(NAME,z)/hw/2,wide(HANDS,Math.max(1,z-1))/hw/2,openY()],half:z*4.2/hh}}const a=ROUND.age,end=ROUND.phase==='intro'?INTRO:LAST_CALL,z=sayZ(),k=clamp((end-a)/.24,0,1);return{typed:clamp(a/.24,0,1)+clamp((a-.24)/.22,0,1),open:k*k*(3-2*k),box:[...s.map(l=>wide(l,z)/hw/2),sayY()],half:z*3.7/hh}}
+// the opening, on the glass too: the name, over the garden. The three things a hand can do are said where the marble is, on 3, 2, 1 (47-share.js); in the older engine, which has only the marble, under the name. It unfolds, does not dim the garden (typed: 3 says so to 70-webgpu.js), and goes as the light comes
+const NAME='THE KOI GAUNTLET',HANDS='GRAB  SPIN  FLICK',opening=()=>hintOn>.02&&scoreOn<=.02&&(!gpu||inGarden()),openY=()=>hw>hh*1.2?.24:.27,nameZ=()=>Math.max(1,Math.floor(Math.min(hw*.80/wide(NAME,1),hh*.030)));
+function words(){const s=saying();if(!s){if(!gpu||!opening())return null;const k=clamp(hintOn*1.15-.1,0,1),z=nameZ();return{typed:3,open:k*k*(3-2*k),box:[wide(NAME,z)/hw/2,wide(HANDS,Math.max(1,z-1))/hw/2,openY()],half:z*4.2/hh}}const a=ROUND.age,end=ROUND.phase==='intro'?INTRO:LAST_CALL,z=sayZ(),k=clamp((end-a)/.24,0,1);return{typed:clamp(a/.24,0,1)+clamp((a-.24)/.22,0,1),open:k*k*(3-2*k),box:[...s.map(l=>wide(l,z)/hw/2),sayY()],half:z*3.7/hh}}
 // 3, 2, 1: each is born small at the far end, comes up to you, stands a moment, and goes past your head. n and how solid as one number; how deep it hangs
 function countdown(){if(ROUND.phase!=='count'||!gpu)return[0,0];const k=clamp(ROUND.age%FIGURE/FIGURE,0,1),up=clamp(k/.55,0,1),go=clamp((k-.74)/.26,0,1),a=clamp(k/.10,0,1)*(1-go*go)*(1-hintOn);return[figure()+.98*a,calm?110:90+(BACK*.8-90)*(1-up)**3-400*go*go]}
 // the clock on the back wall: the figures, how bright, and the alarm, two flashes a second from 5.00 down (one, and softer, for those who asked for less motion)
@@ -599,7 +837,7 @@ function wallClock(){const p=ROUND.phase,n=Math.round(+clockText()*100),l=ROUND.
  if(p==='over')return{n,light:0,alarm:0};if(p==='count')return{n,light:.42,alarm:0};if(p==='last')return{n,light:.85,alarm:.5};if(l>5)return{n,light:.42,alarm:0};
  const f=(.5+.5*Math.cos(6.28318*(5-l)*(calm?1:2)))**1.4,a=calm?.4+.25*f:.14+.86*f;return{n,light:.42+.63*a,alarm:a}}
 function overlay(){const say=saying(),key=[hw,hh,hintOn>.02&&scoreOn<=.02?hintOn.toFixed(2):'',scoreOn>.02?board():'',say?say+ROUND.phase:''].join('|');if(key===written&&gpu)return;written=key;hx.globalCompositeOperation='source-over';hx.fillStyle='#000';hx.fillRect(0,0,hw,hh);hx.globalCompositeOperation='lighter';
- if(opening()&&!say){const z=nameZ(),y=Math.max(1,z-1),m=hh*openY(),c=gpu?'w':'b',d=gpu?z*4.2:z*5.5;ink(c,gpu?1:hintOn);type(NAME,Math.round((hw-wide(NAME,z))/2),Math.round(m-d-z*2.5),z);ink(c,gpu?.62:hintOn*.8);type(HANDS,Math.round((hw-wide(HANDS,y))/2),Math.round(m+d-y*2.5),y)}
+ if(opening()&&!say){const z=nameZ(),y=Math.max(1,z-1),m=hh*openY(),c=gpu?'w':'b',d=gpu?z*4.2:z*5.5;ink(c,gpu?1:hintOn);type(NAME,Math.round((hw-wide(NAME,z))/2),Math.round(m-d-z*2.5),z);if(!gpu){ink(c,hintOn*.8);type(HANDS,Math.round((hw-wide(HANDS,y))/2),Math.round(m+d-y*2.5),y)}}
  // the points, for the hologram to read; the picture hangs them in the fluid
  if(scoreOn>.02){const s=board(),z=HOLO.z=Math.max(2,Math.floor(Math.min((hw-4)/(s.length*4),hh/7)));ink('b',1);type(s,Math.round((hw-wide(s,z))/2),Math.round(hh/2-z*2.5),z)}
  if(say){const z=sayZ();ink('w',1);say.forEach((l,i)=>type(l,Math.round((hw-wide(l,z))/2),Math.round(hh*sayY()+(i?1:-1)*z*3.7-z*2.5),z))}
@@ -687,7 +925,7 @@ const KOI_TRIS=3084,KOI_SHAPE="CMA4/fj/AAAA/gAAlkYEABjAePv4/wAAAP4AAIvPAABJwKj7C
 
 /* ===== 60-webgl.js ===== */
 // ---------- the room as the unturned eye knows it. The fluid field is a cone of rays from that eye: a point (x,y,z) looks itself up at middle+(x-middle)*EYE/(EYE+z).
-// lie() is where the marble lies in that field; hits, ripples and stirring live there and never move when the box turns. seen() is for the screen only.
+// lie() is where the marble lies in that field; hits, ripples and stirring live there and never move when the view does. seen() is for the screen only.
 const lie=()=>{const s=EYE/(EYE+b.z);return{x:W/2+(b.x-W/2)*s,y:H/2+(b.y-H/2)*s,r:R*s}};
 // ---------- the gel moves: a small grid of flow and light, stirred by marble, fingers and hits
 const FW=32,FH=64,fx=new Float32Array(FW*FH),fy=fx.slice(),fd=fx.slice(),gx=fx.slice(),gy=fx.slice(),gd=fx.slice(),fbytes=new Uint8Array(FW*FH*4);
@@ -921,7 +1159,7 @@ fn cf(I:vec3i,a:i32)->f32{var s=0.;for(var n=0;n<4;n++){var o=vec3i(0);o[(a+1)%3
 /* ===== 69-boot.js ===== */
 // ---------- waking up: a phone may need many seconds to build the programs of the picture, or refuse one. Either way it is said, never left black
 // step: a mark with its time; bad: something the chip refused. #check in the address shows it all as text, to be read out or photographed
-const BOOT={t0:performance.now(),log:[],bad:[],n:0,of:14,done:false,check:/check/.test(location.hash),
+const BOOT={t0:performance.now(),log:[],bad:[],n:0,of:16,done:false,check:/check/.test(location.hash),
  step(s){this.log.push(((performance.now()-this.t0)/1000).toFixed(1)+'s '+s);this.show()},
  err(s){s=String(s).replace(/\s+/g,' ').slice(0,400);if(this.bad.length<6&&!this.bad.includes(s)){this.bad.push(s);this.log.push('!! '+s)}this.show()},
  // what the phone's own reader of programs has against one, with the place
@@ -941,8 +1179,8 @@ function plainWords(){let why='';try{why=sessionStorage.getItem('koi-why')||''}c
 // ---------- WebGPU: a real fluid, thousands of motes and the picture, all on the graphics chip
 // ink: specks that the moving marble gathers on its front and sheds at both sides, as two thin lines in the room. The rest of the 20000 are dust
 const INK=8000;
-const WG_HEAD=`struct U{S:vec2f,t:f32,dt:f32,B:vec3f,fl:f32,Q:vec2f,V:vec2f,padO:array<vec4f,3>,A:vec3f,gz:f32,C:vec3f,sd:f32,Z:vec2f,ce:f32,dk:f32,held:f32,calm:f32,nh:f32,pad:f32,G:array<vec4f,4>,GV:array<vec4f,4>,J:array<vec4f,4>,H:array<vec4f,8>,D:array<vec4f,64>,LN:vec4f,SP:vec3f,padA:f32,RO:vec3f,padB:f32,TX:vec3f,padC:f32,wb:vec4f,GS:array<vec4f,4>,JW:array<vec4f,4>,MA:vec4f,MC:vec4f,HC:vec4f,HA:vec4f,HF:vec4f,HT:vec4f,WV:vec4f,WA:vec4f,ZD:vec4f,O:vec4f,OR:vec4f,OU:vec4f,X:vec4f,TR:array<vec4f,14>,IM:vec4f,FX:vec4f}; // TR: the way the marble came, newest first (on the screen, how wide there, how hot and how stirred). IM: the last blow on the back wall: where, how old, how hard. FX: the kick of a throw; how close the ring is to full; the countdown: its figure and how solid, and how deep it hangs
-@group(0) @binding(0) var<uniform> u:U;const M=${M}.;const CAM=${EYE}.;const INK=${INK}u;
+const WG_HEAD=`struct U{S:vec2f,t:f32,dt:f32,B:vec3f,fl:f32,Q:vec2f,V:vec2f,padO:array<vec4f,3>,A:vec3f,gz:f32,C:vec3f,sd:f32,Z:vec2f,ce:f32,dk:f32,held:f32,calm:f32,nh:f32,pad:f32,G:array<vec4f,4>,GV:array<vec4f,4>,J:array<vec4f,4>,H:array<vec4f,8>,D:array<vec4f,64>,LN:vec4f,SP:vec3f,padA:f32,RO:vec3f,padB:f32,TX:vec3f,padC:f32,wb:vec4f,GS:array<vec4f,4>,JW:array<vec4f,4>,MA:vec4f,MC:vec4f,HC:vec4f,HA:vec4f,HF:vec4f,HT:vec4f,WV:vec4f,WA:vec4f,ZD:vec4f,O:vec4f,OR:vec4f,OU:vec4f,X:vec4f,TR:array<vec4f,14>,IM:vec4f,FX:vec4f,PD:array<vec4f,18>,RG:array<vec4f,6>}; // TR: the way the marble came, newest first (on the screen, how wide there, how hot and how stirred). IM: the last blow on the back wall: where, how old, how hard. FX: the kick of a throw; how close the ring is to full; the countdown: its figure and how solid, and how deep it hangs
+@group(0) @binding(0) var<uniform> u:U;const M=${M}.;const SF=${SURF}.;const CAM=${EYE}.;const INK=${INK}u;
 fn ey()->vec3f{return vec3f(u.S*.5,-CAM);} // the eye: straight in front of the window, always
 fn hs(p:vec2f)->f32{return fract(sin(dot(p,vec2f(41.3,289.1)))*43758.5);}
 fn ns(p:vec2f)->f32{let i=floor(p);var f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2f(1,0)),f.x),mix(hs(i+vec2f(0,1)),hs(i+vec2f(1,1)),f.x),f.y);}
@@ -979,6 +1217,23 @@ advect:`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var src:text
 diverge:`@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var dst:texture_storage_2d<rgba16float,write>;
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){let n=vec2i(textureDimensions(src));let i=vec2i(id.xy);if(any(i>=n)){return;}let a=vec2i(0);let z=n-1;let s=vec2f(n)/u.S;
  let d=(textureLoad(src,clamp(i+vec2i(1,0),a,z),0).x-textureLoad(src,clamp(i-vec2i(1,0),a,z),0).x)*s.x+(textureLoad(src,clamp(i+vec2i(0,1),a,z),0).y-textureLoad(src,clamp(i-vec2i(0,1),a,z),0).y)*s.y;let so=step(0.,sdw((vec2f(i)+.5)/s,rest()));textureStore(dst,i,vec4f(0.,d*.5*(1.-so),so,0.));}`,
+shafts:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var LT:texture_2d<f32>;
+fn sun(x:vec3f)->f32{let y=max(x.y-SF,0.);let q=vec2f(x.x-M-u.padO[2].x*y,x.z-u.padO[2].y*y)/vec2f(u.S.x-2.*M,u.ZD.x);let m=textureSampleLevel(LT,smp,q,0.);let k=y/u.S.y;return mix(mix(m.r,m.g,smoothstep(0.,.32,k)),m.b,smoothstep(.32,1.,k))*exp(-y*.0008)*smoothstep(0.,320.,u.padO[2].z-y*.85);} // how much sun a point of the room gets: straight up the sun's way to the surface, softer the deeper
+// the light that the fluid throws to the eye on its way down: a few steps along the line of sight, each asks the map. Strongest towards the sun, and less and less with depth. It has no edges, so it is drawn small, a fifth as wide and as high as the picture, and laid over it
+fn shafts(rd:vec2f)->f32{let K=u.padO[2].w;if(K<=0.){return 0.;}let n=u.LN.w;let h=u.S*.5-M;let end=min(1.+u.ZD.x/CAM,min(h.x/max(abs(rd.x)/CAM,1e-4),h.y/max(abs(rd.y)/CAM,1e-4))/CAM);if(end<=1.){return 0.;}
+ var a=0.;var s0=1.;for(var i=1.;i<=n;i+=1.){let s1=1.+(end-1.)*pow(i/n,1.35);let s=mix(s0,s1,.5);let x=vec3f(u.S*.5+rd*s,(s-1.)*CAM);a+=max(sun(x)-.14,0.)*exp(-x.z*.0016)*(s1-s0)*CAM;s0=s1;}
+ let v=normalize(vec3f(rd,CAM));let up=dot(v,-normalize(vec3f(u.padO[2].x,1.,u.padO[2].y)));let l=K*a*.00112*(.34+1.5*pow(clamp(up+.12,0.,1.),1.6));return l/(1.+.75*l);}
+@fragment fn fs(o:V)->@location(0) vec4f{return vec4f(shafts(o.v*u.S-u.S*.5),0.,0.,1.);}`,
+// what the surface lets through, seen from above: across is x, down is the depth of the room. Open water between leaves that nobody sees, darkness under each pad, and the light gathered along its rim. r, g, b: the same, softer and softer, for places deeper and deeper down
+light:WG_QUAD+`// w: how soft, in points
+fn through(p:vec2f,c:f32,w:f32)->f32{let e=smoothstep(0.,14.+w*1.9,min(p.x-M,u.S.x-M-p.x)+w*.12)*smoothstep(-30.,40.,p.y)*smoothstep(0.,60.+w,u.ZD.x-p.y);var open=.05+.95*smoothstep(.46-.001*w,.63+.0015*w,c);var shade=1.;
+ for(var i=0;i<i32(u.padO[1].w);i++){let a=u.PD[i*2];let d=p-a.xy;let l=length(d);let k=l-a.z;let o=max(k,0.);open+=.62*exp(-o*o/(w*w*1.6))*smoothstep(-w,w*.4,k)*min(1.,16./w+.35);
+  if(k<w){let g=atan2(d.y,d.x)-a.w;let an=abs(atan2(sin(g),cos(g)));let slit=smoothstep(.16+w*.004,.10,an)*smoothstep(a.z*.12,a.z*.5,l)*max(1.-w*.018,0.);shade*=1.-.97*smoothstep(w,-w,k)*(1.-slit);}}
+ open*=shade;for(var i=0;i<6;i++){let g=u.RG[i];if(g.w>0.){let k=(length(p-g.xy)-g.z*150.)/(w+4.);open+=g.w*1.3*exp(-k*k)*exp(-g.z*.9);}} // a ring on the surface gathers the light under it, and a bright hoop of it runs down with the shafts
+ return min(open,1.4)*e;}
+@fragment fn fs(o:V)->@location(0) vec4f{var p=vec2f(o.v.x*(u.S.x-2.*M)+M,o.v.y*u.ZD.x);let t=u.t;p+=vec2f(sin(p.y*.045+t*.7)+sin(p.x*.031-t*.53),cos(p.x*.052-t*.61)+sin(p.y*.027+t*.44))*3.2; // the slow swell bends the light, and the edges waver
+ let c=ns(p*vec2f(.0140,.0078)+vec2f(t*.018,-t*.012))*.65+ns(p*vec2f(.021,.017)+vec2f(-t*.02,t*.016)+9.)*.35;
+ return vec4f(vec3f(through(p,c,8.),through(p,c,18.),through(p,c,40.))*smoothstep(0.,300.,u.padO[2].z-length(p-vec2f(u.padO[0].w,u.padO[1].z))*.80),1.);}`,
 press:`@group(0) @binding(2) var src:texture_2d<f32>;@group(0) @binding(3) var dst:texture_storage_2d<rgba16float,write>;
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){let n=vec2i(textureDimensions(src));let i=vec2i(id.xy);if(any(i>=n)){return;}let a=vec2i(0);let z=n-1;let c=textureLoad(src,i,0);
  let r=textureLoad(src,clamp(i+vec2i(1,0),a,z),0);let l=textureLoad(src,clamp(i-vec2i(1,0),a,z),0);let b=textureLoad(src,clamp(i+vec2i(0,1),a,z),0);let t=textureLoad(src,clamp(i-vec2i(0,1),a,z),0);
@@ -1010,18 +1265,22 @@ fn wind(x:vec3f)->vec3f{if(VOL){return textureSampleLevel(J3,smp,cell(x),0.).xyz
   p.l-=u.dt;p.v=mix(p.v,wind(p.p),1.-exp(-u.dt*2.6));}
  p.p+=p.v*u.dt;let d=p.p-u.wb.xyz;let l=length(d);if(l<u.wb.w*1.03){p.p=u.wb.xyz+d/max(l,.01)*u.wb.w*1.03;}let sw=sdb(p.p.xy);if(sw>-6.){let n=nrm(p.p.xy);let ou=dot(p.v.xy,n);if(i>=NM&&ou>0.){p.l=min(p.l,.12);p.v*=.5;}p.p-=vec3f(n*max(sw+3.,0.),0.);p.v-=vec3f(n*max(ou,0.),0.);}
  p.p.z=clamp(p.p.z,5.,u.ZD.x-5.);p.e=smoothstep(0.,9.,-sw);P0[i]=p;}`,
-dots:`struct P{p:vec3f,l:f32,v:vec3f,k:f32,r:vec2f,e:f32,o:f32};@group(0) @binding(1) var<storage,read> P0:array<P>;struct V{@builtin(position) p:vec4f,@location(0) q:vec2f,@location(1) @interpolate(flat) b:vec2f};
-@vertex fn vs(@builtin(vertex_index) n:u32,@builtin(instance_index) i:u32)->V{let p=P0[i];let NM=arrayLength(&P0)-4096u;let ink=i<NM&&i>=NM-INK;let mo=i<NM&&!ink;var o:V;let sp=length(p.v);let nr=exp(-max(length(p.p-u.wb.xyz)-u.wb.w,0.)*.012);
+dots:`struct P{p:vec3f,l:f32,v:vec3f,k:f32,r:vec2f,e:f32,o:f32};@group(0) @binding(1) var<storage,read> P0:array<P>;@group(0) @binding(2) var smp:sampler;@group(0) @binding(4) var LT:texture_2d<f32>;
+fn sun(x:vec3f)->f32{let y=max(x.y-SF,0.);let q=vec2f(x.x-M-u.padO[2].x*y,x.z-u.padO[2].y*y)/vec2f(u.S.x-2.*M,u.ZD.x);let m=textureSampleLevel(LT,smp,q,0.);let k=y/u.S.y;return mix(mix(m.r,m.g,smoothstep(0.,.32,k)),m.b,smoothstep(.32,1.,k))*exp(-y*.0008)*smoothstep(0.,320.,u.padO[2].z-y*.85);} // how much sun a point of the room gets: straight up the sun's way to the surface, softer the deeper
+struct V{@builtin(position) p:vec4f,@location(0) q:vec2f,@location(1) @interpolate(flat) b:vec2f};
+@vertex fn vs(@builtin(vertex_index) n:u32,@builtin(instance_index) i:u32)->V{let p=P0[i];let NM=arrayLength(&P0)-4096u;let ink=i<NM&&i>=NM-INK;let mo=i<NM&&!ink;var o:V;let sp=length(p.v);let nr=u.padO[0].y*exp(-max(length(p.p-u.wb.xyz)-u.wb.w,0.)*.012);
  if(!mo&&p.l<=0.){o.p=vec4f(2.,2.,0.,1.);return o;}let sc=on(p.p);let s=sc.z;let w=sc.xy;
  var br=0.;var z=1.05;var gt=0.;if(mo){let fade=smoothstep(0.,1.,p.l)*smoothstep(0.,1.,p.r.x-p.l);let tw=.5+.5*sin(u.t*(1.+p.r.y*3.)+p.r.y*60.);br=(.075+nr*.42*tw+min(sp*.0011,.30))*mix(.35,1.,p.k)*fade;if(p.r.y>.985){br=br*1.6+.24*tw*fade;gt=1.;z=4.5*clamp(s*1.25,.75,1.4);}}
  else if(ink){if(p.l>0.){br=mix(.30,.12,p.o)*smoothstep(0.,1.,p.l/max(p.r.x*.8,.01));z=1.1;if(p.r.y>.993){gt=1.;z=4.5;br*=1.6;}}}
  else{br=min(.6,max(p.l,0.)*1.3);if(p.r.y>.93){gt=1.;z=4.5*smoothstep(0.,.3,p.l)*clamp(s*1.25,.75,1.4)+1.;}}
  br*=p.e*1.2*exp(-max(p.p.z,-60.)*.0026*(380./max(u.ZD.x,380.))); // one law of depth for everything
+ if(mo){br*=mix(1.,.85+2.3*sun(p.p),u.padO[2].w);} // dust lights up where it drifts through the sun
  let mb=on(u.wb.xyz);let over=1.-smoothstep(.97,1.05,length(w-mb.xy)/(u.wb.w*mb.z)); // over the marble: what lies behind goes out at its rim, and only a few pass in front
  if(s<mb.z||(mo&&p.r.y<.93)){br*=1.-over;}
  let c=vec2f(f32(n&1u),f32(n>>1u));let q=(w+(c-.5)*z)/u.S;o.p=vec4f(q.x*2.-1.,1.-q.y*2.,0.,1.);if(br<.012){o.p=vec4f(2.,2.,0.,1.);}o.q=c-.5;o.b=vec2f(br,gt);return o;}
 @fragment fn fs(o:V)->@location(0) vec4f{let c=abs(o.q);if(o.b.y>.5&&min(c.x,c.y)>.13){discard;}return vec4f(o.b.x,0.,0.,0.);}`,
-scene:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var K:texture_2d<f32>;@group(0) @binding(3) var F:texture_2d<f32>;@group(0) @binding(4) var J3:texture_3d<f32>;@group(0) @binding(5) var NZ:texture_2d<f32>;@group(0) @binding(6) var rep:sampler;override VOL:bool=true;
+scene:WG_QUAD+`@group(0) @binding(1) var smp:sampler;@group(0) @binding(2) var K:texture_2d<f32>;@group(0) @binding(3) var F:texture_2d<f32>;@group(0) @binding(4) var J3:texture_3d<f32>;@group(0) @binding(5) var NZ:texture_2d<f32>;@group(0) @binding(6) var rep:sampler;@group(0) @binding(8) var LT:texture_2d<f32>;@group(0) @binding(9) var SH:texture_2d<f32>;override VOL:bool=true;
+fn sun(x:vec3f)->f32{let y=max(x.y-SF,0.);let q=vec2f(x.x-M-u.padO[2].x*y,x.z-u.padO[2].y*y)/vec2f(u.S.x-2.*M,u.ZD.x);let m=textureSampleLevel(LT,smp,q,0.);let k=y/u.S.y;return mix(mix(m.r,m.g,smoothstep(0.,.32,k)),m.b,smoothstep(.32,1.,k))*exp(-y*.0008)*smoothstep(0.,320.,u.padO[2].z-y*.85);} // how much sun a point of the room gets: straight up the sun's way to the surface, softer the deeper
 fn nz(p:vec2f)->f32{let i=floor(p);let f=p-i;return textureSampleLevel(NZ,rep,(i+f*f*(3.-2.*f)+.5)/256.,0.).r;} // the same soft noise as ns, one look-up
 fn ln(x:f32,s:f32,w:f32)->f32{let f=abs(fract(x/s+.5)-.5)*s;return smoothstep(w,w*.35,f);}
 // a line against the rounded outline (walls w), from inside. x = how far, yz = outward normal
@@ -1039,7 +1298,7 @@ fn clock(h:vec2f)->f32{let W=u.S-2.*M;let p=h-u.S*.5;if(W.y>W.x*1.2){let A=min(W
 // what a line sees of the five inner walls: light, colour, and how much of it is alarm
 fn tank(o:vec3f,d:vec3f,w:f32)->vec3f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-o.z)/max(d.z,1e-4),d.z>0.);var e=side(o.xy,d.xy,rest());if(u.pad>.5){e=side(o.xy,d.xy,wl(o.xy+d.xy*min(e.x,zb)));}
  let back=zb<=e.x;if(back&&d.z<=0.){return vec3f(.04,.3,0.);}let h=o+d*min(e.x,zb);var n=vec3f(0.,0.,-1.);if(!back){n=vec3f(-e.yz,0.);}
- let L=u.wb.xyz-h;let dl=length(L);let lit=max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
+ let L=u.wb.xyz-h;let dl=length(L);let lit=u.padO[0].y*max(dot(L/dl,n),0.)/(1.+dl*dl*.00006);
  // whole squares of about 50 that meet in every corner; the first ones behind the glass stay dark, or they would frame the window over and over
  let rm=vec3f(u.S-2.*M,u.ZD.x);let gp=vec3f(h.xy-M,h.z)*50.*round(rm/50.)/rm;var gg=gp.xy;if(!back){gg=select(gp.xz,gp.zy,abs(n.x)>abs(n.y));}let gr=max(ln(gg.x,50.,w),ln(gg.y,50.,w));let mi=max(ln(gg.x,12.5,w*.7),ln(gg.y,12.5,w*.7));let near=smoothstep(4.,70.,h.z);
  var I=gr*(.090+lit*.82)*exp(-h.z*.0022*(380./max(u.ZD.x,380.)))*smoothstep(20.,135.,h.z)+mi*(.018+lit*.13)*near+lit*.072;
@@ -1049,9 +1308,10 @@ fn tank(o:vec3f,d:vec3f,w:f32)->vec3f{let zb=select(-o.z/min(d.z,-1e-4),(u.ZD.x-
  if(u.X.x>0.&&n.y<-.5){let q=h.xz-u.wb.xz;let fk=1.+h.z/CAM;I+=u.X.x*exp(-abs(length(q)-u.wb.w*.95)*.5/fk)*.30*smoothstep(35.,110.,u.wb.z);
   let e=h.xz-u.HC.xz;let hr=length(vec2f(max(abs(e.x)-u.HC.w,0.),e.y));I+=u.X.y*exp(-hr*.34/fk)*.26;}
  I+=shell(h)*(.16+gr*.5);
+ if(u.padO[2].w>0.){let s=sun(h);I+=u.padO[2].w*s*(gr*.30+mi*.06+select(.030,select(.085,.13,n.y>.5),abs(n.y)>.5))*smoothstep(10.,120.,h.z)*exp(-h.z*.0009);}
  // contours on the back wall, as on a weather map: the marble is the storm
  if(back){let r=h.xy-u.wb.xy;let bd=length(r);let pr=nz(h.xy*.0085+vec2f(u.t*.05,-u.t*.03))*3.4+nz(h.xy*.021-vec2f(u.t*.04))*1.1+4.6*exp(-bd*bd/(u.B.z*u.B.z*7.));I+=smoothstep(.08,.025,abs(fract(pr*2.2)-.5))*(.050+lit*.62);
-  if(u.ZD.w<.5){I+=textureSampleLevel(K,smp,h.xy/u.S,0.).b*(.34+lit*.8);}let z=(h.xy-u.wb.xy-vec2f(.5,.75)*u.B.z)/u.B.z;I+=exp(-dot(z,z)*2.6)*.16;}
+  if(u.ZD.w<.5){I+=textureSampleLevel(K,smp,h.xy/u.S,0.).b*(.34+lit*.8);}let z=(h.xy-u.wb.xy-vec2f(.5,.75)*u.B.z)/u.B.z;I+=u.padO[0].y*exp(-dot(z,z)*2.6)*.16;}
  for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){I+=j.w*exp(-j.z*4.6)*exp(-abs(length(h-vec3f(j.xy,0.))-j.z*820.)*.09)*.15;}}
  // a hard throw is seen to land: a glow where it struck, and one ring that runs out over the wall
  if(back&&u.IM.w>.01){let l=length(h.xy-u.IM.xy);let a=u.IM.z;let k=u.IM.w;I+=k*(exp(-a*8.)*(exp(-l*l/(1400.+5200.*k))*1.15+gr*exp(-l*.008)*.5)+exp(-a*4.2)*exp(-abs(l-30.-a*(500.+500.*k))*.075)*.55);}
@@ -1072,12 +1332,20 @@ fn jel3(g:vec2f,X:vec3f,k:f32,kn:f32)->vec4f{let gz=vec2f(8.4,6.);let gg=g+vec2f
   let c=X-vec3f(qq*k,0.);let wall=-sdb(c.xy);let gl=min(c.z,u.ZD.x-c.z);if(wall<3.||gl<1.){return vec4f(0.);}
   let fl=textureSampleLevel(J3,smp,cell(c),0.);let main=select(.30,1.,kn==0.);let rr=length(c-u.wb.xyz);let n0=c.xy+c.z*vec2f(.9,.6);
   let cur=smoothstep(.60,.88,nz(n0*vec2f(.0065,.0105)+vec2f(u.t*.13,sin(u.t*.11)*1.5))*.72+nz(n0*vec2f(.017,.029)-vec2f(u.t*.2,u.t*.06))*.36);
-  var en=(fl.w*.92+wake*select(.35,1.,kn==0.)+shell(c)*.85+cur*(.28+.30*exp(-rr*.005))*main+exp(-max(rr-u.wb.w,0.)*.042)*.32)*smoothstep(3.,40.,wall);
+  var en=(fl.w*.92+wake*select(.35,1.,kn==0.)+shell(c)*.85+cur*(.28+.30*exp(-rr*.005))*main+u.padO[0].y*exp(-max(rr-u.wb.w,0.)*.042)*.32)*smoothstep(3.,40.,wall);
   for(var i=0;i<4;i++){let j=u.J[i];if(j.w>0.){en+=j.w*exp(-j.z*2.2)*exp(-abs(length(c-u.JW[i].xyz)-j.z*620.)*.030)*.24*select(.35,1.,kn==0.);}} // a hit starts at the wall itself, with its sound
   en=.95*(1.-exp(-en*1.15))*smoothstep(3.,14.,wall)*smoothstep(1.,14.,gl);let m1=min(en,1.);if(en<.05){return vec4f(0.);}
   let ve=fl.xy;let di=normalize(vec2f(1.,-.30)*150.+ve*select(-1.,1.,ve.x>=-150.));let al=abs(dot(qq,di));let ac=abs(dot(qq,vec2f(-di.y,di.x)));let tk=mix(.45,2.45,m1);let lg=mix(1.,4.7,m1);
   let ms=smoothstep(lg+.4,lg-.4,al)*smoothstep(tk+.5,tk-.35,ac)*smoothstep(.05,.13,en);return vec4f(ms*(.15+.46*min(en,1.05)),ms,smoothstep(.70,.28,en),clamp(fl.w*1.6+shell(c)*1.4,0.,1.));} // w: how much of its light the marble brought
 // the hologram: seven thin sheets of the same figures, one behind the other, so that they have a side when they turn
+// the lily pads, seen a little from below: thin leaves of dots with a slit, the light coming faintly through between the veins and past the rim. x light, y how much it hides, z how far, in focal lengths
+fn lily(rd:vec3f)->vec3f{var o=vec3f(0.,0.,1e9);let eye=ey();for(var i=0;i<i32(u.padO[1].w);i++){let a=u.PD[i*2];let b=u.PD[i*2+1];let n=vec3f(-b.x,1.,-b.y);let c=vec3f(a.x,SF+b.z,a.y);let s=dot(c-eye,n)/dot(rd,n);if(!(s>1.)||s>=o.z){continue;}
+  let X=eye+rd*s-c;let w=X.xz;let l=length(w);if(l>a.z*1.02){continue;}let g=atan2(w.y,w.x)-a.w;let an=abs(atan2(sin(g),cos(g)));let q=l/a.z;let px=s*s*1.3/max(-rd.y/CAM*s,.12)*.35;
+  let slit=an*l-mix(0.,.15,q)*a.z;let wave=a.z*(1.-.009*sin(an*9.+b.w*7.));let ed=min(wave-l,slit);let on=smoothstep(-.5*px,.7*px,ed);if(on<=0.){continue;}
+  let k=(an/3.14159)*7.;let f=abs(fract(k)-.5)*2.;let vein=smoothstep(.9-.16*q,1.,1.-abs(f-smoothstep(.5,1.,q)*.34))*smoothstep(1.,.8,q);
+  let bead=.72+.28*smoothstep(.42,.20,length(fract(w/5.2)-.5))*smoothstep(3.2,1.4,s)*1.6;let sky=mix(.35,1.,sun(vec3f(c.x,SF,c.z)+vec3f(w.x,0.,w.y)/max(l,1.)*a.z*1.22));
+  let I=((.150+.06*q)*bead*(1.-.25*vein)+vein*.26*(1.-.35*q)*smoothstep(4.2,1.8,s)+exp(-ed*.42/max(px,.6))*.40+exp(-ed*.10)*.07)*sky*exp(-max(c.z,0.)*.0010);o=vec3f(I,on,s);}
+ return o;}
 fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.OU.xyz);let dn=dot(rd,n);if(abs(dn)<1e-3){return 0.;}var I=0.;let row=floor(py/3.);let bad=step(.93-.5*exp(-u.OU.w*7.)-.6*(1.-min(u.O.w,1.)),hs(vec2f(row*.13,floor(u.OU.w*24.))));let slip=(hs(vec2f(row,floor(u.OU.w*24.)+3.))-.5)*bad*26.;
  for(var l=0;l<7;l++){let c=u.O.xyz+n*(f32(l)-3.)*3.1;let t=dot(c-ey(),n)/dn;let x=ey()+rd*t-c;let q=vec2f(dot(x,u.OR.xyz)+slip,dot(x,u.OU.xyz)/max(u.O.w,.03))/u.OR.w;let v=.5+q/u.ZD.yz;if(any(v<vec2f(0.))||any(v>vec2f(1.))){continue;}
   let g=textureSampleLevel(K,smp,v,0.).b;let near=select(f32(l),6.-f32(l),dn<0.);I=max(I*.98,g*select(.20+.03*(6.-near),.92,near<.5));I+=g*.035;}
@@ -1097,7 +1365,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
    ho*=cut;
    if(ho>.01){th=sm/k0;let x=eye+rn*sm;let e=vec2f(.6,0.);let n=normalize(vec3f(hoo(x+e.xyy)-hoo(x-e.xyy),hoo(x+e.yxy)-hoo(x-e.yxy),hoo(x+e.yyx)-hoo(x-e.yyx))+1e-5);let ed=1.-abs(n.z);let lm=u.wb.xyz-x;let ll=length(lm);
     hI=.10+.62*ed*ed+pow(max(dot(n,normalize(vec3f(-.45,-.75,-.55))),0.),10.)*.95+.16*max(-n.y,0.)+max(dot(n,lm/ll),0.)*.9*exp(-max(ll-u.wb.w,0.)*.012)+u.HT.w*.75;}}}
- var I=0.;var C=.3;var T=.85*exp(-max(d-rs,0.)/(rs*1.1));var veil=0.;var G=0.;var red=0.;
+ var I=0.;var C=.3;let mar=u.padO[0].y;var T=mar*.85*exp(-max(d-rs,0.)/(rs*1.1));var veil=0.;var G=0.;var red=0.;
  // the marble: always a perfect circle on the screen (true perspective would stretch it into an egg away from the middle), squashed along the last hit
  let an=vec2f(cos(u.Q.x),sin(u.Q.x));let qs=u.Q.y;let ql=vec2f(dot(pm,an)/(1.+qs),dot(pm,vec2f(-an.y,an.x))/(1.-qs*.6))/rs;let q=an*ql.x+vec2f(-an.y,an.x)*ql.y;
  let r2=dot(q,q);var tm=1e9;if(r2<1.){tm=1./mb.z-R*sqrt(1.-r2)/CAM;}
@@ -1123,10 +1391,10 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
   }else{ // flat: one layer of strokes just behind the glass
    let X=eye+r1*((CAM+10.)/CAM);let sw=-sdb(X.xy);if(sw>0.){let k=jel(lies(X),10.);let f=smoothstep(1.,16.,sw)*smoothstep(1.,14.,e);let v=k.x*f;I=max(I*(1.-k.y*f*.7),v);C=mix(C,k.z,k.y*f);veil=v;}}
   if(!put){red*=1.-ho;I=mix(I,max(I*.75,hI),ho);C=mix(C,.02,ho);T*=1.-ho*.75;}red*=1.-clamp(hG*2.2,0.,1.);I+=hG;
-  I+=exp(-max(d-rs,0.)*.055)*.17;
+  I+=mar*exp(-max(d-rs,0.)*.055)*.17;
   {let a=tr*(1.-.9*ho);I+=a;T=max(T,min(max(a*2.,hot),1.));red*=1.-min(a*1.5,1.);}
   // the edge of the glass: one line, brighter toward the lamp, and a breath of light behind it
-  let lit=.45+.55*dot(nn,normalize(vec2f(-.45,-.85)));G=exp(-e*.9)*smoothstep(-.3,.5,e)*(.44+.58*lit)+exp(-e*.09)*(.035+.07*max(lit,0.))+exp(-e*.12)*exp(-max(d-rs*1.1,0.)*.03)*.45;
+  let lit=.45+.55*dot(nn,normalize(vec2f(-.45,-.85)));G=exp(-e*.9)*smoothstep(-.3,.5,e)*(.44+.58*lit)+exp(-e*.09)*(.035+.07*max(lit,0.))+mar*exp(-e*.12)*exp(-max(d-rs*1.1,0.)*.03)*.45;
   for(var i=0;i<4;i++){let g=u.GS[i];if(g.z>0.){let f=length(p-g.xy);I+=exp(-abs(f-g.z)*.9)*.95+exp(-f*.06)*.16;}}
  }
  else{G=exp(-sd*.4)*.12;}
@@ -1134,13 +1402,19 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  // what the last few pictures leave behind a fast marble: four pale copies, each fainter
  {let V3=vec3f(u.V,u.padC);let go=smoothstep(260.,900.,length(V3))*(1.-smoothstep(2200.,4200.,length(V3)));if(go>0.&&tm>=1e8){let bend=vec3f(V3.z,0.,-V3.x)*u.SP.x*.00095*length(V3);for(var i=1;i<5;i++){let ta=.013*f32(i);let g=on(u.wb.xyz-V3*ta+bend*.5*ta*ta);let l=length(p-g.xy)/(R*g.z);let a=smoothstep(1.02,.94,l)*(.05+.22*l*l*l)*go*(1.-f32(i)*.2);I+=a;T=max(T,min(a*7.,1.));}}}
  let spa=abs(u.SP.x);
- {let far=exp(-max(d-rs,0.)*.012);let k=mix(u.fl,1.,max(.55*far,clamp(shell(eye+rd/mb.z),0.,1.)));I*=k;G*=k;} // fl: how much light the room has; between hoops it dims, the marble and the wave keep theirs
+ {let far=mar*exp(-max(d-rs,0.)*.012);let k=mix(u.fl,1.,max(.55*far,clamp(shell(eye+rd/mb.z),0.,1.)));I*=k;G*=k;} // fl: how much light the room has; between hoops it dims, the marble and the wave keep theirs
  if(tm<1e8){let cs=sqrt(1.-r2);let n=vec3f(q,-cs);let rf=refract(vec3f(0.,0.,1.),n,.72);let ex=n-2.*dot(rf,n)*rf;let no=normalize(ex);var bk=refract(rf,-no,1.38);if(dot(bk,bk)<.01){bk=reflect(rf,-no);}
   let bg=tank(u.wb.xyz+ex*R,bk,1.7);let key=normalize(vec3f(-.5,-.72,-.62));let lam=max(dot(n,key),0.);let rm=pow(1.-cs,2.6);let dz=u.wb.z/u.ZD.x;
   var E=bg.x*.55*(1.-rm)+.05+lam*lam*.42+exp(-r2*5.5)*.13+rm*(.18+.50*max(dot(normalize(q+.001),vec2f(-.5,-.8)),0.))+smoothstep(.985,.996,dot(n,normalize(vec3f(-.40,-.54,-.74))))*1.1;
   // spun: a spiral of three bright arms in the glass and nowhere else, turning the way the marble turns, clockwise or counterclockwise, its arms trailing; a dark twin behind each
   if(spa>.03){let sg=sign(u.SP.x);let rr=sqrt(r2);let ph=3.*(atan2(q.y,q.x)-u.SP.y+sg*1.25*rr);let k=min(spa*1.6,1.)*smoothstep(.10,.34,rr)*smoothstep(1.,.86,rr);let c1=.5+.5*cos(ph);let c2=.5+.5*cos(ph+sg*1.15);E=E*(1.-.62*k*pow(c2,3.))+k*(.95*pow(c1,8.)+.20*pow(c1,2.5));}
+  {let s=sun(u.wb.xyz-vec3f(0.,R,0.));E+=u.padO[2].w*s*.75*pow(max(dot(n,-normalize(vec3f(u.padO[2].x,1.,u.padO[2].y+.25))),0.),1.5);} // the sun on its back, when it lies in it
+  E*=.22+.78*min(mar*1.7,1.); // in the dark garden it is an ember, and it breathes
   E=(E+max(u.HT.w-.5,0.)*.35)*(1.-.45*dz);let A=smoothstep(1.,.95,sqrt(r2))*(1.-ho*step(th,tm));red*=1.-A;I=mix(I,max(E,veil*max(dz,0.)*.9),A);C=mix(C,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);T=mix(T,1.,A);}
+ // the pads, before or behind the marble; never over the hoop, and pale in front of its glow
+ if(face){let le=lily(rd);if(le.y>0.&&(tm>=1e8||le.z<tm)){let a=le.y*(1.-ho)*(1.-.7*clamp(hG*3.,0.,1.));let k=mix(.9,.5,u.padO[2].w);I=mix(I,I*.12+le.x*(.30+.70*u.padO[2].w)*mix(.45,1.,u.fl),a);C=mix(C,.62,a);T*=1.-a;red*=1.-a;}
+  // the light in the fluid itself
+  I+=textureSampleLevel(SH,smp,o.v,0.).r*(1.-.75*ho)*select(1.,.35,tm<1e8);}
  // the power ring round the marble: X.w its radius (90-input.js), and the wider it opens the finer and quieter it is, so the light stays the same; it fills clockwise from the top, and burns when it is full
  if(u.X.z>0.){let full=step(.999,u.X.z);let wide=min(1.,(rs+9.)/u.X.w);let rr=u.X.w+full*sin(u.t*26.)*1.2;let band=1.-smoothstep(1.9*wide,3.1*wide,abs(d-rr));let an=fract(atan2(pm.x,-pm.y)/6.28318+1.);let on=1.-smoothstep(u.X.z-.004,u.X.z+.004,an);
   let tick=step(.10,abs(fract(an*8.+.5)-.5)*2.);let m=band*wide*(.13+on*(.55+.35*u.X.z+.5*full))*mix(.35,1.,tick);let halo=exp(-abs(d-rr)*.16)*on*wide*wide*wide*(.10+.22*full);red*=1.-band;I=max(I*(1.-band*.7),m)+halo;T=max(T,max(band,min(halo*3.,1.)));C=mix(C,mix(.35,0.,u.X.z),band);}
@@ -1150,7 +1424,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  // the words of a round, on the glass: typed on, torn a little while they come and go, folded into a line at the end. RO.y how much is typed (0..2 lines), RO.z how far it is folded open; TX: half the width of either line, and their middle; HT.z half the way between them
  if(u.RO.z>0.){let row=floor(p.y/4.);let beat=floor(u.t*16.);let raw=1.-smoothstep(.25,1.,u.RO.z)+.22*smoothstep(2.,1.8,u.RO.y);let tear=raw*.8+.12*step(.975,hs(vec2f(row*.31,beat)));let sl=(hs(vec2f(row,beat+3.))-.5)*tear*.16*(1.-u.calm);
   let y=u.TX.z+(o.v.y-u.TX.z)/max(u.RO.z,.02);let v=vec2f(o.v.x+sl,y);let two=step(u.TX.z,y);let hf=mix(u.TX.x,u.TX.y,two);let at=(v.x-.5+hf)/(2.*hf);let ty=clamp(u.RO.y-two,0.,1.);
-  let dimmed=.28*u.RO.z;I*=1.-dimmed;G*=1.-dimmed; // the whole room dims behind them, no black band
+  let dimmed=.28*u.RO.z*step(u.RO.y,2.5);I*=1.-dimmed;G*=1.-dimmed; // the whole room dims behind them, no black band
   if(all(v>vec2f(0.))&&all(v<vec2f(1.))){let g=textureSampleLevel(K,smp,v,0.).r*step(at,ty);let gh=textureSampleLevel(K,smp,v+vec2f(.007,0.),0.).r*step(at,ty);let cur=step(ty,at)*step(at,ty+.055)*step(.02,ty)*step(ty,.99)*step(abs(y-u.TX.z-mix(-1.,1.,two)*u.HT.z),.68*u.HT.z);
    let k=max(g*(.86+.14*step(.5,fract(p.y/4.))),cur*.8);I=max(I,k*1.05);I+=max(gh-g,0.)*.34;T=mix(T,0.,g);C=mix(C,0.,g);red*=1.-g;}}
  // the countdown: one figure of glass blocks as large as the room allows, five thin sheets deep, so that it has a side as it comes. The marble hides what hangs behind it
@@ -1181,7 +1455,7 @@ fn h1(n:f32)->f32{return fract(sin(n*91.7+u.sd)*4371.3);}
  var mk=select(vec3f(.90,1.10,.90),vec3f(1.10,.90,1.10),fc.x%2.<1.);if(u.LN.y>.5){let tr=fc.x%3.;mk=vec3f(select(.84,1.32,tr<.5),select(.84,1.32,tr>.5&&tr<1.5),select(.84,1.32,tr>1.5))*select(1.03,.85,(fc.y+floor(fc.x/3.)%2.*3.)%6.<1.);}p*=mix(mk,vec3f(1.),lum*.4);
  let roll=exp(-pow((fract(v.y-t*.07)-.5)*9.,2.));let hal=textureSampleLevel(K,smp,q,0.).rgb;let hl=dot(hal,vec3f(.33));var c=p*(1.+roll*.06)+textureSampleLevel(Y,smp,q,0.).rgb*.35+mix(hal,vec3f(hl),.18)*.66;
  let gl=textureSampleLevel(D,smp,v,0.);c=c*gl.g+vec3f(.85,.9,1.)*gl.b*(.07+hl*.75);
- c+=(h1(dot(fc,vec2f(1.,157.))%911.+floor(t*30.))-.5)*.022;return vec4f(c,1.);}`};
+ c+=(h1(dot(fc,vec2f(1.,157.))%911.+floor(t*30.))-.5)*.022;return vec4f(c*(1.-.5*u.padO[0].z),1.);}`};
 async function startGPU(){if(!navigator.gpu)throw Error('not available');const ad=await Promise.race([navigator.gpu.requestAdapter({powerPreference:'high-performance'}),new Promise(r=>setTimeout(r,2500))]);if(!ad)throw Error('no adapter');{const i=ad.info||{};BOOT.step('adapter '+[i.vendor,i.architecture,i.device,i.description].filter(Boolean).join(' '))}const dev=await inTime(ad.requestDevice(),8,'the device'),fmt=navigator.gpu.getPreferredCanvasFormat(),F16='rgba16float',TU=GPUTextureUsage;
  let dead=false;dev.lost.then(i=>{dead=true;BOOT.err('chip lost: '+i.reason+' '+i.message);const again=n=>startGPU().then(g=>gpu=g).catch(()=>{n?setTimeout(again,1000,n-1):$('fail').hidden=false});if(i.reason!=='destroyed')again(5)});dev.addEventListener('uncapturederror',e=>{console.error(e.error.message);BOOT.err(e.error.message)});BOOT.step('device');
  // numbers a program is built with are written into its text: 'override' constants are not to be trusted in Safari 26
@@ -1190,9 +1464,9 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  const comp=k=>built(k,dev.createComputePipelineAsync({layout:'auto',label:k,compute:{module:mod(k),entryPoint:'main'}})),rend=(k,f,o={})=>{const m=mod(k,o.c);return built(k,dev.createRenderPipelineAsync({layout:'auto',label:k,vertex:{module:m,entryPoint:'vs'},fragment:{module:m,entryPoint:'fs',targets:[{format:f,blend:o.b}]},primitive:{topology:o.p||'triangle-list'}}))};
  const add={color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'one',dstFactor:'one'}};
  const over={color:{srcFactor:'one',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}};
- const [advect,diverge,press,project,motes,dots,scene,grade,blurX,blurY,wideX,wideY,tube,koi]=await inTime(Promise.all([comp('advect'),comp('diverge'),comp('press'),comp('project'),comp('motes'),rend('dots',F16,{b:add,p:'triangle-strip'}),rend('scene',F16),rend('grade',F16),rend('blur',F16,{c:{dx:1.9,dy:0}}),rend('blur',F16,{c:{dx:0,dy:1.9}}),rend('blur',F16,{c:{dx:6.5,dy:0}}),rend('blur',F16,{c:{dx:0,dy:6.5}}),rend('tube',fmt),rend('koi',F16,{b:over})]),60,'building the programs');
+ const [advect,diverge,press,lightMap,shaftMap,project,motes,dots,scene,grade,blurX,blurY,wideX,wideY,tube,koi]=await inTime(Promise.all([comp('advect'),comp('diverge'),comp('press'),rend('light',F16),rend('shafts',F16),comp('project'),comp('motes'),rend('dots',F16,{b:add,p:'triangle-strip'}),rend('scene',F16),rend('grade',F16),rend('blur',F16,{c:{dx:1.9,dy:0}}),rend('blur',F16,{c:{dx:0,dy:1.9}}),rend('blur',F16,{c:{dx:6.5,dy:0}}),rend('blur',F16,{c:{dx:0,dy:6.5}}),rend('tube',fmt),rend('koi',F16,{b:over})]),60,'building the programs');
  const ctx=c.getContext('webgpu');if(!ctx)throw Error('no canvas');ctx.configure({device:dev,format:fmt,alphaMode:'opaque'});
- const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),rep=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'}),ua=new Float32Array(136*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
+ const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),rep=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'}),ua=new Float32Array(160*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
  // 256 x 256 random heights, whole numbers of 1/1024 so that half floats hold them exactly
  const nt=dev.createTexture({size:[256,256],format:'r16float',usage:TU.TEXTURE_BINDING|TU.COPY_DST}),half=x=>{if(!x)return 0;const e=Math.floor(Math.log2(x));return(e+15<<10)|Math.round((x/2**e-1)*1024)};dev.queue.writeTexture({texture:nt},Uint16Array.from({length:65536},()=>half(Math.floor(Math.random()*1024)/1024)),{bytesPerRow:512},[256,256]);const NZ=nt.createView();
  // the fluid itself: the volume of 65-fluid3d.js. window.__flat=1 brings back the flat one of release 1.0, for looking at the two side by side; its two programs are only built when asked for
@@ -1206,7 +1480,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
  const T=(w,h,f,use)=>{const t=dev.createTexture({size:[Math.max(1,w),Math.max(1,h)],format:f,usage:use});return{t,v:t.createView(),w,h}};
  function alloc(){const k=[lw,lh,hw,hh,sscale].join();if(k===key)return;const same=key.split(',').slice(0,4).join()===k.split(',').slice(0,4).join();key=k;groups.clear();const R0=TU.TEXTURE_BINDING|TU.RENDER_ATTACHMENT,C0=TU.TEXTURE_BINDING|TU.STORAGE_BINDING;
   const mk=(n,...a)=>{if(tx[n])tx[n].t.destroy();tx[n]=T(...a)};mk('a',Math.ceil(lw*sscale),Math.ceil(lh*sscale),F16,R0);if(same)return;mk('g0',lw,lh,F16,R0);mk('g1',lw,lh,F16,R0);const a=Math.ceil(lw/2),b0=Math.ceil(lh/2),d=Math.ceil(lw/8),e=Math.ceil(lh/8);mk('b1',a,b0,F16,R0);mk('b2',a,b0,F16,R0);mk('c1',d,e,F16,R0);mk('c2',d,e,F16,R0);mk('k',hw,hh,'rgba8unorm',R0|TU.COPY_DST);inked='';{const o=onGlass(c.width/2,c.height/2);mk('d',o.width,o.height,'rgba8unorm',R0|TU.COPY_DST);dev.queue.copyExternalImageToTexture({source:o},{texture:tx.d.t},[o.width,o.height])}
-  const m=Math.min(1,256/Math.max(W,H)*1.6),fw=Math.round(W*.36*Math.max(m,.2)/8)*8||8,fh=Math.round(H*.36*Math.max(m,.2)/8)*8||8;for(const n of['f0','f1','p0','p1'])mk(n,fw,fh,F16,C0)}
+  const m=Math.min(1,256/Math.max(W,H)*1.6),fw=Math.round(W*.36*Math.max(m,.2)/8)*8||8,fh=Math.round(H*.36*Math.max(m,.2)/8)*8||8;for(const n of['f0','f1','p0','p1'])mk(n,fw,fh,F16,C0);if(!tx.l)mk('l',64,160,F16,R0);mk('h',Math.ceil(lw/5),Math.ceil(lh/5),F16,R0)}
  const bind=(p,id,r)=>{let g=groups.get(id);if(!g)groups.set(id,g=dev.createBindGroup({layout:p.getBindGroupLayout(0),entries:r.map(([b,x])=>({binding:b,resource:x}))}));return g};
  const U0=[0,{buffer:ub}];
  // is there really a picture? One of the first frames is read back; a black one, or a refusal, is not taken for a picture
@@ -1237,18 +1511,23 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   if(hoop){const g=clamp(hoop.grow,0,1.15),sh=hoop.won&&!calm?Math.max(0,1-SCORE.age/.14)*3.2:0,j=[0,1,2].map(()=>(Math.random()-.5)*2*sh);ua.set([...hoop.c.map((x,i)=>x+j[i]),hoop.Q*(.25+.75*g),...hoop.axis,hoop.T*Math.min(1,g*1.4),0,0,0,g,hoop.lit||0,0,0,hoop.hit*.7+.22+(hoop.won?.5+SCORE.age*5:Math.max(0,1-WAVE.age*2.4)*.6)],436)}
   {const w=wallClock(),f=words();ua[444]=w.n;ua[445]=w.light;ua[446]=w.alarm;if(f){ua[385]=f.typed;ua[386]=f.open;ua.set(f.box,388);ua[450]=f.half}}
   if(WAVE.age<1.8){ua.set([...WAVE.at,Math.max(WAVE.age,.0001),...WAVE.axis,WAVE.amp],452);ua[431]=WAVE.Q;ua[435]=WAVE.shards;WAVE.shards=0}
-  const go=Math.hypot(b.vx,b.vy,b.vz);inkDue=go>140?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
+  const go=marbleLives()?Math.hypot(b.vx,b.vy,b.vz):0;inkDue=go>140?inkDue+Math.min(go*4,7000)*clamp((go-140)/300,0,1)*(calm?.4:1)*dt:0;const drops=Math.floor(inkDue);inkDue-=drops;ua[383]=inkAt;ua[387]=drops;ua[391]=b.vz;inkAt=(inkAt+drops)%INK;
+  // the room as 49-light.js has it. padO[0]: how much of it is the garden, how loud the marble's own light is, how far the room is dimmed behind the wheel; [2]: how the sun leans, how far the dawn has come (points from the touched place), how strong; LN.w: steps along each line of sight
+  {const k=DAWN.k,q=k*k*(3-2*k),[a,c]=LEAN(),at=DAWN.at||[W/2,30],g=LIT.garden;ua.set([g,LIT.ball,LIT.dim,at[0]],12);ua[18]=at[1];ua[19]=Math.min(9,PADS.length);
+   ua.set([a,c,DAWN.at?2600*(.12*k+.88*q):0,(SUNS.gauntlet+(SUNS.garden-SUNS.gauntlet)*g)*Math.min(1,k*4)],20);ua[7]=(DAWN.dark+(1-DAWN.dark)*q)*(room+(1-room)*g);ua[379]=lightSteps;
+   PADS.slice(0,9).forEach((p,i)=>ua.set([p.x,p.z,p.r,p.turn,p.tilt[0],p.tilt[1],p.dip,p.seed],544+i*8));RINGS.slice(0,6).forEach((o,i)=>o.age<6&&ua.set([o.x,o.z,o.age,o.f],616+i*4))}
   dev.queue.writeBuffer(ub,0,ua);if(inked!==written){dev.queue.copyExternalImageToTexture({source:hc},{texture:tx.k.t},[hw,hh]);inked=written} // copying is slow on phones: only when the lettering is another
   
   const vol=f3&&!window.__flat,en=dev.createCommandEncoder();
-  const both=window.__both;if(f3&&(vol||both)){const fingers=[];for(const f of fing.values())fingers.push({x:W/2+(f.tx-W/2)*mz,y:H/2+(f.ty-H/2)*mz,z:b.z,vx:f.vx*mz*.7,vy:f.vy*mz*.7,vz:0,r:F});
-   f3.step(en,{dt,box:[M,M,W-M,H-M,BACK],marble:{x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,r:R},fingers,hits:hits.map(h=>({x:h.wx,y:h.wy,z:h.wz,nx:h.rx,ny:h.ry,nz:h.nz,f:h.f*(h.w?1:.35)}))})}
+  const both=window.__both;if(f3&&(vol||both)){const fingers=[],live=marbleLives()?1:0;for(const f of fing.values())fingers.push({x:W/2+(f.tx-W/2)*mz,y:H/2+(f.ty-H/2)*mz,z:b.z,vx:f.vx*mz*.7,vy:f.vy*mz*.7,vz:0,r:F});
+   f3.step(en,{dt,box:[M,M,W-M,H-M,BACK],corner:Math.min(R*.76,60),marble:{x:b.x,y:b.y,z:b.z,vx:b.vx*live,vy:b.vy*live,vz:b.vz*live,r:R},fingers,hits:hits.map(h=>({x:h.wx,y:h.wy,z:h.wz,nx:h.rx,ny:h.ry,nz:h.nz,f:h.f*(h.w?1:.35)}))})}
   const cp=en.beginComputePass(),run=(p,id,r,w,h=1)=>{if((window.__skip||[]).includes(p.label))return;cp.setPipeline(p);cp.setBindGroup(0,bind(p,id,r));cp.dispatchWorkgroups(w,h)},gx=Math.ceil(tx.f0.w/8),gy=Math.ceil(tx.f0.h/8);
   const A='f'+fl,B0='f'+(fl^1);if(!vol||both){run(advect,'ad'+fl,[U0,[1,smp],[2,tx[A].v],[3,tx[B0].v]],gx,gy);run(diverge,'di'+fl,[U0,[2,tx[B0].v],[3,tx.p0.v]],gx,gy);
   for(let n=0;n<18;n++)run(press,'pr'+(n&1),[U0,[2,tx['p'+(n&1)].v],[3,tx['p'+(n&1^1)].v]],gx,gy);run(project,'pj'+fl,[U0,[2,tx[B0].v],[3,tx[A].v],[4,tx.p0.v]],gx,gy);}
   const P2=vol?{motes,scene}:flatOnes(),kind=vol?'v':'f';run(P2.motes,'mo'+kind,[U0,[1,smp],[2,tx[A].v],[3,{buffer:pb}],[4,J3]],Math.ceil(NP/64));cp.end();
   const pass=(view,load,fn)=>{const r=en.beginRenderPass({colorAttachments:[{view,loadOp:load,storeOp:'store',clearValue:[0,0,0,1]}]});fn(r);r.end()},tri=(r,p,id,e)=>{if((window.__skip||[]).includes(p.label))return;r.setPipeline(p);r.setBindGroup(0,bind(p,id,e));r.draw(3)};
-  pass(tx.a.v,'clear',r=>{tri(r,P2.scene,'sc'+kind,[U0,[1,smp],[2,tx.k.v],[3,tx[A].v],[4,J3],[5,NZ],[6,rep]]);const nk=(window.__skip||[]).includes('koi')?0:koiList();if(nk){dev.queue.writeBuffer(kb,0,koiBuf,0,nk*48);r.setPipeline(koi);r.setBindGroup(0,bind(koi,'koi',[U0,[1,{buffer:kb}],[2,fine],[3,CT],[4,{buffer:km}]]));r.setIndexBuffer(ki,'uint16');for(let i=0;i<nk;i++)r.drawIndexed(KOI_TRIS*3,1,koiBuf[i*48+38]?KOI_TRIS*3:0,0,i)}if((window.__skip||[]).includes('dots'))return;r.setPipeline(dots);r.setBindGroup(0,bind(dots,'do',[U0,[1,{buffer:pb}]]));r.draw(4,NP)});
+  pass(tx.l.v,'clear',r=>tri(r,lightMap,'li',[U0]));pass(tx.h.v,'clear',r=>tri(r,shaftMap,'sh',[U0,[1,smp],[2,tx.l.v]]));
+  pass(tx.a.v,'clear',r=>{tri(r,P2.scene,'sc'+kind,[U0,[1,smp],[2,tx.k.v],[3,tx[A].v],[4,J3],[5,NZ],[6,rep],[8,tx.l.v],[9,tx.h.v]]);const nk=(window.__skip||[]).includes('koi')?0:koiList();if(nk){dev.queue.writeBuffer(kb,0,koiBuf,0,nk*48);r.setPipeline(koi);r.setBindGroup(0,bind(koi,'koi',[U0,[1,{buffer:kb}],[2,fine],[3,CT],[4,{buffer:km}],[6,tx.l.v]]));r.setIndexBuffer(ki,'uint16');for(let i=0;i<nk;i++)r.drawIndexed(KOI_TRIS*3,1,koiBuf[i*48+38]?KOI_TRIS*3:0,0,i)}if((window.__skip||[]).includes('dots'))return;r.setPipeline(dots);r.setBindGroup(0,bind(dots,'do',[U0,[1,{buffer:pb}],[2,smp],[4,tx.l.v]]));r.draw(4,NP)});
   flip^=1;const G='g'+flip,O='g'+(flip^1);pass(tx[G].v,'clear',r=>tri(r,grade,'gr'+flip,[U0,[1,smp],[2,tx.a.v],[3,tx[O].v]]));
   const bl=(o,s,p,id)=>pass(tx[o].v,'clear',r=>tri(r,p,id,[U0,[1,smp],[2,tx[s].v]]));bl('b1',G,blurX,'b1'+flip);bl('b2','b1',blurY,'b2');bl('c1','b2',wideX,'c1');bl('c2','c1',wideY,'c2');
   pass(ctx.getCurrentTexture().createView(),'clear',r=>tri(r,tube,'tu'+flip,[U0,[1,smp],[2,tx[G].v],[3,tx.b2.v],[4,tx.c2.v],[5,tx.d.v]]));
@@ -1263,7 +1542,8 @@ const KOI_MAX=40,koiBuf=new Float32Array(KOI_MAX*48);
 // smaller and smaller pictures of the coats, each the mean of four dots of the last, so that the scales of a far fish melt instead of glittering. Four halvings: then a coat is still four rows high
 function koiLevels(d){const L=[d];for(let n=256;n>=32;n/=2){const a=L[L.length-1],o=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++)for(let c=0;c<4;c++){const i=(y*2*n*2+x*2)*4+c;o[(y*n+x)*4+c]=(a[i]+a[i+4]+a[i+n*8]+a[i+n*8+4]+2)>>2}L.push(o)}return L}
 WG.koi=`struct F{p:array<vec4f,8>,a:vec4f,b:vec4f,h:vec4f,g:vec4f}; // a: length, girth, coat, seed. b: presence, torn, tail nearer, the star of the end screen. h: where it was pierced. g: slip aside, light, how much of the marble's colour
-@group(0) @binding(1) var<storage,read> K:array<F>;@group(0) @binding(2) var smp:sampler;@group(0) @binding(3) var coat:texture_2d<f32>;@group(0) @binding(4) var<storage,read> C:array<vec4u>;
+@group(0) @binding(1) var<storage,read> K:array<F>;@group(0) @binding(2) var smp:sampler;@group(0) @binding(3) var coat:texture_2d<f32>;@group(0) @binding(4) var<storage,read> C:array<vec4u>;@group(0) @binding(6) var LT:texture_2d<f32>;
+fn sun(x:vec3f)->f32{let y=max(x.y-SF,0.);let q=vec2f(x.x-M-u.padO[2].x*y,x.z-u.padO[2].y*y)/vec2f(u.S.x-2.*M,u.ZD.x);let m=textureSampleLevel(LT,smp,q,0.);let k=y/u.S.y;return mix(mix(m.r,m.g,smoothstep(0.,.32,k)),m.b,smoothstep(.32,1.,k))*exp(-y*.0008)*smoothstep(0.,320.,u.padO[2].z-y*.85);} // how much sun a point of the room gets: straight up the sun's way to the surface, softer the deeper
 struct V{@builtin(position) p:vec4f,@location(0) w:vec3f,@location(1) n:vec3f,@location(2) q:vec2f,@location(3) s:vec2f,@location(4) @interpolate(flat) i:u32,@location(5) wound:f32,@location(6) fin:vec2f,@location(7) m:vec3f}; // q: place on the coat. fin: how far out on a fin, and which ray. m: place on the shape, nose at -.5
 // the coats: 512 x 512, a row of 64 for each of eight; columns 0..495 the body, the last 16 a fin
 fn fur(k:f32,q:vec2f,l:f32)->vec4f{let e=.5*exp2(l);return textureSampleLevel(coat,smp,vec2f(clamp(q.x*496.,e,495.5-e)/512.,(k+clamp(q.y,e/64.,1.-e/64.))/8.),l);}
@@ -1293,7 +1573,7 @@ fn axes(i:u32,s:f32)->A{let o=spine(i,s);let t=normalize(spine(i,min(s+.04,1.))-
 
  if(bl>.01||lens>.01){let d=bl*.075+lens*.035;tx=(tx+fur(kd,Q+vec2f(d,0.),lod)+fur(kd,Q-vec2f(d,0.),lod))/3.;}
  let fz=vec2f(16.,64.);let tf=web(kd,o.fin,clamp(.5*log2(max(dot(gx*fz,gx*fz),dot(gy*fz,gy*fz))+1e-6)-.5,0.,2.5));
- let lm=u.wb.xyz-o.w;let ll=length(lm);let glow=exp(-max(ll-u.wb.w,0.)*.011);
+ let lm=u.wb.xyz-o.w;let ll=length(lm);let glow=u.padO[0].y*exp(-max(ll-u.wb.w,0.)*.011);
  var I=0.;var a=0.;
  {let rim=pow(1.-min(fc,1.),2.6);let top=max(dot(N,normalize(vec3f(-.35,-.85,-.40))),0.);
   let sun=pow(.5+.5*sin(o.w.x*.055+2.1*sin(o.w.z*.031+t*.7)+1.7*sin(o.w.y*.043-t*.5)),7.); // light through moving water, on their backs
@@ -1315,7 +1595,8 @@ fn axes(i:u32,s:f32)->A{let o=spine(i,s);let t=normalize(spine(i,min(s+.04,1.))-
  if(u.HF.w>.02){let hc=on(u.HC.xyz);let l=abs(length(o.s-hc.xy)-u.HC.w*hc.z)-u.HA.w*hc.z;let fr=step(z,u.HC.z);vis*=1.-(1.-smoothstep(.3,1.8,l))*mix(1.,.85,fr);vis*=1.-.45*fr*exp(-max(l,0.)*.09);}
  // the walls are open to them: what is outside is not there, and where a body goes through, the wall lights a thin line round it
  if(z>0.){let iw=min(-sdb(o.w.xy),u.ZD.x-z)+f.b.w*1e3;vis*=smoothstep(0.,2.5,iw);I+=.75*exp(-max(iw,0.)*.42)*tx.a;}
- let T=clamp(tx.g*(.35+.65*tx.a)*1.0+f.g.w*.8+glow*.35,0.,1.);I=I*mix(1.,.86,tx.g)*mix(deep*mix(.45,1.,u.fl),.80,f.b.w)+shell(o.w)*.25*tx.a;a=clamp(a*vis,0.,1.);
+ let T=clamp(tx.g*(.35+.65*tx.a)*1.0+f.g.w*.8+glow*.35,0.,1.);I=I*mix(1.,.86,tx.g)*mix(deep*mix(.45,1.,u.fl),.80,f.b.w)+shell(o.w)*.25*tx.a;I*=1.+(.85*(1.-near)-.12*near)*u.padO[0].x;{let s=sun(o.w);let day=mix(1.,.52+.95*s,u.padO[2].w);let night=u.padO[0].x*.593/mix(.45,1.,u.fl);I=I*max(day,night)+u.padO[2].w*s*.16*max(-N.y,0.)*tx.a;} // in a shaft its back lights up, in a pad's shade it goes dark; but never darker than its own glow in the night before the dawn, so that no light takes light away (.593: mix(.45,1.,DAWN.dark))
+ a=clamp(a*vis,0.,1.);
  return vec4f(I*vis,mix(.10,.75,1.-deep)*a,T*a,a);}`;
 // the star of the end screen: one bright koi that swims slow rounds inside the ring of the card, always in the room under the figures, near you one way and farther off on the way back. It bends along its own way, and only the picture knows it
 const STAR={f:null,at:null,key:''};
@@ -1333,25 +1614,27 @@ function koiList(){let n=0;const s=star(),L=s?[...KOI,s]:KOI,put=(f,x,y,l,m)=>{i
  return n}
 
 /* ===== 80-loop.js ===== */
-// ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the detail of the koi, then the scene's sharpness, then the fluid's effort, last its volume
-// [scene scale, thrift, koiDetail]; it starts on the second rung and climbs when there is clear room; thrift 1: fewer pressure sweeps, 2: fluid steps every second frame, 3: the flat fluid of release 1.0
-const RUNGS=[[1,0,1],[.84,0,1],[.84,0,.5],[.7,0,.5],[.59,0,.35],[.5,0,.35],[.5,1,.35],[.5,2,.2],[.5,3,.2]],LAST=RUNGS.length-1,stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
+// ---------- pace: when the phone cannot keep up, give things away quietly, one rung at a time: first the fineness of the light shafts, then the detail of the koi, then the scene's sharpness, then the fluid's effort, last its volume
+// [scene scale, thrift, koiDetail, lightSteps]; it starts on the second rung and climbs when there is clear room; SOFT: the last one that only softens; thrift 1: fewer pressure sweeps, 2: fluid steps every second frame, 3: the flat fluid of release 1.0
+const RUNGS=[[1,0,1,14],[.84,0,1,14],[.84,0,1,8],[.84,0,.5,8],[.7,0,.5,8],[.59,0,.35,7],[.5,0,.35,6],[.5,1,.35,6],[.5,2,.2,5],[.5,3,.2,4]],LAST=RUNGS.length-1,SOFT=6,stats={ms:0,engine:'',scale:.84,rung:1,thrift:0,chip:0,drawn:0};
+let lightSteps=14; // how often a line of sight asks for the light in the fluid: for 70-webgpu.js. The pads, their shadows and the pools on the walls cost next to nothing and always stay
 let koiDetail=1; // 1 all there is to a koi, towards 0 less and less: for 70-webgpu.js
 let thrift=0,rung=1,who=null,W0=null,late=0,calmT=0,upAt=-99,fails=0,badN=0,awake=0,rest=0,chipN=0,chipS=0;
-function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?LAST:5);if(n===rung)return;rung=n;[sscale,thrift,koiDetail]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
+function rungTo(n){n=clamp(n,0,gpu&&gpu.dev?LAST:SOFT);if(n===rung)return;rung=n;[sscale,thrift,koiDetail,lightSteps]=RUNGS[n];window.__flat=thrift>2?1:0;stats.scale=sscale;stats.rung=n;stats.thrift=thrift;calmT=0;badN=0;W0=null;rest=.12}
 window.__rung=rungTo; // for the tools
 // ms: since the last screen refresh. gpu.busy: frames the chip had not finished when this one came; 3 means this one was not drawn at all
-function pace(ms){if(window.__still)return;if(ms>250){W0=null;late=0;return} // away, not slow
+function pace(ms){if(window.__still)return;
+ if(ms>250){W0=null;late=0;return} // away, not slow
  if(gpu!==who){who=gpu;awake=0;rest=.15;W0=null;late=0;badN=0} // a new chip, or the old one back after a loss: look afresh
  const s=ms/1000;late+=ms;if(gpu&&gpu.busy>2)return;const one=late;late=0;awake+=one/1000;if(rest>0){rest-=one/1000;chipN=chipS=0;return}
  const early=awake<1.5,w=W0||(W0=[]);w.push(one);const T=w.reduce((a,x)=>a+x,0);if(T<(early?200:600)||w.length<4)return;W0=null;
  const o=[...w].sort((a,b)=>a-b),mid=(T-o[o.length-1])/(o.length-1),best=o[o.length>>3],chip=chipN?chipS/chipN:-1;chipN=chipS=0;stats.ms=mid;stats.chip=chip; // one hitch in a window is forgiven
  // long frames while the chip sits idle are a screen held at 30 (low power), not our doing: nothing to give away
- const idle=chip>=0&&chip<9,slow=mid>17.5&&!idle,uneven=!slow&&!idle&&mid>best*1.35&&rung<5;
+ const idle=chip>=0&&chip<9,slow=mid>17.5&&!idle,uneven=!slow&&!idle&&mid>best*1.35&&rung<SOFT;
  if(slow||uneven){calmT=0;if(++badN<(early&&slow?1:2))return;if(performance.now()/1000-upAt<8)fails=Math.min(5,fails+1);rungTo(rung+(uneven?1:clamp(Math.ceil((mid/16.7-1)*3),1,LAST)));return}
  badN=0;if(!rung)return;
  // up again only after a long calm with clear room to spare, one rung at a time; every climb that failed doubles the wait
- const room=chip<0?mid<best*1.12:chip<(rung>6?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>7?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
+ const room=chip<0?mid<best*1.12:chip<(rung>SOFT+1?6:8);calmT=room?calmT+T/1000:0;if(calmT>(rung>SOFT+2?30:12)*2**fails){upAt=performance.now()/1000;rungTo(rung-1)}}
 // how long the chip needs for a frame, from handing it over to done
 function timeChip(){if(!gpu||!gpu.dev||gpu.busy>2)return;const t0=performance.now(),g=gpu;g.dev.queue.onSubmittedWorkDone().then(()=>{if(g===gpu){chipS+=performance.now()-t0;chipN++}},()=>{})}
 const PACE=1.3; // the clock of the whole world, against yours: marble, fluid, specks and the filling of the ring all run faster together, so weight and thickness keep their character. A finger's speed is told to it in its own time; what a hand has to judge, a tap or a hold, stays in yours
@@ -1361,13 +1644,24 @@ function speed(f,dt){const q=f.past||(f.past=[]);q.push([dt,f.tx-f.px,f.ty-f.py]
 // the pull, heard: a breath in as the marble turns round, a click as it lies at the glass. pulling: true while a tap or a finger calls it from afar
 let pulling=false;
 function pullEar(){const f=holder===null?null:fing.get(holder),c=!!b.call||!!(f&&f.called&&!f.up);if(c&&!pulling&&b.z>REACH){pulling=true;pulled()}else if(pulling&&b.z<R*2.2){pulling=false;landed()}else if(pulling&&!c&&b.z>REACH)pulling=false}
-function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),dt=real*PACE*tempo(real);roundStep((now-prev)/1000);hoopFrame(real,dt);spin(Math.abs(b.spin||0));pace(now-prev);prev=now;t+=dt;settle();let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
+function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}const real=clamp((now-prev)/1000,.001,.034),live=marbleLives(),dt=real*PACE*(live?tempo(real):1);onRoom(real);roundStep((now-prev)/1000);hoopFrame(real,live?dt:0);spin(live?Math.abs(b.spin||0):0);pace(now-prev);prev=now;t+=dt;if(live)settle();else{rimmed+=dt;b.rim+=dt}let far=Math.max(Math.hypot(b.vx,b.vy),Math.abs(b.vz))*dt;
  for(const f of fing.values()){f.px=f.gx??f.px;f.py=f.gy??f.py;f.gx=f.tx;f.gy=f.ty;speed(f,real*PACE);far=Math.max(far,Math.hypot(f.tx-f.px,f.ty-f.py))}
- const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n);fluid(dt);koiStep(dt);pullEar();
+ if(live){const n=clamp(Math.ceil(far/10),Math.max(3,Math.round(dt*360)),120);for(let i=1;i<=n;i++)step(dt/n,i/n)}lilyStep(dt);stirStep(dt,real);dawnStep(real);fluid(dt);koiStep(dt);if(live)pullEar(); // live: the marble moves; while a round stands behind the color wheel, it waits (84-room.js)
+
  flash*=Math.exp(-7*dt);glitch=Math.max(0,glitch-dt*3.2);const e=1-Math.exp(-dt*(glitch>0?14:5));for(let i=0;i<3;i++){colA[i]+=(PAL[pal][0][i]-colA[i])*e;colB[i]+=(PAL[pal][1][i]-colB[i])*e}{const w=tint===seenT?tones:(seenT=tint,tones=shades(tint)),k=1-Math.exp(-real*12);for(let i=0;i<3;i++){marA[i]+=(w[0][i]-marA[i])*k;marB[i]+=(w[1][i]-marB[i])*k}}
  for(const o of rip)o.a+=dt;hintOn+=((hid?0:1)-hintOn)*(1-Math.exp(-real*4));
  if(!gpu)flow(dt);if(gpu||ok){overlay();if(gpu){gpu.draw(dt,real);timeChip()}else{draw(dt);stats.drawn++}}for(const[id,f]of fing)if(f.up&&f.gx===f.tx&&f.gy===f.ty){fing.delete(id);if(holder===id){holder=null;if(f.go)letGo(f.go,f)}}}
 
+
+/* ===== 84-room.js ===== */
+// ---------- one room, and what it is just now. place: 'garden' or 'gauntlet'; the crown changes it on the spot, and nothing in the room is moved or put away: same water, pads, light and marble. wheel: the color wheel is up, over whichever of the two
+const ROOM={place:'garden',wheel:false};
+// inGarden: the garden's rules hold: koi answer, no hoops, no clock (the older engine has no koi, and so no garden). marbleLives: the marble moves and a hand can have it; it stands only with a round that stands behind the wheel (roundStands, 46-round.js)
+const inGarden=()=>!!gpu&&ROOM.place==='garden',marbleLives=()=>!roundStands();
+// a hand on the marble lets go, and that is no throw; no finger is left on the water
+function letLie(){clear();stirClear();b.want=null;b.hold=b.power=b.shot=b.far=0}
+function setPlace(on){if(ROOM.wheel)setWheel(false);if(on===(ROOM.place==='gauntlet'))return;stirClear();ROOM.place=on?'gauntlet':'garden';setGame(on)}
+function setWheel(on){if(on===ROOM.wheel)return;ROOM.wheel=on;if(on)letLie();$('dial').classList.toggle('on',on)}
 
 /* ===== 85-colour.js ===== */
 // ---------- the marble's colour: a jewel in the corner opens a dial: 72 small lamps round the colour circle and a metal knob to turn. Blue, where it began, sits at the top; the marble in the knob takes it back there
@@ -1379,11 +1673,11 @@ function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}cons
  const mark=$('mark'),again=$('again');
  const show=()=>{const[a,n]=shades(tint);for(const e of[bead,ring,$('mode'),$('end')]){e.style.setProperty('--m',css(a));e.style.setProperty('--n',css(n))}mark.style.transform=`rotate(${(tint-BLUE+360)%360}deg)`;ring.setAttribute('aria-valuenow',Math.round(tint));ring.setAttribute('aria-valuetext',nameOf(tint))};
  let notch=0;const pick=h=>{tint=((h%360)+360)%360;const d=Math.abs(tint-BLUE);if(d<3)tint=BLUE;show();tally();const n=Math.round(tint/5);if(n!==notch){notch=n;detent()}try{localStorage.setItem('marble-tint',tint.toFixed(1))}catch(e){}};
- const open=on=>{dial.classList.toggle('on',on);bead.setAttribute('aria-expanded',on);ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide();if(on)ring.focus({preventScroll:true});else if(dial.contains(document.activeElement))bead.focus({preventScroll:true})};
- const isOpen=()=>dial.classList.contains('on');
- bead.addEventListener('click',()=>{wake();click(!isOpen());open(!isOpen())});again.addEventListener('click',()=>pick(BLUE));
+ const open=on=>{if(on===ROOM.wheel)return;click(on);setWheel(on);ring.tabIndex=on?0:-1;again.tabIndex=on?0:-1;hide()}; // focus and VoiceOver follow: 86-mode.js
+ const isOpen=()=>ROOM.wheel;
+ bead.addEventListener('click',()=>{wake();open(!isOpen())});again.addEventListener('click',()=>pick(BLUE));
  let turn=null,grip=null;const at2=e=>{const r=ring.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return[Math.atan2(x,-y)*180/Math.PI,Math.hypot(x,y)/(r.width/2)]};
- dial.addEventListener('pointerdown',e=>{if(e.target===again)return;const[a,d]=at2(e);if(d>1.06){e.preventDefault();open(false);return}e.preventDefault();ring.focus({preventScroll:true});turn=e.pointerId;try{dial.setPointerCapture(turn)}catch(_){}if(d<.66)grip=a-(tint-BLUE);else{grip=null;pick(BLUE+a)}});
+ dial.addEventListener('pointerdown',e=>{if(e.target===again||!ROOM.wheel)return;const[a,d]=at2(e);if(d>1.06){e.preventDefault();open(false);return}e.preventDefault();ring.focus({preventScroll:true});turn=e.pointerId;try{dial.setPointerCapture(turn)}catch(_){}if(d<.66)grip=a-(tint-BLUE);else{grip=null;pick(BLUE+a)}});
  dial.addEventListener('pointermove',e=>{if(e.pointerId!==turn)return;const a=at2(e)[0];if(grip===null)pick(BLUE+a);else{let g=a-grip;pick(BLUE+g);grip=a-g}});for(const k of['pointerup','pointercancel'])dial.addEventListener(k,e=>{if(e.pointerId===turn)turn=null});
  ring.addEventListener('keydown',e=>{if(e.target!==ring)return;const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(d){e.preventDefault();pick(tint+d)}});
  addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen())open(false)});show()}
@@ -1391,8 +1685,20 @@ function frame(now){requestAnimationFrame(frame);if(!W){size();if(!W)return}cons
 
 /* ===== 86-mode.js ===== */
 // ---------- the game switch. The score itself hangs in the fluid as a hologram for a moment after each basket; here it is only told to VoiceOver
-{const sw=$('mode'),told=$('told'),start=$('start');let was=0;tally=()=>{sw.setAttribute('aria-checked',game);const ask=!played&&!game&&!sw.hidden;sw.classList.toggle('new',ask);start.hidden=!ask;if(score!==was){was=score;if(score)told.textContent=(SCORE.worth>2?'Curveball! ':'')+score+' points'}};
- sw.addEventListener('click',()=>{wake();setGame(!game);click(game)});start.addEventListener('click',()=>sw.click());if(!navigator.gpu)sw.hidden=true;tally()}
+{const sw=$('mode'),told=$('told');let was=0;tally=()=>{sw.setAttribute('aria-checked',ROOM.place==='gauntlet');sw.classList.toggle('new',!played&&ROOM.place==='garden'&&!ROOM.wheel&&!sw.hidden);if(score!==was){was=score;if(score)told.textContent=(SCORE.worth>2?'Curveball! ':'')+score+' points'}};
+ // the crown: the gauntlet begins, or ends, right here; the wheel, if it is up, goes
+ crown=()=>{wake();const on=ROOM.place!=='gauntlet';click(on);setPlace(on);tally()};sw.addEventListener('click',crown);
+ // what does without a finger: in the garden two buttons that are read out and never seen, and the space bar
+ {const g=document.createElement('div');g.id='koido';g.setAttribute('role','group');g.setAttribute('aria-label','Koi');g.style.cssText='position:absolute;left:50%;top:40%;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none';for(const[n,f,w]of[['Call the koi',callKoi,'A few turn and come to look.'],['Scatter the koi',scatterKoi,'They bolt into the dark.']]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();const was=!!DAWN.at;if(f()&&was)told.textContent=w});g.append(a)}$('stage').append(g);
+  c.addEventListener('keydown',e=>{if(e.key===' '&&inGarden()&&!ROOM.wheel){e.preventDefault();wake();const was=!!DAWN.at;if(callKoi()&&was)told.textContent='A few turn and come to look.'}})}
+ // garden or gauntlet, wheel or not, dark or light: for buttons, focus and VoiceOver, watched from here once a picture
+ const bead=$('bead'),dial=$('dial'),ring=$('ring'),card=$('end'),call=$('koido').firstChild,SAYS={dark:'A garden, almost dark: a glass marble, and koi asleep. Touch it, and light comes down.',garden:'The garden: light falls between lily pads into thick dark fluid, and hologram koi swim there with a glass marble. Rest a finger anywhere: the marble comes to it, and so do the curious ones. Flick to throw the marble; a hard flick, and they bolt. The arrow keys throw it and call it back too.',gauntlet:'The gauntlet: a glass marble, hoops, a clock and a few koi. Flick to throw the marble. Tap to pull it back to the glass; hold to gather strength, aim, and let go to throw. Circle first and it curves. The arrow keys throw it and call it back too.',wheel:'Koi in the color you choose.'};let key='',up='garden',had=false,dark=false;
+ onRoom=real=>{gardenStep(real);const night=inGarden()&&!DAWN.at,k=ROOM.place+ROOM.wheel+night+!!gpu;if(k===key)return;const first=!key;key=k;
+  if(night!==dark){if(dark&&inGarden())told.textContent='Light comes down between the lily pads.';dark=night;call.setAttribute('aria-label',dark?'Let the light in':'Call the koi')}
+  const wheel=ROOM.wheel,throws=document.querySelector('[role=group][aria-label=Marble]');if(gpu)c.setAttribute('aria-label',SAYS[wheel?'wheel':dark?'dark':ROOM.place]);if(throws)throws.inert=wheel;$('koido').inert=wheel||!inGarden();c.inert=card.inert=wheel;dial.inert=!wheel;bead.setAttribute('aria-expanded',wheel);tally();
+  if(first)return;if(wheel&&!had){told.textContent='Color wheel.';ring.focus({preventScroll:true})}else if(had&&!wheel){if(ROUND.phase==='over')$('endhead').focus({preventScroll:true});else{bead.focus({preventScroll:true});if(ROUND.phase==='play')told.textContent='Go on. '+Math.ceil(ROUND.left)+' seconds.'}}else if(up!==ROOM.place&&inGarden())told.textContent='The garden.';
+  had=wheel;up=ROOM.place};
+ if(!navigator.gpu)sw.hidden=true;tally()}
 
 
 /* ===== 90-input.js ===== */
@@ -1416,7 +1722,9 @@ function settle(){const n=performance.now();if(b.want&&holder===null){if(!away()
   if(away()){const m=may();if(m===1){if(f.up){b.want=null;b.call={x:f.tx,y:f.ty,t:0}}else{f.called=true;f.path=null;take(id)}}else if(m===2&&f.up)b.want={x:f.tx,y:f.ty,t:0}}
   else if(!f.up&&n-f.born>=CALL){const L=f.log,z=L[L.length-1],a=[...L].reverse().find(p=>n-p[0]>=100)||L[0];if(Math.hypot(z[3]-a[3],z[4]-a[4])<MOVED){f.path=null;f.called=true;take(id)}}}}
 const held=()=>holder!==null&&fing.has(holder)&&!fing.get(holder).up,still=()=>{b.spin=0},drop=id=>{fing.delete(id);if(holder===id){holder=null;still()}},clear=()=>{if(holder!==null)still();fing.clear();holder=null};
-c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();hide();const id=e.pointerId,p=at(e),now=performance.now();drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
+c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();if(!marbleLives())return;const id=e.pointerId,p=at(e),now=performance.now();
+ if(inGarden()){wakeUp(p[0]);dabDown(e)}else hide(); // garden or gauntlet, a hand has the marble by the same rules; in the garden the koi feel the same finger besides (48-stir.js)
+ drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
  try{c.setPointerCapture(id)}catch(_){}
  hand(id,{born:now,touch,near:onMarble(p[2],p[3]),log:[[e.timeStamp,...p]]})});
 c.addEventListener('pointermove',e=>{const id=e.pointerId,p=at(e),f=fing.get(id);
@@ -1431,14 +1739,16 @@ const end=e=>{const id=e.pointerId,f=fing.get(id);if(f&&!f.up){f.up=true;f.shot=
 c.addEventListener('pointercancel',e=>{const f=fing.get(e.pointerId);if(f&&!f.up&&e.pointerId===holder&&Math.hypot(...lift(f.log,e.timeStamp))>FLICK.from*2)end(e);else drop(e.pointerId)});c.addEventListener('lostpointercapture',e=>{const f=fing.get(e.pointerId);if(!f||!f.up)drop(e.pointerId)});
 addEventListener('touchend',wake);addEventListener('contextmenu',e=>e.preventDefault());addEventListener('gesturestart',e=>e.preventDefault());c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 // the keys and VoiceOver: a throw that way, or, when it is out of reach, the same pull back as a tap
-const nudge=(x,y)=>{if(holder!==null)return;if(b.z>REACH){b.want=null;b.call={x:W/2,y:H*.6,t:0};return}b.spin=b.curve=0;const m=seen();letGo([x*1300,y*1300],{shot:0,tx:m.x,ty:m.y})};
+const nudge=(x,y)=>{if(holder!==null||!marbleLives())return;if(b.z>REACH){b.want=null;b.call={x:W/2,y:H*.6,t:0};return}b.spin=b.curve=0;const m=seen();letGo([x*1300,y*1300],{shot:0,tx:m.x,ty:m.y})};
 c.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();wake();hide();nudge(...k)}});
 // for the band only: four fingers at once (not while the marble is held: that is a palm), or the F key, shows how the machine is doing; again hides it
 {let box=null;const show=()=>{if(box){box.remove();box=null;return}box=document.createElement('pre');box.style.cssText='position:absolute;left:50%;top:6%;transform:translateX(-50%);margin:0;padding:8px 10px;background:#000a;color:#9fb0ff;font:12px/1.4 ui-monospace,monospace;pointer-events:none;z-index:9';$('stage').append(box);
   const me=box;let n=stats.drawn,seenN=n,t0=performance.now(),was=t0,worst=0;const tick=now=>{if(box!==me)return;requestAnimationFrame(tick);if(stats.drawn!==seenN){seenN=stats.drawn;worst=Math.max(worst,now-was);was=now}if(now-t0<1000)return;
    box.textContent=`${Math.round((stats.drawn-n)*1000/(now-t0))} frames/s  worst ${Math.round(worst)} ms\n${stats.engine}  step ${rung} of ${LAST}\nchip ${stats.chip>=0?stats.chip.toFixed(1):'-'} ms  ${Math.round(lw*sscale)}x${Math.round(lh*sscale)}`;n=stats.drawn;worst=0;t0=now};requestAnimationFrame(tick)};
  const on=new Set();c.addEventListener('pointerdown',e=>{on.add(e.pointerId);if(on.size===4&&!held())show()});for(const k of['pointerup','pointercancel'])c.addEventListener(k,e=>on.delete(e.pointerId));addEventListener('keydown',e=>{if(e.key==='f'&&!e.metaKey&&!e.ctrlKey)show()})}
-document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)clear()});
+document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden){clear();stirClear()}});
+// the garden's fingers (48-stir.js)
+c.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!(e.buttons&1))dabUp(e);else dabMove(e)});c.addEventListener('pointerup',e=>dabUp(e));for(const k of['pointercancel','lostpointercapture'])c.addEventListener(k,e=>dabUp(e,true));
 // for VoiceOver: buttons that are read out but never seen, and never in the way of a finger or the Tab key
 c.setAttribute('aria-label','A glass marble floating in a box of fluid. Flick it to throw it into the box. Tap to pull it back to the glass; hold to gather strength, aim, and let go to throw. Circle first and it curves. The arrow keys throw it and call it back too.');
 {const g=document.createElement('div');g.setAttribute('role','group');g.setAttribute('aria-label','Marble');g.style.cssText='position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none';

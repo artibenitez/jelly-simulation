@@ -6,11 +6,18 @@ try{const s=Math.floor(+localStorage.getItem('marble-best'));if(s>0&&s<1e4)ROUND
 let played=ROUND.best>0;try{played||=!!localStorage.getItem('marble-played')}catch(e){} // has a round ever been played to its end on this device? Until then the switch asks for it
 const press=()=>ROUND.phase==='play'||ROUND.phase==='last'?clamp(1-ROUND.left/ROUND_LEN,0,1):0,clockText=()=>Math.max(0,ROUND.left).toFixed(2);
 const inHand=()=>{const f=holder===null?null:fing.get(holder);return!!f&&!f.up}; // a finger that has just let go has thrown
+// while the color wheel is up, everything of a round stands behind it: clock, words, hoops, a marble in flight, the song. It goes on from the same spot. A marble in the hand is let go of, not thrown, and its charge is lost: a pause buys no aim
+const roundStands=()=>ROOM.wheel&&/intro|count|play|last/.test(ROUND.phase);let stood=false,stoodAt=0;
+let crown=()=>{}; // what the crown does; Escape does it too
+let onRoom=()=>{}; // called every frame: tells buttons, focus and VoiceOver what the room is; see 86-mode.js
+function holdRound(on){stood=on;if(on){clear();tuneStop(.12);stoodAt=performance.now();return}
+ b.thrown+=performance.now()-stoodAt;if(ROUND.phase==='play')soon(()=>{if(ROUND.phase==='play'&&!roundStands())tuneStart(ROUND_LEN-ROUND.left)})}
 let onRound=()=>{}; // tells the card, the switch and VoiceOver; see 47-share.js
 const figure=()=>3-Math.min(2,Math.floor(ROUND.age/FIGURE)); // which one stands there now, in 'count'
 function noHoop(){if(hoop&&!hoop.won){pop(.4,calm?0:350,.5);hoop=null}}
 function roundTo(p){ROUND.phase=p;ROUND.age=0;
  if(p==='intro'){ROUND.left=ROUND_LEN;ROUND.record=ROUND.shut=false;score=SCORE.n=scoreOn=0;SCORE.broke=true;SCORE.age=9;verse=0;hoop=null;soon(boot)}
+ 
  if(p==='intro'||p==='off')tuneStop(.15);if(p==='count')soon(()=>pip(3));
  if(p==='play'){wait=0;tuneStart()}
  if(p==='last'){tuneStop(.25);timeUp();if(inHand()||!hoop&&SCORE.broke){ROUND.shut=true;noHoop()}}
@@ -19,7 +26,8 @@ function roundTo(p){ROUND.phase=p;ROUND.age=0;
 // hoops come while the clock runs; with no round at all only in the tests, which play on without end
 const hoopsCome=()=>ROUND.phase==='play'||ROUND.phase==='off';
 // s: real seconds since the last frame, by the wall clock, so a slow phone gets no longer round; a page put away stands still
-function roundStep(s){if(ROUND.phase==='off')return;if(!(s>0)||s>.5)s=0;const before=ROUND.phase==='count'?figure():0;ROUND.age+=s;
+let onTeach=()=>{}; // 47-share.js
+function roundStep(s){onTeach();if(roundStands()!==stood)holdRound(!stood);if(ROUND.phase==='off'||stood)return;if(!(s>0)||s>.5)s=0;const before=ROUND.phase==='count'?figure():0;ROUND.age+=s;
  if(ROUND.phase==='intro'&&ROUND.age>=INTRO)roundTo('count');
  else if(ROUND.phase==='count'){if(ROUND.age>=COUNT)roundTo('play');else if(figure()<before)pip(figure())}
  else if(ROUND.phase==='play'){const was=ROUND.left;ROUND.left=Math.max(0,was-s);const n=Math.ceil(ROUND.left);if(n<Math.ceil(was)&&n<=5&&n>0)tick(n);if(!ROUND.left)roundTo('last');else tuneTo(ROUND_LEN-ROUND.left)}

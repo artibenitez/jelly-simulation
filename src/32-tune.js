@@ -69,8 +69,8 @@ function playNote([beat,m,len,v,kind,pan=0],T){if(kind==='cut'){const g=tune.all
  else if(kind==='kick')osc('sine',f*2.6,v*.62,.24,.002,f*.85);
  else if(kind==='rise')osc('sawtooth',f,v*.07,L,L*.97,f*2);
  else{const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain(),l=kind==='snap'?.10:.05;s.buffer=noise;z.type='highpass';z.frequency.value=kind==='snap'?2600:6500;a.gain.setValueAtTime(v,T);a.gain.exponentialRampToValueAtTime(.0001,T+l);s.connect(z).connect(a).connect(g);s.start(T);s.stop(T+l+.02)}}
-// starts when the clock starts; tuneTo is told the clock every frame and writes the next bit of the score, a quarter second ahead, so a phone put away or a round left early leaves nothing hanging
-function tuneStart(){if(!on||!ac||ac.state!=='running')return;tuneStop(.05);tune={...tuneDesk(),rows:score16(),i:0,t0:ac.currentTime+.03}}
+// starts when the clock starts, or in the middle, sec seconds in, when a round goes on after standing still: long notes that would be sounding there are taken up again for what is left of them; tuneTo is told the clock every frame and writes the next bit of the score, a quarter second ahead, so a phone put away or a round left early leaves nothing hanging
+function tuneStart(sec=0){if(!on||!ac||ac.state!=='running')return;tuneStop(.05);tune={...tuneDesk(),rows:score16(),i:0,t0:ac.currentTime+.03-sec};if(sec>0){const at=sec/TUNE_BEAT,r=tune.rows,k=r.findIndex(x=>x[0]>=at),old=r.slice(0,k<0?r.length:k).filter(x=>x[2]>=2&&x[0]+x[2]>at+.5).map(([a,m,l,...q])=>[at,m,a+l-at,...q]);tune.rows=[...old,...r.slice(k<0?r.length:k)]}}
 function tuneTo(sec){if(!tune)return;const at=ac.currentTime-tune.t0;if(Math.abs(at-sec)>.12)tune.t0=ac.currentTime-sec;while(tune.i<tune.rows.length&&tune.rows[tune.i][0]*TUNE_BEAT<sec+.25){const r=tune.rows[tune.i++],T=tune.t0+r[0]*TUNE_BEAT;if(T>ac.currentTime-.05)playNote(r,Math.max(T,ac.currentTime))}}
 // a score: the tune steps back for half a second, the bass and the drum go on. Called from cheer()
 function tuneDuck(){if(!tune)return;const g=tune.duck.gain,T=ac.currentTime;g.cancelScheduledValues(T);g.setTargetAtTime(.35,T,.02);g.setTargetAtTime(1,T+.45,.18)}

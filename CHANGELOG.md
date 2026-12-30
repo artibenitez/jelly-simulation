@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0, the garden (2026-12-30)
+- One room, a garden and a game: the crown starts and ends the gauntlet on the spot, the jewel opens the color wheel over it. The marble is there in both. (A box that turned to show three sides was tried in the studio and taken out, with the words "Play 30 seconds"; the lamp and the crown on the switch breathe until a first round has been played.)
+- The garden: fourteen koi, each with a boldness of its own. A slow finger or soft taps call them, a hard flick drives the near ones off, and so does the marble flying hard past them. A finger leaves no trace on the water and makes no sound. The marble answers a finger by the same rules as in the gauntlet: a tap anywhere brings it back; on its way back it frightens nobody. It opens almost dark, the koi asleep; the first touch brings the light, with a sound of its own.
+- Light: sunbeams between lily pads, from one map of the surface. The pads are bodies: they float, drift, and tip under the marble, with a wet slap. They change no fair throw.
+- The gauntlet has five koi, still noticing nothing. Behind the wheel a round stands still, and it goes on after it. GRAB, SPIN, FLICK come with 3, 2, 1.
+- New words and buttons for VoiceOver. A new picture for messages (preview-2.jpg).
+
 ## 1.6.3, for Safari 26 (2026-12-29)
 - Over the plain marble: kinder words, and the reason in small print.
 - For Safari on iOS 26: no override constants, no names that start with an underscore; errors of the graphics chip are heard there too, and #check tells which line of which program was refused.
