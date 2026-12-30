@@ -1404,7 +1404,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
   var E=bg.x*.55*(1.-rm)+.05+lam*lam*.42+exp(-r2*5.5)*.13+rm*(.18+.50*max(dot(normalize(q+.001),vec2f(-.5,-.8)),0.))+smoothstep(.985,.996,dot(n,normalize(vec3f(-.40,-.54,-.74))))*1.1;
   // spun: a spiral of three bright arms in the glass and nowhere else, turning the way the marble turns, clockwise or counterclockwise, its arms trailing; a dark twin behind each
   if(spa>.03){let sg=sign(u.SP.x);let rr=sqrt(r2);let ph=3.*(atan2(q.y,q.x)-u.SP.y+sg*1.25*rr);let k=min(spa*1.6,1.)*smoothstep(.10,.34,rr)*smoothstep(1.,.86,rr);let c1=.5+.5*cos(ph);let c2=.5+.5*cos(ph+sg*1.15);E=E*(1.-.62*k*pow(c2,3.))+k*(.95*pow(c1,8.)+.20*pow(c1,2.5));}
-  {let s=sun(u.wb.xyz-vec3f(0.,R,0.));E+=u.padO[2].w*s*1.1*pow(max(dot(n,-normalize(vec3f(u.padO[2].x,1.,u.padO[2].y+.25))),0.),1.5);} // the sun on its back, when it lies in it
+  {let s=sun(u.wb.xyz-vec3f(0.,R,0.));E+=u.padO[2].w*s*.75*pow(max(dot(n,-normalize(vec3f(u.padO[2].x,1.,u.padO[2].y+.25))),0.),1.5);} // the sun on its back, when it lies in it
   E*=.22+.78*min(mar*1.7,1.); // in the dark garden it is an ember, and it breathes
   E=(E+max(u.HT.w-.5,0.)*.35)*(1.-.45*dz);let A=smoothstep(1.,.95,sqrt(r2))*(1.-ho*step(th,tm));red*=1.-A;I=mix(I,max(E,veil*max(dz,0.)*.9),A);C=mix(C,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);T=mix(T,1.,A);}
  // the pads, before or behind the marble; never over the hoop, and pale in front of its glow
