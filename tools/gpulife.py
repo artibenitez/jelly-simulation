@@ -11,7 +11,7 @@ exec(compile(head.replace("    g.goto(","    g.add_init_script(SPY);g.goto(")+''
     def ok(n,v,t=''):
         print('ok  ' if v else 'FAIL',n,t);v or bad.append(n)
     L=lambda:g.evaluate('__live()');step=lambda ms=2500:g.wait_for_timeout(ms)
-    step(7000);a=L();print('at first',a)
+    step(7000);g.evaluate('window.__rung(0)');step();a=L();print('at first, on the top rung',a)
     for i in range(3):
         g.set_viewport_size({'width':844,'height':390});step();wide=L();g.set_viewport_size({'width':393,'height':760});step()
     ok('turned six times: as many as before',L()==a,[a,wide,L()])

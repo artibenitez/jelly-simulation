@@ -1,10 +1,12 @@
 # Changelog
 
 ## Studio, not released: harder, faster, louder (2026-12-29)
-- A far stronger arm: half a load is what a full one was, a full one crosses the box in under a tenth of a second and leaves a white hot thread. One exact law of drag and weight for every throw.
+- A stronger arm, about twice the old one at full load; a full throw leaves a white hot thread. One exact law of drag and weight for every throw.
 - A tap pulls the marble back to the glass in about a quarter of a second, by a real force through the fluid.
 - The gauntlet: still hoops for ten seconds, then they set off, cross the room, and circle in depth. The marble bounces off a moving rim by the rim's own speed.
-- 3, 2, 1 before the clock starts, and a song of our own, thirty seconds long.
+- 3, 2, 1 before the clock starts, and a song of our own, thirty seconds long: John's, with Ringo's build up, Paul's answer and a machine groove at the end.
+- Spin shows on the marble alone, a spiral that turns the way it spins.
+- Cleaned: leftovers of topspin and backspin, dead code, eleven retired tools.
 - The end screen fits any window; the address stands at the bottom middle.
 
 ## 1.5.0, The Koi Gauntlet (2026-12-29)
