@@ -209,76 +209,83 @@ let tired=0,tiredT=0;
 function fresh(kind,f){if(kind[0]!=='w'&&kind[0]!=='z')return 1;const T=performance.now()/1000;tired*=Math.exp(-Math.max(0,T-tiredT)/1.6);tiredT=T;const k=1/(1+1.15*tired*tired);tired+=.45+.55*f;return k}
 
 /* ===== 32-tune.js ===== */
-// ---------- the tune of a round, Paul's second take: "Leaving the ground". Fifteen bars at 120 beats a minute are thirty seconds to the hair; every second of the clock falls on a beat
-// The hook has two big leaps in a row: up a fifth, one step back, up a sixth, and there it hangs: G D C A. Stars first (0-6 s: a celesta says those four notes, slowly, over a harp), then the tune over a light gallop (6-14 s, F), then a whole tone higher with everything flying (14-22 s, G), then only its head, shorter and shorter, on a stair of chords that never turns back (22-30 s). Cut on the held dominant, one step before home
-// F and G both hold every note the scores ring in (C, D, E, G, A), and it is tuned to them (520 Hz, not 523)
+// ---------- the tune of a round: "The Koi Gauntlet", by the four of us. Fifteen bars at 120 beats a minute are thirty seconds: a second of the clock is two beats
+// John: the shout (F# E F# A), the five-note riff that gallops against four beats, the harmony that leaves by the window (I, IV, flat VI, flat VII, and up a minor third) and the ladder at the end
+// Ringo: the drums that grow up. A heartbeat, a trot at 6 s, a gallop at 10, and the turns where the rings change: 10, 14 and 20 s. Paul: the four notes that answer (up a fifth, a step back, up a sixth) and the bass that dances
+// From 20 s a straight machine groove takes over: a round bass that repeats, the riff bubbling through one filter that opens, floating pads, and the shout sung by something that is nearly a voice. Our own notes throughout
 // the score is made of plain rows: [beat, midi note, beats long, loudness 0..1, voice, pan]
-const BEAT=.5,END=60,TUNED=520/523.251;
-// two faders, one for tune and glitter, one for the floor, a mark every five beats, ridden after measuring so that it only ever grows
-const WHEEL=[.88,.90,.88,.96,.94,.93,.93,.93,.93,1.02,.94,.80,.72],FLOOR=[.88,.88,.88,.93,.91,.90,.90,.90,.90,.95,.88,.76,.68],ride=(F,at)=>{const x=clamp(at/5,0,11.999),i=Math.floor(x);return F[i]+(F[i+1]-F[i])*(x-i)};
-const HOOK=[[0,67,1.5],[1.5,74,.5],[2,72,.5],[2.5,81,1.5],[4,79,.5],[4.5,77,.5],[5,74,1],[6,76,2]],ANSWER=[[0,67,1.5],[1.5,74,.5],[2,72,.5],[2.5,81,1],[3.5,82,.5],[4,84,.5],[4.5,83,.5],[5,79,1],[6,84,2]],
- FLIGHT=[[0,82,1.5],[1.5,79,.5],[2,84,1.5],[3.5,81,.5],[4,86,1.5],[5.5,83,.5],[6,81,2]],TUNEHEAD=[9,16,14,23]; // the hook's four notes, counted from the root under them
-// [beat, beats, root, third] of every chord. Four and one, flat seven and five; the lift; flat six, flat seven, home; the stair
-const CHORDS=[[0,4,46,4],[4,4,45,3],[8,4,48,5],[12,2,46,4],[14,2,41,4],[16,2,39,4],[18,2,48,4],[20,2,46,4],[22,2,45,3],[24,2,43,4],[26,2,38,4],
- [28,2,48,4],[30,2,43,4],[32,2,41,4],[34,2,50,4],[36,2,39,4],[38,2,41,4],[40,2,43,4],[42,2,50,4],[44,2,36,4],[46,2,38,4],[48,2,39,4],[50,2,41,4],[52,1,43,4],[53,1,45,4],[54,1,46,4],[55,1,48,4],[56,4,50,4]];
-function score16(){const n=[],high=k=>k==='lead'||k==='bell'||k==='harp'||k==='glit',put=(at,m,len,v,k,pan=0)=>n.push([at,m,Math.min(len,END-at),v*ride(high(k)?WHEEL:FLOOR,at),k,pan]),wide=(i,w)=>(i%2?1:-1)*w;
- const sing=(at,T,up,v,oct)=>{for(const[t,m,l]of T){put(at+t,m+up,l*.97,v,'lead');if(oct)put(at+t,m+up+(oct>1?12:-12),l*.95,v*.42,'lead',oct>1?.3:-.3)}},run=(at,from,steps,count,v)=>{let m=from;for(let i=0;i<count;i++){put(at+i/count*steps[0],m,.5,v*(.6+.4*i/count),'harp',-.5+i/count);m+=steps[1+i%(steps.length-1)]}};
- for(const[at,len,r,t]of CHORDS){const up=r<44?12:0,c=[r+up+12,r+up+12+t,r+up+19];
-  if(at<12){c.forEach((m,i)=>put(at,m,len*1.15,.20,'pad',wide(i,.4)));put(at,r,len,.24,'pad');[0,7,12,12+t,19,12+t,12,7].forEach((o,i)=>put(at+i*len/8,r+up+o,1.2,.20+.004*at,'harp',-.35+.1*i))}
-  else{const f=at>=28,g=at>=44,k=(at-12)/48;
-   // a bass that dances: root, up an octave, down to the fifth, root again before the beat
-   for(let b=0;b<len;b+=2){const l=Math.min(2,len-b);for(const[x,o,v]of[[0,0,.55],[.5,12,.30],[.75,7,.34],[1,0,.46],[1.5,12,.32],[1.75,7,.30]])if(x<l)put(at+b+x,r+o,x%1?.24:.42,v*(.8+.35*k),'bass')}
-   // strings: long, short short. In full flight the gaps close
-   for(let b=0;b<len;b++){put(at+b,c[0],.42,.34,'string',-.3);put(at+b+.5,c[1],.20,.26,'string',.3);put(at+b+.75,c[2],.20,.30,'string',.3);if(f)put(at+b+.25,c[2],.18,.18+.10*k,'string',-.2);if(g&&at<52)put(at+b+.5,c[0]+12,.18,.22,'string',0)}
-   c.forEach((m,i)=>put(at,m,len*.98,(f?.24:.12)+(g?.06:0),'brass',wide(i,.35)));
-   put(at,r<42?r:r-12,.8,f?.50:.30,'timp')}}
- // stars: the four notes, and the question they leave
- [[0,67,2],[2,74,2],[4,72,1],[5,81,3],[8,79,1],[9,76,1.5]].forEach(([t,m,l])=>{put(t,m,l,.55,'bell');put(t+.75,m+12,1,.13,'bell',.5)});[[1,91],[3.5,98],[6.5,93],[8.5,96]].forEach(([t,m],i)=>put(t,m,1,.10,'glit',wide(i,.7)));
- run(10,60,[2,2,2,3,2,3],12,.42);
- // the tune, light on its feet
- sing(12,HOOK,0,.50,0);sing(20,ANSWER,0,.54,0);[12,16,20,24].forEach((t,i)=>{put(t,[89,86,89,91][i],1.5,.12,'glit',wide(i,.6));put(t+2.5,[93,91,94,93][i],1,.10,'glit',wide(i+1,.6))});
- run(26.5,62,[1.5,2,2,3,2],12,.50);
- // off the ground: a whole tone up, sung in two octaves
- sing(28,HOOK,2,.56,1);sing(36,FLIGHT,0,.60,1);for(let i=0;i<16;i++)put(28+i,[98,95,91,95][i%4],.5,.10,'glit',wide(i,.6));for(let i=0;i<32;i++)put(28+i/2,0,.1,i%2?.17:.09,'tap',.2);
- run(42.5,62,[1.5,2,2,3,2],12,.56);
- // the stair: down to the ground once more, and up without a step back, C D E flat F G A B flat C. The head of the hook in two beats, then in one; at the top the note that leans on home, and it is cut
- const step={36:48,38:50,39:51,41:53,43:55,45:57,46:58,48:60};
- for(const[at,len,r]of CHORDS.filter(c=>c[0]>=44&&c[0]<56)){const o=step[r],twin=at<50?12:-12,v=.60+.012*(at-44);if(len===2)[[0,.75],[.75,.25],[1,.5],[1.5,.5]].forEach(([t,l],i)=>{put(at+t,o+TUNEHEAD[i],l,v,'lead');put(at+t,o+TUNEHEAD[i]+twin,l,v*.45,'lead',-.3)});
-  else[[0,.25,1],[.25,.25,2],[.5,.5,3]].forEach(([t,l,i])=>{put(at+t,o+TUNEHEAD[i],l,v,'lead');put(at+t,o+TUNEHEAD[i]+twin,l,v*.45,'lead',-.3)})}
- [[0,84,.5],[.5,86,.5],[1,84,.5],[1.5,86,.5],[2,88,.5],[2.5,86,.5],[3,90,1]].forEach(([t,m,l])=>{put(56+t,m,l,.74,'lead');put(56+t,m-12,l,.32,'lead',-.3)});
- for(let i=0;i<32;i++)put(44+i/2,0,.1,(i%2?.20:.12)+.004*i,'tap',.2);for(let i=0;i<16;i++)put(52+i/2,0,.1,.10+.012*i,'tap',-.2);
- for(let i=0;i<16;i++)put(44+i/2,[91,95,98,95][i%4],.4,.10+.004*i,'glit',wide(i,.6));
- for(let i=0;i<24;i++)put(52+i/6,[62,66,69,72,74,78][i%6]+(i>11?12:0),.3,.24+.008*i,'harp',wide(i,.5));for(let i=0;i<32;i++)put(56+i/8,[62,64,66,67,69,71,72,74][i%8]+12*Math.floor(i/8)-(i>23?12:0),.3,.34+.008*i,'harp',-.6+i/27);
- for(let i=0;i<16;i++)put(52+i/4,[31,33,34,36][i>>2],.3,.26+.012*i,'timp');for(let i=0;i<24;i++)put(56+i/6,38,.3,.30+.016*i,'timp');
- put(END-.02,0,.1,0,'cut');return n.sort((a,b)=>a[0]-b[0])}
-// how near it stands, 0 far off among the stars, 1 all around you
-const nearBy=beat=>clamp(beat/40,0,1);
+const TUNE_BEAT=.5,TUNE_END=60,LEVEL=.38;
+function score16(){const n=[],D=50,RIFF=[0,7,14,9,12],ANSWER=[[0,0,1.5],[1.5,7,.5],[2,5,.5],[2.5,14,1.4]],SHOUT=[16,14,16,19];
+ const SONG=[[0,16,1],[1,14,.5],[1.5,16,.5],[2,19,2],[4,23,1.5],[5.5,21,.5],[6,17,1],[7,19,1],[8,15,1],[9,17,.5],[9.5,19,.5],[10,24,2],[12,26,1.5],[13.5,24,.5],[14,22,1],[15,17,1]];
+ const RIDE=[1.20,1.67,1.29,0.89,0.98,1.05,1.12,1.46,1.17,0.86,1.12,1.04,1.04]; // a fader, a mark every five beats, set after measuring, so that it only ever grows
+ const put=(at,m,len,v,k,pan=0)=>{const x=clamp(at/5,0,11.999),i=Math.floor(x);if(at<TUNE_END-.01)n.push([at,m,Math.min(len,TUNE_END-at),v*(RIDE[i]+(RIDE[i+1]-RIDE[i])*(x-i)),k,pan])};
+ // chords: [beat, root above D]
+ const CH=[[0,0],[4,5],[8,7],[12,0],[16,5],[20,8],[24,10],[28,3],[32,8],[36,11],[38,13],[40,6],[44,8],[48,10],[50,12],[52,14],[53,16],[54,17],[55,18],[56,19]],root=b=>{let r=0;for(const[t,x]of CH)if(t<=b+1e-6)r=x;return r},low=r=>r>8?r-12:r;
+ const run=(at,r,v,len=1)=>[0,4,7,9,12,16,19,21].forEach((s,i)=>put(at+i*len/8,D+12+r+s,.25,v*(.6+.05*i),'harp',-.5+i/8));
+ const timp=(at,bars,P,v)=>{for(let b=0;b<bars*4;b+=4)for(const[x,o,q]of P)put(at+b+x,D-12+low(root(at+b+x))+o,.5,v*q,'timp')};
+ // 0 to 6 s: stars. A heart far below, a slow harp, and (George's idea) the shout alone at half speed on one far bell, a faint echo two octaves above. Then Paul's four notes, sung softly. One quick run of the harp sweeps into the tune, and comes back once, before the lift
+ timp(0,3,[[0,0,1],[.5,0,.6]],.42);
+ for(const[t,m,l]of[[0,16,2],[2,14,1],[3,16,1],[4,19,2.6]]){put(t,D+m+12,l*1.05,.46,'bell');put(t+.75,D+m+36,.6,.06,'bell',.5)}[[7,69,1.4],[8.5,76,.5],[9,74,.5],[9.5,83,2]].forEach(([t,m,l])=>put(t,m,l,.36,'lead'));
+ for(let i=0;i<12;i++)put(i+.5,D+12+root(i)+[0,7,14,16][i%4],1.4,.24,'harp',i%2?.4:-.4);run(11,7,.24);
+ // 6 to 14 s: the tune. It trots for two bars, then it gallops
+ for(const[t,m,l]of SONG)put(12+t,D+m,l*.96,t<8?.46:.52,'lead');timp(12,2,[[0,0,1],[.5,0,.5],[2,7,.7],[2.5,7,.4]],.44);timp(20,2,[[0,0,1],[.5,0,.4],[.75,0,.5],[1,0,.7],[2,7,.9],[2.5,7,.4],[2.75,7,.5],[3,0,.7],[3.5,7,.45],[3.75,7,.5]],.46);
+ run(27,10,.34);
+ // 14 to 20 s: a minor third up, everybody. Two bars of the shout, then the answer, sung out
+ for(const[t,m,l]of SONG.slice(0,8)){put(28+t,D+3+m,l*.96,.56,'lead');put(28+t,D-9+m,l*.96,.24,'brass')}for(const[t,m,l]of ANSWER){put(36+t,D+11+m,l,.58,'lead');put(36+t,D+23+m,l,.24,'bell',.3)}
+ timp(28,3,[[0,0,1],[.5,0,.4],[.75,0,.5],[1,0,.7],[2,7,.9],[2.5,7,.4],[2.75,7,.5],[3,0,.7],[3.5,7,.45],[3.75,7,.5]],.50);
+ for(let b=28;b<40;b++)if(b%2)put(b,0,.12,.24,'snap');for(let i=0;i<24;i++)put(28+i/2,0,.08,i%2?.13:.07,'hat',.2);
+ // the riff: a light gallop first, then bubbling sixteenths. Its count never starts again, so it never lands on the same foot
+ let k=0;for(let b=12;b<TUNE_END;b++)for(const o of b<40?[0,.5,.75]:[0,.25,.5,.75])put(b+o,D+12+low(root(b+o))+RIFF[k++%5],b<40?(o?.24:.45):.30,b<40?(.20+.005*(b-12))*(o?.8:1):.34+.006*(b-40),b<40?'gallop':'bubble',b<40?0:k%2?.35:-.35);
+ // chords: brass on the way up, floating pads from 20 s
+ for(let i=3;i<CH.length;i++){const[t,r]=CH[i],l=(CH[i+1]?.[0]??TUNE_END)-t;[0,4,7].forEach((x,j)=>put(t,D+low(r)+x+(t<40?0:12),l*(t<40?.97:1.06),t<40?.15+.004*(t-12):.30,t<40?'brass':'pad',(j-1)*.4))}
+ // the bass: long, then dancing in octaves, then one round figure that goes round and round
+ for(let b=12;b<28;b+=2)put(b,D-12+low(root(b)),1.6,.42,'bass');for(let b=28;b<40;b+=2)for(const[x,o,v]of[[0,0,.55],[.5,12,.32],[.75,7,.34],[1,0,.48],[1.5,12,.34],[1.75,7,.30]])put(b+x,D-12+low(root(b+x))+o,x%1?.24:.42,v,'bass');
+ for(let b=40;b<TUNE_END;b+=4)for(const[x,o,l]of[[0,0,.7],[.75,0,.25],[1,12,.45],[1.5,7,.5],[2,0,.7],[2.75,9,.25],[3,12,.45],[3.5,7,.5]])put(b+x,D-12+low(root(b+x))+o,l,.60,'round');
+ // 20 to 30 s: a straight beat under it all
+ for(let b=40;b<TUNE_END;b++){put(b,33,.4,.62+.006*(b-40),'kick');if(b%2)put(b,0,.12,.28+.006*(b-40),'snap');for(let i=0;i<4;i++)if(i%2===0||b>=48)put(b+i/4,0,.08,(i===2?.20:.08)+.003*(b-40),'hat',i%2?.4:-.2)}
+ // the voice in the machine: the shout, the answer, the shout on every step of the ladder, shorter and shorter, and one long note that leans on home
+ [[0,1],[1,.5],[1.5,.5],[2,1.8]].forEach(([t,l],i)=>put(40+t,D+6+SHOUT[i],l*.97,.60,'voice'));for(const[t,m,l]of ANSWER)put(44+t,D+8+m,l*.97,.62,'voice');
+ for(const at of[48,50]){const r=root(at);SHOUT.forEach((m,i)=>{put(at+i*.5,D+m+low(r),.47,.64,'voice');put(at+i*.5,D+12+m+low(r),.4,.20,'bell',.4)})}
+ for(let at=52;at<56;at++){const r=root(at)-12;SHOUT.forEach((m,i)=>put(at+i*.25,D+m+r,.24,.68,'voice'));put(at,D+24+r+7,.8,.22,'bell',-.4)}
+ put(56,D+21,4,.76,'voice');for(let i=0;i<16;i++)put(56+i/4,D+19+[0,2,7,12][i%4],.3,.20+.012*i,'bell',i%2?.5:-.5);
+ for(let i=0;i<32;i++)put(56+i/8,D-5,.2,.18+.013*i,'timp');put(48,D-5,12,.40,'rise');
+ put(TUNE_END-.02,0,.1,0,'cut');return n.sort((a,b)=>a[0]-b[0])}
 let tune=null;
-function starRoom(){const n=Math.floor(ac.sampleRate*3.6),b=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){const t=i/n;l+=(Math.random()*2-1-l)*(.55-.42*t);d[i]=l*(1-t)**2.6*(i<900?i/900:1)}}const v=ac.createConvolver();v.buffer=b;return v}
+// what the voices share, so that a phone has little to do: the big dark room, the filter of the bubbles, a slow phaser for the pads, a mouth for the voice, and a lid each for gallop and brass
+function tuneDesk(){const G=(v,to)=>{const g=ac.createGain();g.gain.value=v;if(to)g.connect(to);return g},Z=(type,f,Q,to)=>{const z=ac.createBiquadFilter();z.type=type;z.frequency.value=f;z.Q.value=Q;if(to)z.connect(to);return z};
+ const all=G(LEVEL,out),duck=G(1,all),dry=Z('peaking',1000,.5,duck),floor=G(1,all),wet=G(.85),n=Math.floor(ac.sampleRate*3.2),b=ac.createBuffer(2,n,ac.sampleRate),conv=ac.createConvolver();dry.gain.value=-3;
+ for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){const t=i/n;l+=(Math.random()*2-1-l)*(.55-.42*t);d[i]=l*(1-t)**2.6*(i<900?i/900:1)}}conv.buffer=b;wet.connect(conv).connect(duck);
+ const to=send=>{const g=G(1,dry);g.connect(G(send,wet));return g},bubble=Z('lowpass',500,5,to(.25)),gallop=Z('lowpass',2200,.7,to(.28)),brass=Z('lowpass',1300,.6,to(.45)),pad=G(1),pads=to(.55),lfo=ac.createOscillator(),sway=G(500);
+ let x=pad;lfo.frequency.value=.22;lfo.connect(sway);for(const f of[500,900,1500,2300]){const a=Z('allpass',f,.6);sway.connect(a.detune);x.connect(a);x=a}pad.connect(pads);x.connect(pads);lfo.start();
+ const voice=G(1),said=to(.40),mouth=[[700,7,1],[1150,9,.8],[2600,9,.45]].map(([f,Q,g])=>{const z=Z('bandpass',f,Q,G(g*2.2,said));voice.connect(z);return z});const body=Z('lowpass',420,.7,G(.55,said));voice.connect(body);
+ return{all,duck,dry,floor,wet,lfo,bubble,gallop,brass,pad,voice,mouth}}
 function playNote([beat,m,len,v,kind,pan=0],T){if(kind==='cut'){const g=tune.all.gain;g.setValueAtTime(LEVEL,T);g.linearRampToValueAtTime(.0001,T+.03);return}
- const f=440*TUNED*2**((m-69)/12),L=Math.max(.04,len*BEAT),near=nearBy(beat),g=ac.createGain(),wet=ac.createGain(),low=kind==='bass'||kind==='timp';let to=g;if(pan&&ac.createStereoPanner){to=ac.createStereoPanner();to.pan.value=clamp(pan,-1,1);g.connect(to)}to.connect(low?tune.floor:tune.dry);to.connect(wet).connect(tune.wet);wet.gain.value={bass:.05,timp:.16,string:.22,lead:.42,brass:.40,tap:.12}[kind]??.95-.35*near;
- const env=(vol,l,up,hold)=>{const a=ac.createGain(),p=a.gain;p.setValueAtTime(.0001,T);p.exponentialRampToValueAtTime(Math.max(.0002,vol),T+Math.min(up,l*.6));if(hold)p.setTargetAtTime(vol*.72,T+up,.25);if(hold){p.setTargetAtTime(.0001,T+l,.035)}else p.exponentialRampToValueAtTime(.0001,T+l);a.connect(g);return a};
- const osc=(type,f0,vol,l=L,up=.004,f1=f0)=>{const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,T);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,T+l);o.connect(env(vol,l,up));o.start(T);o.stop(T+l+.02)};
- // a bowed or blown voice: saws through a filter that opens with the breath
- const bow=(fs,vol,open,up,shake)=>{const z=ac.createBiquadFilter(),a=env(vol,L,up,true);z.type='lowpass';z.Q.value=.7;z.frequency.setValueAtTime(f*1.6,T);z.frequency.linearRampToValueAtTime(Math.min(9000,f*open),T+Math.min(.16,L*.6));z.connect(a);let q=null;if(shake&&L>.4){const w=ac.createOscillator();q=ac.createGain();w.frequency.value=5.6;q.gain.setValueAtTime(0,T);q.gain.linearRampToValueAtTime(f*.0075,T+Math.min(L,.55));w.connect(q);w.start(T);w.stop(T+L+.13)}
-  for(const[type,k,x]of fs){const o=ac.createOscillator(),y=ac.createGain();o.type=type;o.frequency.value=f*k;y.gain.value=x;if(q)q.connect(o.frequency);o.connect(y).connect(z);o.start(T);o.stop(T+L+.13)}};
- if(kind==='lead')bow([['sawtooth',1,.6],['sawtooth',1.005,.45],['triangle',1,.5]],v*.30,5.5,.03,true);
- else if(kind==='string')bow([['sawtooth',1,.8]],v*.30,3.6,.012);
- else if(kind==='brass')bow([['sawtooth',1,1]],v*.26,2.4+1.6*near,Math.min(.35,L*.4));
- else if(kind==='bell'){osc('sine',f,v*.34,L+1.2);osc('sine',f*3.98,v*.10,.35,.001);osc('triangle',f*2,v*.05,L*.8)}
- else if(kind==='harp'){osc('triangle',f,v*.36,L+.06+.32*(1-near),.002);if(near<.9)osc('sine',f*2.01,v*.08,.16,.001)}
- else if(kind==='glit'){osc('sine',f*2,v*.32,.5-.2*near,.001)}
- else if(kind==='pad'){osc('triangle',f,v*.26,L,L*.35);osc('sine',f*1.003,v*.20,L,L*.5)}
- else if(kind==='bass'){osc('triangle',f,v*.55,L+.05,.005);osc('sawtooth',f*2,v*.055,L*.8,.004);osc('sine',f*3,v*.06,.06,.001)}
- else if(kind==='timp'){osc('sine',f*1.12,v*.75,.34,.003,f);osc('triangle',f*2.9,v*.10,.07,.001,f*2)}
- else{const s=ac.createBufferSource(),z=ac.createBiquadFilter();s.buffer=noise;z.type='highpass';z.frequency.value=5200;s.connect(z).connect(env(v,.06,.001));s.start(T);s.stop(T+.08)}}
+ const f=440*520/523.251*2**((m-69)/12),L=Math.max(.04,len*TUNE_BEAT),near=clamp(beat/TUNE_END,0,1),bus=tune[kind],g=ac.createGain(),low=/timp|bass|round|kick/.test(kind);let to=g;if(pan&&ac.createStereoPanner){to=ac.createStereoPanner();to.pan.value=pan;g.connect(to)} // tuned to the notes the scores ring in
+ if(bus)to.connect(bus);else{to.connect(low?tune.floor:tune.dry);const w=ac.createGain();w.gain.value=low?.10:/snap|hat/.test(kind)?.18:1-.55*near;to.connect(w).connect(tune.wet)}
+ const osc=(type,f0,vol,l=L,up=.004,f1=f0)=>{const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,T);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,T+l);a.gain.setValueAtTime(.0001,T);a.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),T+Math.min(up,l*.9));a.gain.exponentialRampToValueAtTime(.0001,T+l);o.connect(a).connect(g);o.start(T);o.stop(T+l+.02)};
+ // a note that is held, by a few oscillators at once: up, stays, and off
+ const hold=(types,vol,up,into=g)=>{const a=ac.createGain(),u=Math.min(up,L*.45),off=Math.min(.10,L*.3);a.gain.setValueAtTime(0,T);a.gain.linearRampToValueAtTime(vol,T+u);a.gain.linearRampToValueAtTime(vol*.8,T+L-off);a.gain.linearRampToValueAtTime(0,T+L);a.connect(into);return types.map(([t,d])=>{const o=ac.createOscillator();o.type=t;o.frequency.value=f*d;o.connect(a);o.start(T);o.stop(T+L+.02);return o})},lid=(hz,Q=.7)=>{const z=ac.createBiquadFilter();z.type='lowpass';z.Q.value=Q;z.frequency.value=hz;z.connect(g);return z};
+ if(kind==='lead')hold([['triangle',1],['sawtooth',1.003],['sawtooth',.997]],v*.24,.03,lid(900+f*1.5+1500*near));
+ else if(kind==='voice'){const[a,o]=hold([['sawtooth',1.002],['sawtooth',.998]],v*.38,.025);for(const x of[a,o]){x.frequency.setValueAtTime(f*.955,T);x.frequency.exponentialRampToValueAtTime(f*(x===a?1.002:.998),T+.06)} // it slides up into every note, and the mouth goes from round to wide
+  const V=[[430,800,2500],[720,1150,2600],[330,2000,2900],[560,900,2600]],q=V[Math.round(beat*4)%4],w=V[(Math.round(beat*4)+1)%4];tune.mouth.forEach((z,i)=>{z.frequency.setTargetAtTime(q[i],T,.02);z.frequency.setTargetAtTime(w[i],T+L*.45,Math.max(.04,L*.18))})}
+ else if(kind==='bubble'){tune.bubble.frequency.setTargetAtTime(480*14**clamp((beat-40)/19,0,1),T,.05);osc('sawtooth',f,v*1.15,L+.05);osc('square',f*.5,v*.30,L)}
+ else if(kind==='pad')hold([['sawtooth',1.004],['triangle',.997]],v*.15,.5);
+ else if(kind==='brass')hold([['sawtooth',1],['sawtooth',1.005]],v*.16,.09);
+ else if(kind==='gallop'){osc('sawtooth',f,v*.14,L+.03);osc('triangle',f,v*.24,L+.05)}
+ else if(kind==='harp'){osc('triangle',f,v*.42,L+.35);if(near<.5)osc('sine',f*2,v*.10,L*.6+.1)}
+ else if(kind==='bell'){osc('sine',f,v*.34,L+.45,.002);osc('sine',f*2.76,v*.08,.14,.001)}
+ else if(kind==='bass'){osc('triangle',f,v*.55,L+.05);osc('sawtooth',f,v*.10,L)}
+ else if(kind==='round'){hold([['sine',1]],v*.30,.012);hold([['triangle',1],['sawtooth',2]],v*.17,.012,lid(520+500*near,2))}
+ else if(kind==='timp'){osc('sine',f*1.25,v*.75,.34,.003,f);osc('triangle',f*3,v*.10,.07,.001,f*1.6)}
+ else if(kind==='kick')osc('sine',f*2.6,v*.62,.24,.002,f*.85);
+ else if(kind==='rise')osc('sawtooth',f,v*.07,L,L*.97,f*2);
+ else{const s=ac.createBufferSource(),z=ac.createBiquadFilter(),a=ac.createGain(),l=kind==='snap'?.10:.05;s.buffer=noise;z.type='highpass';z.frequency.value=kind==='snap'?2600:6500;a.gain.setValueAtTime(v,T);a.gain.exponentialRampToValueAtTime(.0001,T+l);s.connect(z).connect(a).connect(g);s.start(T);s.stop(T+l+.02)}}
 // starts when the clock starts; tuneTo is told the clock every frame and writes the next bit of the score, a quarter second ahead, so a phone put away or a round left early leaves nothing hanging
-const LEVEL=.42;
-function tuneStart(){if(!on||!ac||ac.state!=='running')return;tuneStop(.05);const all=ac.createGain(),duck=ac.createGain(),dry=ac.createBiquadFilter(),floor=ac.createGain(),wet=ac.createGain();all.gain.value=LEVEL;wet.gain.value=.85;dry.type='peaking';dry.frequency.value=1000;dry.Q.value=.5;dry.gain.value=-3;dry.connect(duck);floor.connect(all);wet.connect(starRoom()).connect(duck);duck.connect(all);all.connect(out);tune={all,duck,dry,floor,wet,rows:score16(),i:0,t0:ac.currentTime+.03}}
-function tuneTo(sec){if(!tune)return;const at=ac.currentTime-tune.t0;if(Math.abs(at-sec)>.12)tune.t0=ac.currentTime-sec;while(tune.i<tune.rows.length&&tune.rows[tune.i][0]*BEAT<sec+.25){const r=tune.rows[tune.i++],T=tune.t0+r[0]*BEAT;if(T>ac.currentTime-.05)playNote(r,Math.max(T,ac.currentTime))}}
-// a score: the wheel steps back for half a second, the bass and the drum go on. Called from cheer()
+function tuneStart(){if(!on||!ac||ac.state!=='running')return;tuneStop(.05);tune={...tuneDesk(),rows:score16(),i:0,t0:ac.currentTime+.03}}
+function tuneTo(sec){if(!tune)return;const at=ac.currentTime-tune.t0;if(Math.abs(at-sec)>.12)tune.t0=ac.currentTime-sec;while(tune.i<tune.rows.length&&tune.rows[tune.i][0]*TUNE_BEAT<sec+.25){const r=tune.rows[tune.i++],T=tune.t0+r[0]*TUNE_BEAT;if(T>ac.currentTime-.05)playNote(r,Math.max(T,ac.currentTime))}}
+// a score: the tune steps back for half a second, the bass and the drum go on. Called from cheer()
 function tuneDuck(){if(!tune)return;const g=tune.duck.gain,T=ac.currentTime;g.cancelScheduledValues(T);g.setTargetAtTime(.35,T,.02);g.setTargetAtTime(1,T+.45,.18)}
-function tuneStop(fade=.6){if(!tune)return;const{all}=tune,T=ac.currentTime;tune=null;all.gain.cancelScheduledValues(T);all.gain.setValueAtTime(Math.max(.0001,all.gain.value),T);all.gain.exponentialRampToValueAtTime(.0001,T+fade);setTimeout(()=>all.disconnect(),(fade+.2)*1000)}
+function tuneStop(fade=.6){if(!tune)return;const{all,lfo}=tune,T=ac.currentTime;tune=null;lfo.stop(T+fade+.1);all.gain.cancelScheduledValues(T);all.gain.setValueAtTime(Math.max(.0001,all.gain.value),T);all.gain.exponentialRampToValueAtTime(.0001,T+fade);setTimeout(()=>all.disconnect(),(fade+.2)*1000)}
 
 /* ===== 35-camera.js ===== */
 // ---------- camera: a window. The eye stands EYE in front of the middle of the glass and never moves; a point on the glass is a point on the screen
@@ -298,7 +305,7 @@ const seen=()=>{const p=project([b.x,b.y,b.z]);return{x:p.x,y:p.y,r:R*p.s}};
 // 4. The hand. A finger held still is a magnet on the glass: it calls the marble back from any depth to the inside of the glass right under it. The longer the hold, the stronger the throw. Nothing but a hold touches it: no poke, no push
 // 5. A throw flies along your line of sight: to what the finger points at, straight on the screen
 // 6. A flick throws as hard as it is quick, into the box and on the way the finger went. Only a marble within REACH can be thrown. Nothing is random
-const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],REACH=300,CHARGE=.95,THROW={min:1300,max:16000},WALL={back:.80,eats:26},FLICK={from:150,full:2800,on:.11,most:240}; // a flick: points of the screen a second that are not one yet, and that throw with all your strength; how far it carries on past the finger, points for each point a second, and at most
+const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],REACH=300,CHARGE=.95,THROW={min:880,max:8600},WALL={back:.80,eats:26},FLICK={from:150,full:2800,on:.11,most:240}; // a flick: points of the screen a second that are not one yet, and that throw with all your strength; how far it carries on past the finger, points for each point a second, and at most
 // PULL, the hand's force: a spring to the spot on the glass under the finger, with just the damping that stops it there. Soft from afar, firm close by; never more than 'most'. It works against the same fluid and weight as everything else
 const PULL={soft:18,firm:55,near:300,most:3e5};
 Object.assign(b,{power:0,hold:0,far:0,call:null,want:null,thrown:-1e9}); // hold: seconds in the hand; call: it was tapped for and comes by itself, {x,y,t}; want: tapped for, but it is about to score, so afterwards; thrown: when, ms
@@ -382,7 +389,7 @@ const PHRASE=[[0,.28],[.18,.52],[.42,.76],[.66,1]];let verse=0;
 const ringFor=k=>(RIM.near+(RIM.far-RIM.near)*k)*R*clamp(Math.sqrt(.927/zoom),.82,1.12);
 // the gauntlet: what the rings do by now. from: the share of the round at which a stage begins. wide, high, deep: how far they swing to either side, up and down, in and out; turn: how fast, radians a second of the world; ring: how large they are
 // 1. still, a friendly welcome. 2. they set off, slowly from side to side. 3. across the room, any way, plainly moving. 4. smaller, in fast circles, and in and out as well
-const STAGE=[{from:0,wide:0,high:0,deep:0,turn:0,ring:1},{from:10/30,wide:85,high:0,deep:0,turn:1.8,ring:.86},{from:14/30,wide:116,high:130,deep:0,turn:3.2,ring:.80},{from:20/30,wide:116,high:150,deep:180,turn:4,ring:.74}],EASE=.35; // EASE: seconds in which a ring picks up speed: nothing ever jerks
+const STAGE=[{from:0,wide:0,high:0,deep:0,turn:0,ring:1},{from:10/30,wide:85,high:0,deep:0,turn:1.35,ring:.86},{from:14/30,wide:116,high:130,deep:0,turn:2.4,ring:.80},{from:20/30,wide:104,high:128,deep:130,turn:2.6,ring:.80}],EASE=.35; // EASE: seconds in which a ring picks up speed: nothing ever jerks
 // the clock alone brings the stages on, at 10, 14 and 20 seconds, so that they fall on the bars of the tune (two seconds each). Letting skill hurry them was tried: it cost a practised player three hits in a hundred throws, and took the rings out of step with the music
 let staged=0; // the last stage the ear was told of
 const stage=()=>{const p=press();let i=3;while(p<STAGE[i].from)i--;return i},hard=()=>stage()/3;
@@ -412,7 +419,7 @@ const scoring=()=>!!hoop&&!hoop.won&&hoop.grow>=.6&&(going!==0||b.vz>25&&b.z<hoo
 function sure(){const f=fing.get(holder);if(!f||f.up||!hoop||hoop.won||b.hold<.25||b.z>REACH)return false;const s=arm(b.power),m=fly(under(f.tx,f.ty).ray.map(x=>x*s),b.spin,PACE/60);return!!m&&Math.hypot(...m)<hoop.Q-R*.95}
 // help for a flick, which nobody can aim to the point: one that would pass close by leaves the hand turned part of the way towards the hoop. A wild one gets nothing, the speed stays the flick's own, and late in the round it helps less
 const HELP={turn:.125,near:150,pull:.72};
-function help(v,sp){if(!hoop||hoop.won||hoop.grow<.6)return v;const m=fly(v,sp),l=m?Math.hypot(...m):1e9;if(l>HELP.near)return v;const k=HELP.pull*(1-.4*hard())*Math.min(1,2-2*l/HELP.near)*v[2]/(hoop.c[2]-b.z),o=[m[0]*k,m[1]*k],V=Math.hypot(...v),c=Math.min(1,HELP.turn*V/Math.max(1,Math.hypot(...o))),d=[v[0]-o[0]*c,v[1]-o[1]*c,v[2]],q=V/Math.hypot(...d);return d.map(x=>x*q)} // never turned more than HELP.turn, about seven degrees: more, and it feels like somebody else's hand
+function help(v,sp){if(!hoop||hoop.won||hoop.grow<.6)return v;const m=fly(v,sp),l=m?Math.hypot(...m):1e9;if(l>HELP.near)return v;const k=HELP.pull*(1-.2*hard())*Math.min(1,2-2*l/HELP.near)*v[2]/(hoop.c[2]-b.z),o=[m[0]*k,m[1]*k],V=Math.hypot(...v),c=Math.min(1,HELP.turn*V/Math.max(1,Math.hypot(...o))),d=[v[0]-o[0]*c,v[1]-o[1]*c,v[2]],q=V/Math.hypot(...d);return d.map(x=>x*q)} // never turned more than HELP.turn, about seven degrees: more, and it feels like somebody else's hand
 // a pop in the fluid where the hoop is: four pushes outward from the ring, a shell of light, and bits of glass
 // the score as a hologram: where the glass broke, moved in just far enough to be read whole, facing you and swinging a little. Gives its middle, its right and up, and how far it is unfolded
 const HOLO={at:[0,0,0],from:.11,len:.80,flip:.36,z:4},board=()=>SCORE.age-HOLO.from<HOLO.flip?'+'+SCORE.worth:String(score); // first what it was worth, then what you have; folded up again as the next hoop lights
@@ -1086,7 +1093,7 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
    if(u.HF.y>0.&&u.HF.w>.02){let hc=on(u.HC.xyz);I*=mix(1.,mix(.40,1.,smoothstep(1.2,1.6,length(p-hc.xy)/(u.HC.w*hc.z))),min(u.HF.w,1.));}} // the clock steps back where the hoop hangs before it
   // the thick rim bends the room behind, gently; the gel itself is not bent
   // the fluid: planes facing the viewer, a quarter of the box apart. One rides at the marble's depth and takes the others with it; they fade in and out at both ends
-  var put=ho<=.01;wake+=u.FX.y*u.FX.y*exp(-abs(d-u.X.w-14.)*.045)*.75;
+  var put=ho<=.01;wake+=u.FX.y*u.FX.y*exp(-abs(d-u.X.w-14.)*.045)*.22;
   if(VOL){let D=u.ZD.x;let gp=D*.25;let sm=clamp(u.wb.z,D*.08,D*.88);let km=(CAM+sm)/CAM;
    for(var j=i32(floor((D-sm)/gp));j>=i32(ceil(-sm/gp));j--){let s=sm+f32(j)*gp;let k=(CAM+s)/CAM;let X=eye+r1*k;if((k>tm&&r2<.85)||sdw(X.xy,rest())>18.){continue;}
     if(!put&&k<th){put=true;red*=1.-ho;I=mix(I,max(I*.75,hI),ho);C=mix(C,.02,ho);T*=1.-ho*.75;}
@@ -1104,31 +1111,17 @@ fn holo(rd:vec3f,py:f32)->f32{if(u.O.w<=.001){return 0.;}let n=cross(u.OR.xyz,u.
  else{G=exp(-sd*.4)*.12;}
  if(tm<1.){I+=G;G=0.;} // the marble stands out of the glass
  // what the last few pictures leave behind a fast marble: four pale copies, each fainter
- {let V3=vec3f(u.V,u._c);let go=smoothstep(260.,900.,length(V3))*(1.-smoothstep(2200.,4200.,length(V3)));if(go>0.&&tm>=1e8){let bend=vec3f(V3.z*u.SP.x,V3.z*u.SP.z,-V3.x*u.SP.x-V3.y*u.SP.z)*.00095*length(V3);for(var i=1;i<5;i++){let ta=.013*f32(i);let g=on(u.wb.xyz-V3*ta+bend*.5*ta*ta);let l=length(p-g.xy)/(R*g.z);let a=smoothstep(1.02,.94,l)*(.05+.22*l*l*l)*go*(1.-f32(i)*.2);I+=a;T=max(T,min(a*7.,1.));}}}
- // spun: bits of light fly off the marble the way it turns, and behind a throw two of them wind a corkscrew along the bent way it came
- let spa=abs(u.SP.x);let rol=abs(u.SP.z);if(max(spa,rol)>.03&&tm>=1e8){let sg=sign(u.SP.x);
-  if(d<rs*3.8&&spa>.03){let r0=select(rs*1.03,max(rs*1.03,u.X.w+3.),u.X.z>0.);for(var i=0;i<12;i++){let f=f32(i);let ag=u.t*1.9+f*.083;let li=fract(ag);if(hs(vec2f(f,floor(ag)+3.))>spa*1.15-.12){continue;}let an=hs(vec2f(floor(ag),f*3.7))*6.2832;let di=vec2f(cos(an),sin(an));let ta=vec2f(-di.y,di.x)*sg;let go=li*rs*(.9+1.1*hs(vec2f(f*5.,floor(ag))));
-    let z=pm-di*(r0+go*.22)-ta*go;let al=dot(z,ta);let ln=rs*.20*(1.-li)+1.;let k=exp(-pow(max(abs(al)-ln,0.)/1.1,2.)-pow(dot(z,di)/1.35,2.))*(1.-li)*1.7*min(spa*1.4,1.);I+=k;T=max(T,min(k*3.,1.));}}
-  // topspin throws them up over the marble, backspin down under it
-  if(rol>.03&&abs(pm.x)<rs*1.4&&d<rs*3.4){let up=-sign(u.SP.z);for(var i=0;i<7;i++){let f=f32(i);let ag=u.t*2.1+f*.143;let li=fract(ag);if(hs(vec2f(f+20.,floor(ag)))>rol*1.15-.12){continue;}let x=(hs(vec2f(floor(ag),f*5.3))-.5)*1.7*rs;let z=pm-vec2f(x*(1.+li*.25),up*(sqrt(max(rs*rs-x*x,0.))+li*rs*1.5));let ln=rs*.20*(1.-li)+1.;let k=exp(-pow(max(abs(z.y)-ln,0.)/1.1,2.)-z.x*z.x*.55)*(1.-li)*1.7*min(rol*1.4,1.);I+=k;T=max(T,min(k*3.,1.));}}
-  let V3=vec3f(u.V,u._c);let sp=length(V3);if(sp>260.&&spa>.03){let bend=vec3f(V3.z*u.SP.x,V3.z*u.SP.z,-V3.x*u.SP.x-V3.y*u.SP.z)*.00095*sp;for(var i=1;i<11;i++){let ta=min(.0085,38./sp)*f32(i);let g=on(u.wb.xyz-V3*ta+bend*.5*ta*ta);let w=u.SP.y-f32(i)*.62*sg;let ofs=vec2f(cos(w),sin(w))*R*g.z*.92;let s2=max(R*g.z*.10,.9);let z1=p-g.xy-ofs;let z2=p-g.xy+ofs;let k=(exp(-dot(z1,z1)/(s2*s2))+exp(-dot(z2,z2)/(s2*s2)))*(1.-f32(i)*.085)*spa*.7;I+=k;T=max(T,min(k*3.,1.));}}}
+ {let V3=vec3f(u.V,u._c);let go=smoothstep(260.,900.,length(V3))*(1.-smoothstep(2200.,4200.,length(V3)));if(go>0.&&tm>=1e8){let bend=vec3f(V3.z,0.,-V3.x)*u.SP.x*.00095*length(V3);for(var i=1;i<5;i++){let ta=.013*f32(i);let g=on(u.wb.xyz-V3*ta+bend*.5*ta*ta);let l=length(p-g.xy)/(R*g.z);let a=smoothstep(1.02,.94,l)*(.05+.22*l*l*l)*go*(1.-f32(i)*.2);I+=a;T=max(T,min(a*7.,1.));}}}
+ let spa=abs(u.SP.x);
  {let far=exp(-max(d-rs,0.)*.012);let k=mix(u.fl,1.,max(.55*far,clamp(shell(eye+rd/mb.z),0.,1.)));I*=k;G*=k;} // fl: how much light the room has; between hoops it dims, the marble and the wave keep theirs
  if(tm<1e8){let cs=sqrt(1.-r2);let n=vec3f(q,-cs);let rf=refract(vec3f(0.,0.,1.),n,.72);let ex=n-2.*dot(rf,n)*rf;let no=normalize(ex);var bk=refract(rf,-no,1.38);if(dot(bk,bk)<.01){bk=reflect(rf,-no);}
   let bg=tank(u.wb.xyz+ex*R,bk,1.7);let key=normalize(vec3f(-.5,-.72,-.62));let lam=max(dot(n,key),0.);let rm=pow(1.-cs,2.6);let dz=u.wb.z/u.ZD.x;
   var E=bg.x*.55*(1.-rm)+.05+lam*lam*.42+exp(-r2*5.5)*.13+rm*(.18+.50*max(dot(normalize(q+.001),vec2f(-.5,-.8)),0.))+smoothstep(.985,.996,dot(n,normalize(vec3f(-.40,-.54,-.74))))*1.1;
-  // spun: three bright marks in the glass, bent back against the way they turn, and a dark twin behind each
-  if(spa>.03){let sg=sign(u.SP.x);let rr=sqrt(r2);let ph=3.*(atan2(q.y,q.x)-u.SP.y+sg*1.25*rr);let k=min(spa*1.6,1.)*smoothstep(.10,.34,rr)*smoothstep(1.,.86,rr);let c1=.5+.5*cos(ph);let c2=.5+.5*cos(ph+sg*1.15);E=E*(1.-.62*k*pow(c2,3.))+k*(.72*pow(c1,9.)+.16*pow(c1,2.5));}
-  // topspin and backspin: the same marks, laid across, running up over the top away from you or down toward you
-  if(rol>.03){let sg=sign(u.SP.z);let ph=3.*(atan2(q.y,cs)+u.RO.x)+sg*2.2*abs(q.x);let k=min(rol*1.6,1.)*smoothstep(1.,.86,sqrt(r2));let c1=.5+.5*cos(ph);let c2=.5+.5*cos(ph-sg*1.15);E=E*(1.-.62*k*pow(c2,3.))+k*(.72*pow(c1,9.)+.16*pow(c1,2.5));}
+  // spun: a spiral of three bright arms in the glass and nowhere else, turning the way the marble turns, clockwise or counterclockwise, its arms trailing; a dark twin behind each
+  if(spa>.03){let sg=sign(u.SP.x);let rr=sqrt(r2);let ph=3.*(atan2(q.y,q.x)-u.SP.y+sg*1.25*rr);let k=min(spa*1.6,1.)*smoothstep(.10,.34,rr)*smoothstep(1.,.86,rr);let c1=.5+.5*cos(ph);let c2=.5+.5*cos(ph+sg*1.15);E=E*(1.-.62*k*pow(c2,3.))+k*(.95*pow(c1,8.)+.20*pow(c1,2.5));}
   E=(E+max(u.HT.w-.5,0.)*.35)*(1.-.45*dz);let A=smoothstep(1.,.95,sqrt(r2))*(1.-ho*step(th,tm));red*=1.-A;I=mix(I,max(E,veil*max(dz,0.)*.9),A);C=mix(C,clamp(.25+rm*.5+bg.y*.2,0.,1.),A);T=mix(T,1.,A);}
- // the power ring round the marble: X.w its radius (90-input.js), and the wider it opens the finer and quieter it is, so the light stays the same; it fills clockwise from the top, and burns when it is full
- if(u.X.z>0.){let full=step(.999,u.X.z);let wide=min(1.,(rs+9.)/u.X.w);let hz=u.FX.y;let rr=u.X.w+hz*hz*(1.-u.calm)*(sin(u.t*26.)*.9+sin(u.t*41.+pm.x*.05)*.8);let band=1.-smoothstep(1.9*wide,3.1*wide,abs(d-rr));let an=fract(atan2(pm.x,-pm.y)/6.28318+1.);let on=1.-smoothstep(u.X.z-.004,u.X.z+.004,an);
-  let tick=step(.10,abs(fract(an*8.+.5)-.5)*2.);let m=band*wide*(.13+on*(.55+.35*u.X.z+.5*full))*mix(.35,1.,tick);let halo=exp(-abs(d-rr)*.16)*on*wide*wide*wide*(.10+.22*full);red*=1.-band;I=max(I*(1.-band*.7),m)+halo;T=max(T,max(band,min(halo*3.,1.)));C=mix(C,mix(.35,0.,u.X.z),band);}
- // the last third is more than a hand can hold: the ring frays into short tongues that lean the way it fills, a thin outer ring closes in on it, and the fluid round it begins to boil
- if(u.FX.y>.01){let hz=u.FX.y;let rr=u.X.w;let o=d-rr;let an=atan2(pm.y,pm.x);let sp3=an*3.8197-u.t*2.2+o*.05;let n1=.5+.5*sin(sp3*7.+2.*sin(sp3*2.+u.t*3.));let n2=.5+.5*sin(sp3*11.-u.t*7.);let lick=smoothstep(.35,1.,n1*.65+n2*.35);let ln=2.+hz*(5.+17.*lick);
-  let a=step(0.,o)*exp(-o/ln*1.6)*lick*hz*.95+step(0.,o)*exp(-o*.05)*hz*hz*.20+exp(-pow(o-46.*(1.-hz)-9.,2.)*.9)*hz*.45*(1.-smoothstep(.9,1.,hz)*.4);let k=a*(1.-.85*ho);I+=k;T=max(T,min(k*3.,1.));red*=1.-min(k*2.,1.);}
- // a flare across the picture when the ring is full, as cheap lenses and cheap games have it
- if(u.X.z>.6){let f=smoothstep(.6,1.,u.X.z);let a=exp(-abs(pm.y)*.55)*exp(-abs(pm.x)*.014)*.34*f*step(rs,d);I+=a;T=max(T,min(a*4.,1.));}
+ // the load: a soft glow round the marble, wider and a little warmer the more it holds, and never so bright that it pulls the eye from the hoop. X.w: how far a finger hides it (90-input.js)
+ if(u.X.z>0.){let w=(u.X.w-rs)*.55+rs*(.16+.42*u.X.z);let g=exp(-max(d-rs,0.)/w)*step(rs,d)*(.07+.25*u.X.z)*(1.-.85*ho);I+=g;T=max(T,min(g*3.5,1.));}
  let hol=holo(rd,p.y);I=I*(1.-.6*min(hol,1.))+hol;T=max(T,min(hol*2.,1.));C=mix(C,.12,min(hol*2.,1.));
  // the words of a round, on the glass: typed on, torn a little while they come and go, folded into a line at the end. RO.y how much is typed (0..2 lines), RO.z how far it is folded open; TX: half the width of either line, and their middle; HT.z half the way between them
  if(u.RO.z>0.){let row=floor(p.y/4.);let beat=floor(u.t*16.);let raw=1.-smoothstep(.25,1.,u.RO.z)+.22*smoothstep(2.,1.8,u.RO.y);let tear=raw*.8+.12*step(.975,hs(vec2f(row*.31,beat)));let sl=(hs(vec2f(row,beat+3.))-.5)*tear*.16*(1.-u.calm);
@@ -1190,7 +1183,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   const m=Math.min(1,256/Math.max(W,H)*1.6),fw=Math.round(W*.36*Math.max(m,.2)/8)*8||8,fh=Math.round(H*.36*Math.max(m,.2)/8)*8||8;for(const n of['f0','f1','p0','p1'])mk(n,fw,fh,F16,C0)}
  const bind=(p,id,r)=>{let g=groups.get(id);if(!g)groups.set(id,g=dev.createBindGroup({layout:p.getBindGroupLayout(0),entries:r.map(([b,x])=>({binding:b,resource:x}))}));return g};
  const U0=[0,{buffer:ub}];
- let inked='',busy=0,owed=0,held0=0,whirl=0,reel=0,seenSpin=0,seenRoll=0,inkAt=0,inkDue=0,room=1,kickAt=9,kickBy=0,was=0,from={x:0,y:0,z:0},blow={x:0,y:0,age:9,by:0};const way=[];
+ let inked='',busy=0,owed=0,held0=0,whirl=0,seenSpin=0,inkAt=0,inkDue=0,room=1,kickAt=9,kickBy=0,was=0,from={x:0,y:0,z:0},blow={x:0,y:0,age:9,by:0};const way=[];
  // how strong a speed is, 0 a weak throw, 1 a full one, by the arm's own ladder; squared, so half a load stays clearly less than a whole one
  const might=v=>clamp(Math.log(Math.max(v,1)/THROW.min)/Math.log(THROW.max/THROW.min),0,1),HOT=.30,STIR=.9; // seconds the thread glows, at most, and the fluid stays stirred // never queue frames faster than the chip can draw them
  return{dev,hits:[],draw(dt,real=dt){if(dead||!W)return;owed+=dt;held0+=real;this.busy=busy;if(busy>2)return;stats.drawn++;dt=owed;owed=0;real=held0;held0=0;alloc();if(f3){f3.real=dt;if(f3.fit(W-2*M,H-2*M,BACK)){J3=f3.vol.createView();groups.clear()}}const hits=this.hits.splice(0,4);this.hits.length=0;dt=Math.min(dt,.034);
@@ -1207,7 +1200,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
    [now,...way].slice(0,14).forEach((o,i)=>{const k=EYE/Math.max(60,EYE+o.z),p={x:W/2+(o.x-W/2)*k,y:H/2+(o.y-H/2)*k,s:k},g=o.h*Math.max(0,1-o.age/(HOT*(.55+.45*o.h)))**1.5,s=o.w*Math.max(0,1-o.age/STIR);if(g>0||s>0)ua.set([p.x,p.y,R*p.s,Math.floor(clamp(g,0,1)*255)+Math.min(.99,Math.max(s,.001))],480+i*4)});
    if(now.w>0&&(!way.length||Math.hypot(way[0].x-b.x,way[0].y-b.y,way[0].z-b.z)>110)){way.unshift(now);if(way.length>13)way.length=13}
    ua.set([blow.x,blow.y,blow.age,blow.age<1.2?blow.by:0],536);const load=mine?b.power:0,k=kickAt<.5&&!calm?.024*kickBy*Math.min(1,kickAt/.03)*Math.exp(-Math.max(0,kickAt-.03)/.075):0;ua.set([k,clamp((load-.66)/.34,0,1),...countdown()],540)}
-  ua.set(beam(flip),376);{const k=Math.exp(-dt*(holder!==null?7:1.2)),keep=(old,now)=>Math.abs(now)>=Math.abs(old*k)?now:old*k;seenSpin=keep(seenSpin,b.spin||0);seenRoll=keep(seenRoll,b.roll||0)}whirl=(whirl+seenSpin*17*dt)%6.2831853;reel=(reel+seenRoll*17*dt)%6.2831853;ua.set([seenSpin,whirl,seenRoll],380);ua[384]=reel; // the eye keeps the whirl a little longer than the fluid lets it push
+  ua.set(beam(flip),376);{const k=Math.exp(-dt*(holder!==null?7:1.2)),keep=(old,now)=>Math.abs(now)>=Math.abs(old*k)?now:old*k;seenSpin=keep(seenSpin,b.spin||0)}whirl=(whirl+seenSpin*17*dt)%6.2831853;ua.set([seenSpin,whirl],380); // the eye keeps the whirl a little longer than the fluid lets it push
  ua.set([b.x,b.y,b.z,R],392);ua.set([...marA,0,...marB,0],428);
   ua[476]=game?Math.min(1,.35+(holder!==null?.65:0)+Math.hypot(b.vx,b.vy,b.vz)/900):0;ua[477]=hoop&&!hoop.won?Math.min(1,hoop.grow):0;ua[478]=holder!==null&&b.power>0?b.power:0;ua[479]=ringAt();ua[460]=BACK;ua[461]=hw;ua[462]=hh;{const o=hologram();if(o){ua.set([...o.at,o.open,...o.right,o.cell/HOLO.z,...o.up,o.a],464)}ua[463]=scoreOn>.02?1:0}
   

@@ -5,7 +5,7 @@
 // 4. The hand. A finger held still is a magnet on the glass: it calls the marble back from any depth to the inside of the glass right under it. The longer the hold, the stronger the throw. Nothing but a hold touches it: no poke, no push
 // 5. A throw flies along your line of sight: to what the finger points at, straight on the screen
 // 6. A flick throws as hard as it is quick, into the box and on the way the finger went. Only a marble within REACH can be thrown. Nothing is random
-const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],REACH=300,CHARGE=.95,THROW={min:1300,max:16000},WALL={back:.80,eats:26},FLICK={from:150,full:2800,on:.11,most:240}; // a flick: points of the screen a second that are not one yet, and that throw with all your strength; how far it carries on past the finger, points for each point a second, and at most
+const AX=['x','y','z'],VX=['vx','vy','vz'],KIND=['wl','wr','wt','wb','zg','zb'],REACH=300,CHARGE=.95,THROW={min:880,max:8600},WALL={back:.80,eats:26},FLICK={from:150,full:2800,on:.11,most:240}; // a flick: points of the screen a second that are not one yet, and that throw with all your strength; how far it carries on past the finger, points for each point a second, and at most
 // PULL, the hand's force: a spring to the spot on the glass under the finger, with just the damping that stops it there. Soft from afar, firm close by; never more than 'most'. It works against the same fluid and weight as everything else
 const PULL={soft:18,firm:55,near:300,most:3e5};
 Object.assign(b,{power:0,hold:0,far:0,call:null,want:null,thrown:-1e9}); // hold: seconds in the hand; call: it was tapped for and comes by itself, {x,y,t}; want: tapped for, but it is about to score, so afterwards; thrown: when, ms
