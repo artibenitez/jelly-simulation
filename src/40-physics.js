@@ -57,7 +57,7 @@ function step(h,k){const V=view(),{eye:E,right:r,up:p,fwd:w}=V,dot=(a,x,y,z)=>a[
   if(b.hold>.15){const was=b.power;b.power=Math.min(1,(b.hold-.15)*PACE/CHARGE);const n=Math.floor(b.power*8);if(n>Math.floor(was*8)){charge(n);if(n===8&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}}if(!f.up)b.shot=b.power}
  else{b.hold=b.power=0;if(f&&!f.up)b.shot=0;if(!c)b.far=0}
  {const q=[b.x,b.y,b.z],v=[b.vx,b.vy,b.vz];if(b.spin&&!(f&&home))b.spin=whirl(v,b.spin,h);glide(q,v,h,G);[b.x,b.y,b.z]=q;[b.vx,b.vy,b.vz]=v}
- hoopStep(h,!!c);if(rimmed===t){if(t-b.rim>.1)b.spin*=1-SPIN.grip*5/7;b.rim=t} // the ring grips it as the glass does
+ hoopStep(h,!!c);lilyBall(h,!!f);if(rimmed===t){if(t-b.rim>.1)b.spin*=1-SPIN.grip*5/7;b.rim=t} // the ring grips it as the glass does
  // the six walls
  touching=0;for(let a=0;a<3;a++)for(const s of[1,-1]){const L=limit(a,s),x=AX[a],v=VX[a];if((b[x]-L)*s>0)continue;b[x]=L;touching|=1<<sideNo(a,s);const hard=-b[v]*s;if(hard<=0)continue;
   if(hard<=WALL.eats){b[v]=0;for(const o of VX)if(o!==v)b[o]*=Math.exp(-1.1*h)} // it lies against the wall; rolling there is slower
