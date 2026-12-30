@@ -11,8 +11,8 @@ const PHRASE=[[0,.28],[.18,.52],[.42,.76],[.66,1]];let verse=0;
 const ringFor=k=>(RIM.near+(RIM.far-RIM.near)*k)*R*clamp(Math.sqrt(.927/zoom),.82,1.12);
 // the gauntlet: what the rings do by now. from: the share of the round at which a stage begins. wide, high, deep: how far they swing to either side, up and down, in and out; turn: how fast, radians a second of the world; ring: how large they are
 // 1. still, a friendly welcome. 2. they set off, slowly from side to side. 3. across the room, any way, plainly moving. 4. smaller, in fast circles, and in and out as well
-const STAGE=[{from:0,wide:0,high:0,deep:0,turn:0,ring:1},{from:5/16,wide:85,high:0,deep:0,turn:1.8,ring:.92},{from:1/2,wide:116,high:130,deep:0,turn:3.4,ring:.78},{from:11/16,wide:116,high:150,deep:180,turn:4.2,ring:.74}],EASE=.35; // EASE: seconds in which a ring picks up speed: nothing ever jerks
-// the clock alone brings the stages on, so that they fall on the bars of the tune (thirty seconds are sixteen). Letting skill hurry them was tried: it cost a practised player three throws in a hundred, and took the rings out of step with the music
+const STAGE=[{from:0,wide:0,high:0,deep:0,turn:0,ring:1},{from:5/16,wide:85,high:0,deep:0,turn:1.8,ring:.86},{from:1/2,wide:116,high:130,deep:0,turn:3.2,ring:.72},{from:11/16,wide:116,high:150,deep:180,turn:4,ring:.68}],EASE=.35; // EASE: seconds in which a ring picks up speed: nothing ever jerks
+// the clock alone brings the stages on, so that they fall on the bars of the tune (thirty seconds are sixteen). Letting skill hurry them was tried: it cost a practised player three hits in a hundred throws, and took the rings out of step with the music
 const stage=()=>{const p=press();let i=3;while(p<STAGE[i].from)i--;return i},hard=()=>stage()/3;
 // where a ring may go: never through a wall, never out at the glass or into the back
 const room=(Q,T)=>{const m=M+Q+T+R*.6;return[[m,W-m],[m,H-m],[SPOT.near,SPOT.far]]};
