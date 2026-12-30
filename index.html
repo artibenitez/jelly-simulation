@@ -211,12 +211,10 @@ let wet=null,wetAt=0;
 function drawn(k,pan=0){k=on&&ac&&ac.state==='running'?clamp(k,0,1):0;if(!ac)return;const T=ac.currentTime;if(!wet){if(k<.03||!noise)return;const n=ac.createBufferSource(),z=ac.createBiquadFilter(),o=ac.createOscillator(),og=ac.createGain(),w=ac.createOscillator(),wg=ac.createGain(),g=ac.createGain();n.buffer=noise;n.loop=true;z.type='bandpass';z.Q.value=1.6;z.frequency.value=300;o.frequency.value=92;og.gain.value=.35;w.frequency.value=3.1;wg.gain.value=60;g.gain.value=.0001;w.connect(wg).connect(z.frequency);n.connect(z).connect(g);o.connect(og).connect(g);g.connect(out);for(const x of[n,o,w])x.start(T);wet={n,z,o,w,g};wetAt=0}
  if(k<.02&&T-wetAt>.7){for(const x of[wet.n,wet.o,wet.w])x.stop(T);wet.g.disconnect();wet=null;return}if(k<.02||T-wetAt<.05)return;wetAt=T;wet.z.frequency.setTargetAtTime(360+760*k,T,.08);wet.o.frequency.setTargetAtTime(84+46*k,T,.10);const p=wet.g.gain;p.cancelScheduledValues(T);p.setTargetAtTime(.085*k**.8,T,.07);p.setTargetAtTime(0,T+.22,.12)}
 function swish(q,pan=0){const v=voice(pan);if(!v)return;q=clamp(q,0,1);v.air(1000+700*q,240,.24+.18*q,.08+.18*q,0,.02);v.tone(168,58,.20+.10*q,.07+.12*q,0,.012);v.tone(420,190,.10,.025+.03*q,0,.01)}
-// a lily pad. padHit: a ball on it: a soft slap of something leathery, wet, and the water that answers from under it. padTouch: a finger: it dips; up: it is let go of and lifts. strength 0..1; x: where, 0..W in the room. Many at once step back
+// a lily pad. padHit: a ball on it: a soft slap of something leathery, wet, and the water that answers from under it.
 let padAt=-9,padBusy=0;
 function padHit(q,x=W/2){const v=voice(clamp(x/W*2-1,-1,1)*.6);if(!v)return;padBusy*=Math.exp(-(v.T-padAt)/.35);if(v.T-padAt<.05)return;padAt=v.T;q=clamp(q,0,1);const k=.92+Math.random()*.16,l=(.25+.75*q)/(1+padBusy);padBusy+=.6;
  v.air(1150*k,360,.055+.03*q,.30*l,0,.002);v.tone(205*k,92*k,.13+.06*q,.30*l,0,.002);v.tone(326*k,171*k,.085,.21*l,0,.002);v.tone(540*k,300*k,.03,.08*l,0,.001);const at=.045+.02*Math.random();v.tone(250*k,560*k,.10+.04*q,.12*l,at,.02);v.air(700,230,.20+.14*q,.10*l,at,.03)}
-function padTouch(q,x=W/2,up=false){const v=voice(clamp(x/W*2-1,-1,1)*.5);if(!v)return;if(v.T-padAt<.05)return;padAt=v.T;q=clamp(q,0,1);const k=.93+Math.random()*.14,l=.4+.6*q;if(up){v.tone(130*k,236*k,.17,.075*l,0,.05);v.tone(480*k,820*k,.09,.060*l,.07,.02);v.air(380,900,.15,.032*l,0,.06);return}
- v.tone(188*k,104*k,.19,.13*l,0,.014);v.air(640*k,260,.12,.120*l,0,.010);v.tone(330*k,610*k,.09,.100*l,.06,.02)}
 // the dawn, s seconds long: light comes down. A low D opens under everything; glass notes fall from high up, slower and slower, each with its own shadow, on a path that is drawn anew every time, in the key of the song (D: D E F# A B, and now and then a G#); and they come to rest in an open chord that is left hanging. It only ever gets softer after that
 function sunrise(s=4,pan=0){const v=voice(pan*.2);if(!v)return;const f=m=>440*520/523.251*2**((m-69)/12),any=a=>a[Math.floor(Math.random()*a.length)],N=[98,95,93,92,90,88,86,83,81,78,76,74],n=Math.round(3+s*1.35);
  v.tone(f(38),f(38),s+2.6,.042,0,s*.55);v.tone(f(50)*1.002,f(50),s+2.4,.034,0,s*.6);v.tone(f(57),f(57)*1.001,s+2.2,.024,s*.15,s*.6);v.air(700,3600,s*1.1,.020,0,s*.6);v.air(3000,1500,s,.010,s*.7,s*.4);
@@ -601,7 +599,7 @@ function koiStep(dt){if(!W)return;koiSide();if(!KOI.length)koiSchool();{const n=
  koiStep.left=(koiStep.left||0)+dt;let n=0;while(koiStep.left>=KH&&n++<12){koiStep.left-=KH;koiTick(KH)}const k=clamp(koiStep.left/KH,0,1);
  const m=[b.x,b.y,b.z],from=kLast&&Math.hypot(m[0]-kLast[0],m[1]-kLast[1],m[2]-kLast[2])<22000*dt+40?kLast:m;kLast=m;
  for(const f of KOI){for(let i=0;i<24;i++)f.p[i]=f.old[i]+(f.cur[i]-f.old[i])*k;if(f.rest>0){f.fade=0;continue}
-  let best=1e9;if(!inGarden()&&f.fade>.25&&Math.hypot(m[0]-f.at[0],m[1]-f.at[1],m[2]-f.at[2])<f.len+R*2+Math.hypot(m[0]-from[0],m[1]-from[1],m[2]-from[2])){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.7;if(e<best){best=e;if(e<0)f.hitU=i+k}}}
+  let best=1e9;if(f.fade>.25&&Math.hypot(m[0]-f.at[0],m[1]-f.at[1],m[2]-f.at[2])<f.len+R*2+Math.hypot(m[0]-from[0],m[1]-from[1],m[2]-from[2])){for(let i=0;i<7;i++){const[d,k]=koiNear(from,m,[f.p[i*3],f.p[i*3+1],f.p[i*3+2]],[f.p[i*3+3],f.p[i*3+4],f.p[i*3+5]]),x=(i+k)/7,g=f.girth*.75*Math.sqrt(Math.max(.1,1-((x-.38)/.75)**2)),e=d-g-R*.7;if(e<best){best=e;if(e<0)f.hitU=i+k}}}
   f.blur=best<0?1:Math.max(0,f.blur-dt/KOIS.heal);
   const i=Math.min(6,Math.floor(f.hitU)),q=f.hitU-i;for(let a=0;a<3;a++)f.hit[a]=f.p[i*3+a]*(1-q)+f.p[i*3+3+a]*q}}
 
@@ -683,10 +681,11 @@ const dots=s=>{let x=0,p='';for(const ch of s){(FONT[ch]||[]).forEach((r,j)=>{co
 {const el=$('teach'),WORDS=['GRAB','SPIN','FLICK'];let shown='';onTeach=()=>{const w=ROUND.phase==='count'&&!played&&!ROOM.wheel?WORDS[3-figure()]:'';if(w===shown)return;shown=w;el.hidden=!w;if(w)el.innerHTML=dots(w)}}
 
 /* ===== 48-stir.js ===== */
-// ---------- the finger in the garden: it touches the skin of a thick fluid, and the fluid carries what it does to the koi. Only 90-input.js starts anything here, and only in the garden; anywhere else both lists are empty and stirAt gives nothing
+// ---------- what the koi of the garden feel: your finger on the water, and the marble. A finger on the water moves nothing that is drawn, neither skin nor pads; it reaches their minds alone. Only 90-input.js starts anything here, and only in the garden; in the gauntlet stirAt gives nothing
 // ONE LAW, gentle or hard. Whatever pushes the fluid is a ball of it that moves: p where, v how fast (points a second of the world), r how big. Around it the fluid moves too, less and less with distance: v / (1 + d^2/r^2)^1.5, the far flow of any push in a fluid that cannot be squeezed (it dies as the cube of the distance)
-// - a finger on the skin drags such a ball along, as fast as the finger goes. - lifted, it lets go of it, and what it had goes on by itself, the way a marble would be thrown: along your line of sight, on past the finger the way the flick went. Still finger: nothing to let go of. Hard flick: a real push into the depth
+// - a finger on the water drags such a ball along, as fast as the finger goes. - lifted, it lets go of it, and what it had goes on by itself, the way a marble would be thrown: along your line of sight, on past the finger the way the flick went. Still finger: nothing to let go of. Hard flick: a real push into the depth
 // - a ball on its own takes more and more fluid along, so it grows, and as what it carries stays the same it slows by the cube of its size; and the fluid's thickness (HEFT.thick, the marble's own number) eats the rest
+// - the marble is such a ball too, as big as it is with the fluid that clings to it, half as wide again: one that flies close by, and hard, frightens; one that lies, rolls or is held does not. It is never a call
 const STIR={r:60,grows:.12,skin:30,press:200,most:3000,calls:260,fear:[90,600],haste:[250,1300]}; // skin: how deep the finger's ball lies; press: the little push of a touch coming down; calls: how far a quiet finger is felt; fear: the speed of the fluid that begins to frighten a fish (about twice its own), and that makes it bolt; haste: a finger this quick calls nobody
 // - TAPS. A finger that taps fast comes down fast: more than 'calm' taps a second in about one place and each pushes harder, by (rate / calm)^1.5; the balls add up, and that alone frightens. Soft taps push no harder than any touch, and their rings, one after another, call the koi as at feeding: a spot remembers them, more surely with each, and forgets in a few seconds
 const TAPS={calm:3,wild:[3.5,7],near:90,short:350,learn:[.2,.2,.7],keep:5,most:10}; // wild: taps a second that begin to call less, and that call nobody; near: how far apart taps are still in one place; short: ms, longer is a finger that rests; learn: what the first tap leaves, what each later one leaves more, at most; keep: seconds
@@ -696,7 +695,7 @@ const spotAt=p=>spots.find(o=>Math.hypot(o.p[0]-p[0],o.p[1]-p[1])<TAPS.near);
 function knock(p,now){let o=spotAt(p);if(!o){o={p:[...p],on:0,n:0,rate:0,last:now};spots.push(o);if(spots.length>6)spots.shift()}else{o.rate+=(Math.min(TAPS.most,1000/Math.max(1,now-o.last))-o.rate)*.5;o.last=now;for(let i=0;i<2;i++)o.p[i]+=(p[i]-o.p[i])*.4;o.on*=1-smooth3(...TAPS.wild,o.rate)}return Math.max(1,o.rate/TAPS.calm)**1.5}
 // it has been a tap: its ring arrives
 function ring(p){const o=spotAt(p);if(!o)return;const soft=1-smooth3(...TAPS.wild,o.rate),[a,b,m]=TAPS.learn;o.on+=(1-o.on)*Math.min(m,a+b*o.n)*soft;o.n=soft>.5?o.n+1:0}
-const dabs=new Map(),puffs=[]; // dabs: the fingers on the skin, {p,v,x,y,down,on,log}: on: 0 to 1, how long and quietly it has lain there, for the koi and for the look of the dent
+const dabs=new Map(),puffs=[]; // dabs: the fingers on the skin, {p,v,x,y,down,on,log}: on: 0 to 1, how long and quietly it has lain there, for the koi
 const smooth3=(a,b,x)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k)};
 const skinAt=(x,y)=>{const k=1+STIR.skin/EYE;return[W/2+(x-W/2)*k,H/2+(y-H/2)*k,STIR.skin]}; // the spot a little under the glass that is seen there
 function puff(p,v){const s=Math.hypot(...v);if(s<20)return;const m=Math.min(1,STIR.most/s);puffs.push({p:[...p],v:v.map(x=>x*m),r:STIR.r});if(puffs.length>8)puffs.shift()}
@@ -705,8 +704,11 @@ function dabMove(e){const f=dabs.get(e.pointerId);if(!f||!f.down)return;const q=
 function dabUp(e,gone){const f=dabs.get(e.pointerId);if(!f||!f.down)return;f.down=false;const z=gone?[0,0]:lift(f.log,e.timeStamp),s=Math.hypot(...z),L=f.log,far=Math.max(...L.map(q=>Math.hypot(q[3]-L[0][3],q[4]-L[0][4])));if(!gone&&s<FLICK.from&&far<=MOVED&&e.timeStamp-L[0][0]<TAPS.short)ring(f.p);else for(const o of spots)o.on*=1-smooth3(...STIR.haste,s);if(s<20)return;
  const V=view(),{d}=rayAt(f.x,f.y),l=Math.hypot(...d),k=Math.min(FLICK.most,Math.max(0,s-FLICK.from)*FLICK.on)/V.focal/s,w=d.map((x,i)=>x/l+(V.right[i]*z[0]+V.up[i]*z[1])*k),n=Math.hypot(...w);puff(skinAt(f.x,f.y),w.map(x=>x/n*s/zoom/PACE))}
 function stirClear(){dabs.clear();puffs.length=spots.length=0}
+// the marble's way since the last picture; null when nothing in the garden could feel it
+let flown=null;
+function stirBall(){const p=[b.x,b.y,b.z],v=[b.vx,b.vy,b.vz];flown=inGarden()?{p,v,q:flown?flown.p:p,w:flown?flown.v:v,r:R*1.5,fast:Math.max(Math.hypot(...v),flown?Math.hypot(...flown.v):0)>STIR.fear[0]}:null}
 // once a picture, dt: the world's time, real: yours
-function stirStep(dt,real){if(!dabs.size&&!puffs.length&&!spots.length||!(dt>0))return;
+function stirStep(dt,real){stirBall();if(!dabs.size&&!puffs.length&&!spots.length||!(dt>0))return;
  for(let i=spots.length;i--;){const o=spots[i];o.on*=Math.exp(-real/TAPS.keep);if(o.on<.04&&performance.now()-o.last>1500)spots.splice(i,1)}
  for(const[id,f]of dabs){const to=skinAt(f.x,f.y),k=1-Math.exp(-real*40);for(let i=0;i<3;i++){const u=(to[i]-f.p[i])/dt;f.v[i]+=((f.down?u:0)-f.v[i])*k;f.p[i]=to[i]}
   const s=Math.hypot(...f.v);if(s>STIR.most)f.v=f.v.map(x=>x*STIR.most/s);const quiet=1-smooth3(...STIR.haste,s);f.on+=((f.down?quiet:0)-f.on)*(1-Math.exp(-real*(f.down?quiet<f.on?12:1.6:.9)));if(!f.down&&f.on<.02)dabs.delete(id)}
@@ -714,13 +716,11 @@ function stirStep(dt,real){if(!dabs.size&&!puffs.length&&!spots.length||!(dt>0))
   if(Math.hypot(...o.v)<12||o.p[2]>BACK+o.r)puffs.splice(i,1)}}
 // what a fish feels at a place. push: how fast and which way the fluid moves there; alarm: 0 it does not care, 1 it bolts, by that speed alone; call: 0 to 1, how much a quiet finger, or a place softly tapped, is felt there; at: the place of what it feels most, to flee from if alarmed, to come to if called (null: nothing is felt)
 const NOTHING=Object.freeze({push:Object.freeze([0,0,0]),alarm:0,call:0,at:null});
-function stirAt(x,y,z){if(!dabs.size&&!puffs.length&&!spots.length)return NOTHING;const push=[0,0,0];let most=0,call=0,from=null,to=null;
+function stirAt(x,y,z){const ball=flown&&flown.fast;if(!dabs.size&&!puffs.length&&!spots.length&&!ball)return NOTHING;const push=[0,0,0];let most=0,call=0,from=null,to=null;
  const feel=o=>{let v=o.v,a=x-o.p[0],b=y-o.p[1],c=z-o.p[2];if(o.q){const l=o.q.map((e,i)=>e-o.p[i]),k=clamp((a*l[0]+b*l[1]+c*l[2])/(l[0]**2+l[1]**2+l[2]**2+1e-9),0,1);a-=l[0]*k;b-=l[1]*k;c-=l[2]*k;v=v.map((e,i)=>e+(o.w[i]-e)*k)} // from the way it went since the last picture, so that none slips by between two
   const q=1+(a*a+b*b+c*c)/(o.r||STIR.r)**2,k=1/(q*Math.sqrt(q)),s=k*Math.hypot(...v);for(let i=0;i<3;i++)push[i]+=v[i]*k;if(s>most){most=s;from=o.p}},hear=f=>{const s=f.on/(1+(Math.hypot(x-f.p[0],y-f.p[1],z-f.p[2])/STIR.calls)**2);if(s>call){call=s;to=f.p}};
- for(const o of puffs)feel(o);for(const f of dabs.values()){feel(f);hear(f)}for(const f of spots)hear(f);
+ if(ball)feel(flown);for(const o of puffs)feel(o);for(const f of dabs.values()){feel(f);hear(f)}for(const f of spots)hear(f);
  const alarm=smooth3(...STIR.fear,Math.hypot(...push));call*=1-alarm;return{push,alarm,call,at:alarm>.05?from:to}}
-// the same balls for the fluid that is drawn (65-fluid3d.js), the four strongest: what you see there is what the koi feel. Its balls are soft ones, .56 as wide for the same reach
-const stirring=()=>[...puffs,...[...dabs.values()].filter(f=>Math.hypot(...f.v)>15)].map(o=>({x:o.p[0],y:o.p[1],z:o.p[2],vx:o.v[0],vy:o.v[1],vz:o.v[2],r:(o.r||STIR.r)*.56,s:Math.hypot(...o.v)})).sort((a,b)=>b.s-a.s).slice(0,4);
 
 /* ===== 49-garden.js ===== */
 // ---------- the garden, for somebody who has just come: what is heard under a finger, how one finds out that it answers, and when the name goes. The fingers themselves are in 48-stir.js (dabs, puff, skinAt)
@@ -738,14 +738,13 @@ const canStir=()=>typeof dabs!=='undefined'&&inGarden()&&!ROOM.wheel;
 function dentBy(x,y,s,who='drop'){if(!canStir())return false;const id=who+ghosts++;dabs.set(id,{p:skinAt(x,y),v:[0,0,0],x,y,down:true,on:0,log:[[0,x,y,0,0]],ends:s,ghost:true,called:who==='call'});return true}
 function callKoi(){if(!canStir())return false;wakeUp();if(!dentBy(W/2,H*.55,5,'call'))return false;dent();return true}
 function scatterKoi(){if(!canStir())return false;wakeUp();puff(skinAt(W/2,H*.5),[0,0,1900]);swish(.8);return true}
-// on a lily pad (49-lily.js) it sounds otherwise than on the bare skin
 // a finger is noted on the finger itself (known, gone), so that even a tap shorter than a picture is heard and brings the light
 function gardenStep(real){if(!canStir()){drawn(0);idle=0;sung=true;return}dawnSings();
- let touch=false,fast=0,pan=0,first,leaf;for(const f of dabs.values()){if(f.ghost){if(f.down&&(f.ends-=real)<=0)f.down=false;continue}
-  const side=clamp(f.x/W*2-1,-1,1)*.5,s=Math.hypot(...f.v);if(!f.known){f.known=touch=true;first=f.x;pan=side;(leaf=lilyUnder(f.x,f.y))?padTouch(.6,leaf.p.x+leaf.dx):dent(side)}if(f.down){touch=true;if(s>=fast){fast=s;pan=side}}
-  else if(!f.gone){f.gone=true;const L=f.log,z=L[L.length-1],a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000,q=d>.004?Math.hypot(z[3]-a[3],z[4]-a[4])/d:0;q>FLICK.from*3?swish((q-FLICK.from)/FLICK.full,side):(leaf=lilyUnder(f.x,f.y))?padTouch(.6,leaf.p.x,true):dent(side,true)}}
+ let touch=false,fast=0,pan=0,first;for(const f of dabs.values()){if(f.ghost){if(f.down&&(f.ends-=real)<=0)f.down=false;continue}
+  const side=clamp(f.x/W*2-1,-1,1)*.5,s=Math.hypot(...f.v);if(!f.known){f.known=touch=true;first=f.x;pan=side;dent(side)}if(f.down){touch=true;if(s>=fast){fast=s;pan=side}}
+  else if(!f.gone){f.gone=true;const L=f.log,z=L[L.length-1],a=L.find(p=>z[0]-p[0]<=90)||z,d=(z[0]-a[0])/1000,q=d>.004?Math.hypot(z[3]-a[3],z[4]-a[4])/d:0;q>FLICK.from*3?swish((q-FLICK.from)/FLICK.full,side):dent(side,true)}}
  drawn(clamp((fast-40)/1100,0,1),pan);
- if(touch){idle=0;wakeUp(first)}
+ if(touch){idle=0;wakeUp(first)}else if(fing.size)idle=0;
  else{idle+=real;if(idle>GARDEN.back&&DAWN.at)hid=false;if(!DAWN.at&&(rain-=real)<=0){rain=GARDEN.every;dentBy(W*.5,H*.62,GARDEN.rest)}}}
 
 /* ===== 49-light.js ===== */
@@ -762,11 +761,11 @@ const LEAN=()=>[.12+.05*Math.sin(t*.031),-.30+.04*Math.sin(t*.023)];
 function shadeAt(x,y,z){const[a,c]=LEAN(),d=Math.max(0,y-SURF),X=x-a*d,Z=z-c*d,s=10+d*.07;let k=0;for(const p of PADS)k=Math.max(k,clamp((p.r+s-Math.hypot(X-p.x,Z-p.z))/(2*s),0,1));return k}
 
 /* ===== 49-lily.js ===== */
-// ---------- lily pads: 7 light, round, stiff leaves on the surface of the fluid, at the top of the box. The same school on every side. They belong to the water, not to the round: like the koi they go on while the box turns and while the wheel is open
+// ---------- lily pads: 7 light, round, stiff leaves on the surface of the fluid, at the top of the box. They belong to the water, not to the round: like the koi they go on while the wheel is open. No finger moves them, only the fluid, the marble, a hoop and each other
 // for whoever draws them: PADS = [{x,z,r,turn,tilt:[a,b],dip,vx,vz,spin,seed}]. The leaf is flat; its height at dx,dz from its middle is padY(p,dx,dz) = SURF + dip + a*dx + b*dz (y grows downwards, dip > 0: pressed under). turn: which way its slit points, radians in the x-z plane, from x towards z. seed: 0 to 1, its own
-// RINGS: the rings that go out on the surface from a touch, a hit or a flick: {x,z,age (seconds of the world),f 0..1}; age counts on, the oldest is replaced
-// THE BODY. m: against the marble's 1, for a leaf 50 wide from its middle, the thin fluid it drags along counted in; up and down it must move heavy: that many times more fluid. bob, roll: how fast it rises and falls and rocks, radians a second, by buoyancy; soft: how much of that the thick fluid eats. thick, form: drag against the fluid around it, slow and fast. mu: how the marble grips it. flow: the slow round drift of the surface itself, points a second. press: a finger's push, for a leaf of any size alike; steep: no leaf tips further
-const LILY={sizes:[62,34,50,27,56,40,31],under:24,m:.16,heavy:2.2,bob:7,roll:6,soft:.32,thick:1.1,form:.0045,turnDrag:1.4,mu:.25,flow:9,press:900,steep:.55,bump:.35},SURF=M+LILY.under,PADS=[],RINGS=Array.from({length:6},()=>({x:0,z:0,age:99,f:0}));
+// RINGS: the rings that go out on the surface from a hit of the marble: {x,z,age (seconds of the world),f 0..1}; age counts on, the oldest is replaced
+// THE BODY. m: against the marble's 1, for a leaf 50 wide from its middle, the thin fluid it drags along counted in; up and down it must move heavy: that many times more fluid. bob, roll: how fast it rises and falls and rocks, radians a second, by buoyancy; soft: how much of that the thick fluid eats. thick, form: drag against the fluid around it, slow and fast. mu: how the marble grips it. flow: the slow round drift of the surface itself, points a second. steep: no leaf tips further
+const LILY={sizes:[62,34,50,27,56,40,31],under:24,m:.16,heavy:2.2,bob:7,roll:6,soft:.32,thick:1.1,form:.0045,turnDrag:1.4,mu:.25,flow:9,steep:.55,bump:.35},SURF=M+LILY.under,PADS=[],RINGS=Array.from({length:6},()=>({x:0,z:0,age:99,f:0}));
 const padY=(p,dx,dz)=>SURF+p.dip+p.tilt[0]*dx+p.tilt[1]*dz;
 let lilyDice=1+Math.floor(performance.now()*977)%2147483000,lilyW=0; // a dice of their own: they never change where a hoop comes
 const lilyRnd=(a=0,b=1)=>{lilyDice=lilyDice*16807%2147483647;return a+(b-a)*lilyDice/2147483647};
@@ -794,22 +793,14 @@ function lilyBall(h,held){if(!gpu||b.y>SURF+R+45)return;lilyMove(h);lilyGone+=h;
 // the lid of the box is right over the surface: no rim goes through it
 function lilyHold(p){const l=Math.hypot(...p.tilt),top=LILY.under-2;if(p.dip<-top){p.dip=-top;p.vd=Math.max(0,p.vd)}if(l<1e-6)return;const over=Math.max(l*p.r-top-p.dip,(l-LILY.steep)*p.r);if(over<=0)return;
  const a=p.tilt.map(x=>x/l),v=a[0]*p.vt[0]+a[1]*p.vt[1],k=1-over/(l*p.r)*(l>LILY.steep?1:.5);if(l<=LILY.steep)p.dip+=over*.5;p.tilt[0]*=k;p.tilt[1]*=k;if(v>0){p.vt[0]-=a[0]*v;p.vt[1]-=a[1]*v}} // half of it the leaf gives by lying flatter, half by sinking in the middle
-// how fast the fluid goes at a spot of the surface: its own slow round, two eddies that change over a minute or so and never run into a wall; what the garden's fingers send (48-stir.js); and what the marble drags along, by the same law
-function lilyFlow(x,z,ball){const X=Math.PI*clamp((x-M)/(W-2*M),0,1),Z=Math.PI*clamp(z/BACK,0,1),k=BACK/(W-2*M),g=LILY.flow*(.6+.4*Math.sin(t*.05)),o=LILY.flow*.6*Math.sin(t*.031+1),u=stirAt(x,SURF,z).push,v=[g*Math.sin(X)*Math.cos(Z)/k+o*2*Math.sin(X)*Math.cos(2*Z)/k+u[0],u[1],-g*Math.cos(X)*Math.sin(Z)-o*Math.cos(X)*Math.sin(2*Z)+u[2]];
+// how fast the fluid goes at a spot of the surface: its own slow round, two eddies that change over a minute or so and never run into a wall; and what the marble drags along, by the same law
+function lilyFlow(x,z,ball){const X=Math.PI*clamp((x-M)/(W-2*M),0,1),Z=Math.PI*clamp(z/BACK,0,1),k=BACK/(W-2*M),g=LILY.flow*(.6+.4*Math.sin(t*.05)),o=LILY.flow*.6*Math.sin(t*.031+1),v=[g*Math.sin(X)*Math.cos(Z)/k+o*2*Math.sin(X)*Math.cos(2*Z)/k,0,-g*Math.cos(X)*Math.sin(Z)-o*Math.cos(X)*Math.sin(2*Z)];
  if(ball){const q=1+((x-b.x)**2+(SURF-b.y)**2+(z-b.z)**2)/(R*R),s=1/(q*Math.sqrt(q));if(s>.004){v[0]+=b.vx*s;v[1]+=b.vy*s;v[2]+=b.vz*s}}return v}
-// which leaf lies under a point of the picture, and where on it: the line of sight meets the surface there
-function lilyUnder(x,y){const{o,d}=rayAt(x,y);if(d[1]>=-1e-6)return null;let best=null;for(const p of PADS){const k=(padY(p,0,0)-o[1]-p.tilt[0]*(o[0]-p.x)-p.tilt[1]*(o[2]-p.z))/(d[1]-p.tilt[0]*d[0]-p.tilt[1]*d[2]),X=o[0]+d[0]*k,Z=o[2]+d[2]*k;if(k>0&&Math.hypot(X-p.x,Z-p.z)<p.r*1.12&&(!best||k<best.k))best={p,k,dx:X-p.x,dz:Z-p.z}}return best}
-// THE FINGER, in the garden: it presses on the leaf under it, square to the leaf, as anything smooth would. So a leaf pressed beside its middle tips, and slips away from under the finger by itself
-function lilyPress(p,dx,dz,h){const l=Math.hypot(1,...p.tilt),n=[-p.tilt[0]/l,1/l,-p.tilt[1]/l],a=Math.hypot(dx,dz)/p.r;lilyBlow(p,n,LILY.press*lilyM(p)[1]*h/(1+3*a*a),dx,dz);
- if(a>.05){const k=LILY.press*h*.5*Math.min(1,a*2)/a/p.r;p.vx-=dx*k;p.vz-=dz*k}} // the fluid pressed out from under it goes the same way
-// and a finger that goes across takes it along, the more of the leaf it has crossed: a flick sends it off. The way since the last picture, in small pieces, so that no leaf is jumped over
-function lilyFinger(f,dt){const x0=f.lx??f.x,y0=f.ly??f.y,X=f.x-x0,Y=f.y-y0,n=Math.min(40,Math.ceil(Math.hypot(X,Y)/5));if(f.lx===undefined){const o=lilyUnder(f.x,f.y);if(o){ringOut(o.p.x+o.dx,o.p.z+o.dz,.45);lilyPress(o.p,o.dx,o.dz,.03)}}f.lx=f.x;f.ly=f.y;
- for(let i=1;i<=n;i++){const y=y0+Y*i/n,o=lilyUnder(x0+X*i/n,y);if(!o)continue;const{p}=o,z=EYE+p.z+o.dz,k=z/EYE,v=[X*k/dt,Y*Math.min(3*k,z/(H/2-y))/dt],s=Math.hypot(...v),q=Math.min(1,1400/s),c=1-Math.exp(-.9*s*dt/n/p.r);p.vx+=(v[0]*q-p.vx)*c;p.vz+=(v[1]*q-p.vz)*c;if(s>500&&t-(p.hit??-9)>.25){p.hit=t;ringOut(p.x,p.z,.8);padTouch(1,p.x)}}} // the surface is above your eye: up the screen is towards you
 // once a picture; dt: the world's time
 function lilyStep(dt){if(!W||!gpu)return;if(!PADS.length)lilySow();if(W!==lilyW)lilyFit();for(const o of RINGS)o.age+=dt;if(!(dt>0))return;const ball=marbleLives();
  for(const p of PADS){ // the flow, felt in the middle and at four places of the rim: it carries, and where it is uneven it tips and turns
   const Q=p.r*.7,c=lilyFlow(p.x,p.z,ball),e=lilyFlow(p.x+Q,p.z,ball),w=lilyFlow(p.x-Q,p.z,ball),f=lilyFlow(p.x,p.z+Q,ball),g=lilyFlow(p.x,p.z-Q,ball);p.u=c.map((x,i)=>(x*2+e[i]+w[i]+f[i]+g[i])/6);p.ut=[(e[1]-w[1])/(2*Q),(f[1]-g[1])/(2*Q)];p.us=(e[2]-w[2]-f[0]+g[0])/(4*Q)}
- for(const f of dabs.values())if(!f.ghost)lilyFinger(f,dt);const left=dt-lilyGone;lilyGone=0;const n=Math.ceil(left*200-1e-6);for(let i=0;i<n;i++){const h=left/n;for(const f of dabs.values())if(f.down&&!f.ghost){const o=lilyUnder(f.x,f.y);if(o)lilyPress(o.p,o.dx,o.dz,h)}lilyMove(h)}}
+ const left=dt-lilyGone;lilyGone=0;const n=Math.ceil(left*200-1e-6);for(let i=0;i<n;i++)lilyMove(left/n)}
 // their bodies, h seconds on. While the marble is near the surface it is done in the marble's own small steps (lilyBall), and only the rest once a picture
 let lilyGone=0;
 function lilyMove(h){for(const p of PADS){if(!p.u)continue;const X=p.u[0]-p.vx,Z=p.u[2]-p.vz,k=1-Math.exp(-(LILY.thick+LILY.form*Math.hypot(X,Z))*h);p.vx+=X*k;p.vz+=Z*k;p.spin+=(p.us-p.spin)*(1-Math.exp(-LILY.turnDrag*h));
@@ -1728,7 +1719,9 @@ function setWheel(on){if(on===ROOM.wheel)return;ROOM.wheel=on;if(on)letLie();$('
 // where a finger is: the point of the picture that is seen under it, then the point of the screen itself
 const at=e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return[...seenAt(x,y),x,y]},hide=()=>hid=true;
 const GRACE=45,MOVED=12,GRAB=64,CALL=150,FRESH=250; // GRAB: how far beside a marble within reach a finger may land, in points of the screen; CALL: ms a finger must lie still, beside a marble that is at the glass, to bring it over; FRESH: ms after a throw in which no touch pulls it back. A hand is as big on every screen: all of it counts in points of the screen, not of the world
-const inReach=()=>b.z<REACH&&b.vz<250,onMarble=(sx,sy)=>{const m=seen(),[x,y]=shown(m.x,m.y);return inReach()&&Math.hypot(x-sx,y-sy)<Math.max(GRAB,m.r*zoom+30)}; // one that is flying off is out of your hands
+const inReach=()=>b.z<REACH&&b.vz<250,onMarble=(sx,sy)=>inReach()&&overMarble(sx,sy); // one that is flying off is out of your hands
+// IN THE GARDEN a finger that comes down on the marble or close beside it, however deep it lies or flies, has to do with the marble, and all is as in the gauntlet: near, it is in the hand; far, a tap or a hold pulls it back. Anywhere else it is on the water, and the koi answer (48-stir.js)
+const overMarble=(sx,sy)=>{const m=seen(),[x,y]=shown(m.x,m.y);return Math.hypot(x-sx,y-sy)<Math.max(GRAB,m.r*zoom+30)};
 // the power ring: close round the marble for a mouse, but clear of a fingertip, which hides about 35 points around it. It opens out of the marble as the power comes
 const TIPS=42;function ringAt(){const r=seen().r+9,f=fing.get(holder);if(!f||!f.touch)return r;const k=Math.min(1,b.power*6);return r+Math.max(0,TIPS/zoom-r)*k*(2-k)}
 function hand(id,o){const L=o.log,z=L[L.length-1],a=[...L].reverse().find(p=>z[0]-p[0]>=16)||z;
@@ -1743,7 +1736,9 @@ function settle(){const n=performance.now();if(b.want&&holder===null){if(!away()
   if(away()){const m=may();if(m===1){if(f.up){b.want=null;b.call={x:f.tx,y:f.ty,t:0}}else{f.called=true;f.path=null;take(id)}}else if(m===2&&f.up)b.want={x:f.tx,y:f.ty,t:0}}
   else if(!f.up&&n-f.born>=CALL){const L=f.log,z=L[L.length-1],a=[...L].reverse().find(p=>n-p[0]>=100)||L[0];if(Math.hypot(z[3]-a[3],z[4]-a[4])<MOVED){f.path=null;f.called=true;take(id)}}}}
 const held=()=>holder!==null&&fing.has(holder)&&!fing.get(holder).up,still=()=>{b.spin=0},drop=id=>{fing.delete(id);if(holder===id){holder=null;still()}},clear=()=>{if(holder!==null)still();fing.clear();holder=null};
-c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();if(!marbleLives()){if(inGarden()){try{c.setPointerCapture(e.pointerId)}catch(_){}dabDown(e)}return}hide();const id=e.pointerId,p=at(e),now=performance.now();drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
+c.addEventListener('pointerdown',e=>{e.preventDefault();const touch=e.pointerType==='touch';if(e.button>0)return;wake();if(!marbleLives())return;const id=e.pointerId,p=at(e),now=performance.now();
+ if(inGarden()){wakeUp(p[0]);if(!overMarble(p[2],p[3])){try{c.setPointerCapture(id)}catch(_){}dabDown(e);return}}else hide();
+ drop(id);if(held())return; // a second finger or a palm beside a hand that holds: as if it were not there, until it is lifted
  try{c.setPointerCapture(id)}catch(_){}
  hand(id,{born:now,touch,near:onMarble(p[2],p[3]),log:[[e.timeStamp,...p]]})});
 c.addEventListener('pointermove',e=>{const id=e.pointerId,p=at(e),f=fing.get(id);
