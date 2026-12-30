@@ -18,6 +18,8 @@ body{color:#e9fffb;font:13px/1.2 ui-monospace,Menlo,Consolas,monospace;-webkit-u
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
 #stage:has(canvas:focus-visible)::after{content:"";position:absolute;inset:3px;border:2px solid #fff;pointer-events:none}
 [hidden]{display:none!important}
+#boot{position:absolute;left:0;right:0;top:44%;z-index:1;text-align:center;font-size:14px;line-height:1.7;letter-spacing:.08em;white-space:pre-line;color:#93a3ff;pointer-events:none}#boot.check{inset:0;top:0;z-index:5;padding:max(12px,env(safe-area-inset-top)) 14px;overflow:auto;text-align:left;font-size:11px;line-height:1.45;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere;background:#000c;color:#dfe4ff}
+#old{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 18px);text-align:center;font-size:13px;line-height:1.5;color:#b4bfff;pointer-events:none}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center;font-size:16px}
 /* two small instruments let into the glass, lit from the upper left. Right: the jewel that opens the colour dial. Left: the game switch */
 .set{--rim:linear-gradient(145deg,#8d929c,#3b3e46 38%,#17191d 62%,#5b5f69);position:fixed;bottom:max(6px,env(safe-area-inset-bottom));height:48px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;z-index:3;-webkit-appearance:none;appearance:none}
@@ -87,7 +89,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 <div id="endhoop"><svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none"><path style="fill:none" stroke="#5c70f0" stroke-opacity=".78" stroke-width="11" d="M186.15 112.1A87 87 0 0 1 155.04 167.38M152.36 169.48A87 87 0 0 1 91.27 186.56M87.9 186.15A87 87 0 0 1 32.62 155.04M30.52 152.36A87 87 0 0 1 13.44 91.27M13.85 87.9A87 87 0 0 1 44.96 32.62M47.64 30.52A87 87 0 0 1 108.73 13.44M112.1 13.85A87 87 0 0 1 167.38 44.96M169.48 47.64A87 87 0 0 1 186.56 108.73"/><path style="fill:none" stroke="#c9d3ff" stroke-width="1.6" d="M191.09 112.9A92 92 0 0 1 158.28 171.19M155.29 173.53A92 92 0 0 1 90.88 191.55M87.1 191.09A92 92 0 0 1 28.81 158.28M26.47 155.29A92 92 0 0 1 8.45 90.88M8.91 87.1A92 92 0 0 1 41.72 28.81M44.71 26.47A92 92 0 0 1 109.12 8.45M112.9 8.91A92 92 0 0 1 171.19 41.72M173.53 44.71A92 92 0 0 1 191.55 109.12M181.2 111.4A82 82 0 0 1 151.87 163.51M149.36 165.48A82 82 0 0 1 91.77 181.59M88.6 181.2A82 82 0 0 1 36.49 151.87M34.52 149.36A82 82 0 0 1 18.41 91.77M18.8 88.6A82 82 0 0 1 48.13 36.49M50.64 34.52A82 82 0 0 1 108.23 18.41M111.4 18.8A82 82 0 0 1 163.51 48.13M165.48 50.64A82 82 0 0 1 181.59 108.23"/><path style="fill:none" stroke="#f3f5ff" stroke-width="2.2" d="M186.75 117.5A88.5 88.5 0 0 1 159.97 165.09M148.97 173.72A88.5 88.5 0 0 1 96.38 188.43M82.5 186.75A88.5 88.5 0 0 1 34.91 159.97M26.28 148.97A88.5 88.5 0 0 1 11.57 96.38M13.25 82.5A88.5 88.5 0 0 1 40.03 34.91M51.03 26.28A88.5 88.5 0 0 1 103.62 11.57M117.5 13.25A88.5 88.5 0 0 1 165.09 40.03M173.72 51.03A88.5 88.5 0 0 1 188.43 103.62"/><path style="fill:none" stroke="#6b7ef5" stroke-opacity=".6" stroke-width="1.1" d="M198 100A98 98 0 1 1 2 100A98 98 0 1 1 198 100"/></g></svg><div id="endscore"></div><i></i></div>
 <div id="endunder"><p aria-hidden="true">points in 30 seconds</p><div id="endbest" role="img"></div></div>
 <div id="enddo"><button id="endagain" class="b" type="button">Play again</button><a id="endsend" class="b" href="sms:">Send to a friend</a><textarea id="endtext" readonly hidden aria-label="Message to a friend"></textarea><div id="endsay" role="status"></div></div></div><div id="endlink"><span>artibenitez.github.io</span><span>/koi-gauntlet</span></div></div>
-<div id="fail" hidden>This browser can't draw 3D graphics, so the marble can't be shown here.</div></div>
+<div id="boot" role="status" hidden></div><div id="old" hidden>The Koi Gauntlet needs newer graphics than this browser gives it. Update your phone (iOS 26 or later) and open it in Safari. Until then, here is the marble.</div><div id="fail" hidden>This browser can't draw 3D graphics, so the marble can't be shown here.</div></div>
 <script>{
 
 /* ===== 10-state.js ===== */
@@ -915,6 +917,20 @@ fn cf(I:vec3i,a:i32)->f32{var s=0.;for(var n=0;n<4;n++){var o=vec3i(0);o[(a+1)%3
  const show=en=>en.copyTextureToTexture({texture:B.t},{texture:vol.t},dims); // the newest state, kept in tmpB for one frame
  return{step,show,vol:vol.t,dims,tune:K,get stretch(){return E[flip].t},pressure:Pb,excess:Rb,openings:Wb,destroy(){for(const x of[vol,...E,A,B])x.t.destroy();for(const x of[Pb,Rb,Wb,...ub])x.destroy()}}}
 
+/* ===== 69-boot.js ===== */
+// ---------- waking up: a phone may need many seconds to build the programs of the picture, or refuse one. Either way it is said, never left black
+// step: a mark with its time; bad: something the chip refused. #check in the address shows it all as text, to be read out or photographed
+const BOOT={t0:performance.now(),log:[],bad:[],n:0,of:14,done:false,check:/check/.test(location.hash),
+ step(s){this.log.push(((performance.now()-this.t0)/1000).toFixed(1)+'s '+s);this.show()},
+ err(s){s=String(s).replace(/\s+/g,' ').slice(0,400);if(this.bad.length<6&&!this.bad.includes(s)){this.bad.push(s);this.log.push('!! '+s)}this.show()},
+ show(){const e=$('boot');if(this.check){e.hidden=false;e.className='check';e.textContent='THE KOI GAUNTLET, CHECK\n'+navigator.userAgent+'\n'+this.log.join('\n')}
+  else if(!this.done&&performance.now()-this.t0>700){e.hidden=false;e.textContent='LOADING SIMULATION '+Math.round(this.n/this.of*100)+'%'+(performance.now()-this.t0>9000?'\nThe first time can take a while on this phone.':'')}else e.hidden=true}};
+BOOT.tick=setInterval(()=>BOOT.done&&!BOOT.check?clearInterval(BOOT.tick):BOOT.show(),500);
+addEventListener('error',e=>BOOT.err(e.message));addEventListener('unhandledrejection',e=>BOOT.err(e.reason&&e.reason.message||e.reason));
+const inTime=(p,s,what)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error(what+' took more than '+s+' s')),s*1000))]);
+// the last resort: the plain marble of the older engine, which needs a fresh page because a canvas serves one engine for life
+function plain(why){BOOT.err(why);if(BOOT.check)return;location.hash='webgl';location.reload()}
+
 /* ===== 70-webgpu.js ===== */
 // ---------- WebGPU: a real fluid, thousands of motes and the picture, all on the graphics chip
 // ink: specks that the moving marble gathers on its front and sheds at both sides, as two thin lines in the room. The rest of the 20000 are dust
@@ -1160,19 +1176,20 @@ fn h1(n:f32)->f32{return fract(sin(n*91.7+u.sd)*4371.3);}
  let roll=exp(-pow((fract(v.y-t*.07)-.5)*9.,2.));let hal=textureSampleLevel(K,smp,q,0.).rgb;let hl=dot(hal,vec3f(.33));var c=p*(1.+roll*.06)+textureSampleLevel(Y,smp,q,0.).rgb*.35+mix(hal,vec3f(hl),.18)*.66;
  let gl=textureSampleLevel(D,smp,v,0.);c=c*gl.g+vec3f(.85,.9,1.)*gl.b*(.07+hl*.75);
  c+=(h1(dot(fc,vec2f(1.,157.))%911.+floor(t*30.))-.5)*.022;return vec4f(c,1.);}`};
-async function startGPU(){if(!navigator.gpu)throw Error('not available');const ad=await Promise.race([navigator.gpu.requestAdapter({powerPreference:'high-performance'}),new Promise(r=>setTimeout(r,2500))]);if(!ad)throw Error('no adapter');const dev=await ad.requestDevice(),fmt=navigator.gpu.getPreferredCanvasFormat(),F16='rgba16float',TU=GPUTextureUsage;
- let dead=false;dev.lost.then(i=>{dead=true;const again=n=>startGPU().then(g=>gpu=g).catch(()=>{n?setTimeout(again,1000,n-1):$('fail').hidden=false});if(i.reason!=='destroyed')again(5)});dev.onuncapturederror=e=>console.error(e.error.message);
+async function startGPU(){if(!navigator.gpu)throw Error('not available');const ad=await Promise.race([navigator.gpu.requestAdapter({powerPreference:'high-performance'}),new Promise(r=>setTimeout(r,2500))]);if(!ad)throw Error('no adapter');{const i=ad.info||{};BOOT.step('adapter '+[i.vendor,i.architecture,i.device,i.description].filter(Boolean).join(' '))}const dev=await inTime(ad.requestDevice(),8,'the device'),fmt=navigator.gpu.getPreferredCanvasFormat(),F16='rgba16float',TU=GPUTextureUsage;
+ let dead=false;dev.lost.then(i=>{dead=true;BOOT.err('chip lost: '+i.reason+' '+i.message);const again=n=>startGPU().then(g=>gpu=g).catch(()=>{n?setTimeout(again,1000,n-1):$('fail').hidden=false});if(i.reason!=='destroyed')again(5)});dev.onuncapturederror=e=>{console.error(e.error.message);BOOT.err(e.error.message)};BOOT.step('device');
  const mod={};for(const k in WG)mod[k]=dev.createShaderModule({code:WG_HEAD+WG[k],label:k});
- const comp=k=>dev.createComputePipelineAsync({layout:'auto',label:k,compute:{module:mod[k],entryPoint:'main'}}),rend=(k,f,o={})=>dev.createRenderPipelineAsync({layout:'auto',label:k,vertex:{module:mod[k],entryPoint:'vs'},fragment:{module:mod[k],entryPoint:'fs',constants:o.c,targets:[{format:f,blend:o.b}]},primitive:{topology:o.p||'triangle-list'}});
+ const built=(k,p)=>p.then(x=>{BOOT.n++;BOOT.step('built '+k);return x},e=>{BOOT.err(k+': '+e.message);throw e});
+ const comp=k=>built(k,dev.createComputePipelineAsync({layout:'auto',label:k,compute:{module:mod[k],entryPoint:'main'}})),rend=(k,f,o={})=>built(k,dev.createRenderPipelineAsync({layout:'auto',label:k,vertex:{module:mod[k],entryPoint:'vs'},fragment:{module:mod[k],entryPoint:'fs',constants:o.c,targets:[{format:f,blend:o.b}]},primitive:{topology:o.p||'triangle-list'}}));
  const add={color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'one',dstFactor:'one'}};
  const over={color:{srcFactor:'one',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}};
- const [advect,diverge,press,project,motes,dots,scene,grade,blurX,blurY,wideX,wideY,tube,koi]=await Promise.all([comp('advect'),comp('diverge'),comp('press'),comp('project'),comp('motes'),rend('dots',F16,{b:add,p:'triangle-strip'}),rend('scene',F16),rend('grade',F16),rend('blur',F16,{c:{dx:1.9,dy:0}}),rend('blur',F16,{c:{dx:0,dy:1.9}}),rend('blur',F16,{c:{dx:6.5,dy:0}}),rend('blur',F16,{c:{dx:0,dy:6.5}}),rend('tube',fmt),rend('koi',F16,{b:over})]);
+ const [advect,diverge,press,project,motes,dots,scene,grade,blurX,blurY,wideX,wideY,tube,koi]=await inTime(Promise.all([comp('advect'),comp('diverge'),comp('press'),comp('project'),comp('motes'),rend('dots',F16,{b:add,p:'triangle-strip'}),rend('scene',F16),rend('grade',F16),rend('blur',F16,{c:{dx:1.9,dy:0}}),rend('blur',F16,{c:{dx:0,dy:1.9}}),rend('blur',F16,{c:{dx:6.5,dy:0}}),rend('blur',F16,{c:{dx:0,dy:6.5}}),rend('tube',fmt),rend('koi',F16,{b:over})]),60,'building the programs');
  const ctx=c.getContext('webgpu');if(!ctx)throw Error('no canvas');ctx.configure({device:dev,format:fmt,alphaMode:'opaque'});
  const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'}),rep=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'}),ua=new Float32Array(136*4),ub=dev.createBuffer({size:ua.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),NP=20000+4096,pb=dev.createBuffer({size:NP*48,usage:GPUBufferUsage.STORAGE});
  // 256 x 256 random heights, whole numbers of 1/1024 so that half floats hold them exactly
  const nt=dev.createTexture({size:[256,256],format:'r16float',usage:TU.TEXTURE_BINDING|TU.COPY_DST}),half=x=>{if(!x)return 0;const e=Math.floor(Math.log2(x));return(e+15<<10)|Math.round((x/2**e-1)*1024)};dev.queue.writeTexture({texture:nt},Uint16Array.from({length:65536},()=>half(Math.floor(Math.random()*1024)/1024)),{bytesPerRow:512},[256,256]);const NZ=nt.createView();
  // the fluid itself: the volume of 65-fluid3d.js. window.__flat=1 brings back the flat one of release 1.0, for looking at the two side by side; its two programs are only built when asked for
- let f3=null;try{f3=makeFluid3D(dev)}catch(e){console.info('flat fluid:',e.message)}
+ let f3=null;try{f3=makeFluid3D(dev)}catch(e){console.info('flat fluid:',e.message);BOOT.err('fluid: '+e.message)}BOOT.step('fluid');
  const none=dev.createTexture({size:[1,1,1],dimension:'3d',format:F16,usage:TU.TEXTURE_BINDING}).createView();let J3=f3?f3.vol.createView():none,old=null;
  const flatOnes=()=>old||(old={motes:dev.createComputePipeline({layout:'auto',label:'motes',compute:{module:mod.motes,entryPoint:'main',constants:{VOL:0}}}),scene:dev.createRenderPipeline({layout:'auto',label:'scene',vertex:{module:mod.scene,entryPoint:'vs'},fragment:{module:mod.scene,entryPoint:'fs',constants:{VOL:0},targets:[{format:F16}]},primitive:{topology:'triangle-list'}})});
  // the koi: their list of this frame, and their coats
@@ -1185,6 +1202,9 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   const m=Math.min(1,256/Math.max(W,H)*1.6),fw=Math.round(W*.36*Math.max(m,.2)/8)*8||8,fh=Math.round(H*.36*Math.max(m,.2)/8)*8||8;for(const n of['f0','f1','p0','p1'])mk(n,fw,fh,F16,C0)}
  const bind=(p,id,r)=>{let g=groups.get(id);if(!g)groups.set(id,g=dev.createBindGroup({layout:p.getBindGroupLayout(0),entries:r.map(([b,x])=>({binding:b,resource:x}))}));return g};
  const U0=[0,{buffer:ub}];
+ // is there really a picture? One of the first frames is read back; a black one, or a refusal, is not taken for a picture
+ let seenN=0;function firstLight(){if(++seenN===4)window.__cap=o=>{let m=0;for(let i=0;i<o.d.length;i+=16)m=Math.max(m,o.d[i],o.d[i+1],o.d[i+2]);BOOT.step('picture '+o.w+'x'+o.h+', brightest '+m);if(m<12)plain('the picture stays black');else{BOOT.done=true;BOOT.show()}};
+  if(seenN===6)setTimeout(()=>{if(!BOOT.done&&!dead)plain('no picture after 12 s')},12000)}
  let inked='',busy=0,owed=0,held0=0,whirl=0,seenSpin=0,inkAt=0,inkDue=0,room=1,kickAt=9,kickBy=0,was=0,from={x:0,y:0,z:0},blow={x:0,y:0,age:9,by:0};const way=[];
  // how strong a speed is, 0 a weak throw, 1 a full one, by the arm's own ladder; squared, so half a load stays clearly less than a whole one
  const might=v=>clamp(Math.log(Math.max(v,1)/THROW.min)/Math.log(THROW.max/THROW.min),0,1),HOT=.30,STIR=.9; // seconds the thread glows, at most, and the fluid stays stirred // never queue frames faster than the chip can draw them
@@ -1227,7 +1247,7 @@ async function startGPU(){if(!navigator.gpu)throw Error('not available');const a
   pass(ctx.getCurrentTexture().createView(),'clear',r=>tri(r,tube,'tu'+flip,[U0,[1,smp],[2,tx[G].v],[3,tx.b2.v],[4,tx.c2.v],[5,tx.d.v]]));
   // test hook: read a finished frame back from the graphics chip
   let shot=null;if(window.__cap){const w=c.width,h=c.height,row=Math.ceil(w*4/256)*256,o=dev.createTexture({size:[w,h],format:fmt,usage:TU.RENDER_ATTACHMENT|TU.COPY_SRC});pass(o.createView(),'clear',r=>tri(r,tube,'tu'+flip,[]));shot={f:window.__cap,w,h,row,b:dev.createBuffer({size:row*h,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})};en.copyTextureToBuffer({texture:o},{buffer:shot.b,bytesPerRow:row},[w,h]);window.__cap=null}
-  dev.queue.submit([en.finish()]);busy++;dev.queue.onSubmittedWorkDone().then(()=>busy--,()=>busy--);if(shot)shot.b.mapAsync(GPUMapMode.READ).then(()=>shot.f({w:shot.w,h:shot.h,row:shot.row,bgra:fmt[0]==='b',d:new Uint8Array(shot.b.getMappedRange()).slice()}))}}}
+  dev.queue.submit([en.finish()]);busy++;dev.queue.onSubmittedWorkDone().then(()=>busy--,()=>busy--);if(!BOOT.done)firstLight();if(shot)shot.b.mapAsync(GPUMapMode.READ).then(()=>shot.f({w:shot.w,h:shot.h,row:shot.row,bgra:fmt[0]==='b',d:new Uint8Array(shot.b.getMappedRange()).slice()}))}}}
 
 /* ===== 71-koi-picture.js ===== */
 // ---------- how the koi are drawn: light in the shape of a fish. 44-koi.js says where the eight joints of a spine are; here the shape of a carp (57-koi-mesh.js) is hung on them and bends as they bend
@@ -1417,8 +1437,8 @@ c.setAttribute('aria-label','A glass marble floating in a box of fluid. Flick it
 {const g=document.createElement('div');g.setAttribute('role','group');g.setAttribute('aria-label','Marble');g.style.cssText='position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none';
  for(const[n,f]of[['Throw the marble',()=>nudge(0,-1)],['Throw the marble left',()=>nudge(-1,0)],['Throw the marble right',()=>nudge(1,0)]]){const a=document.createElement('button');a.type='button';a.tabIndex=-1;a.setAttribute('aria-label',n);a.addEventListener('click',()=>{wake();hide();f()});g.append(a)}$('stage').append(g)}
 c.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});c.addEventListener('webglcontextrestored',()=>{init();ok=true});
-(async()=>{let g=null;if(!/webgl/.test(location.hash))try{g=await startGPU()}catch(e){console.info('WebGPU not used:',e.message)}
- if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl';$('mode').hidden=true}tally();
+(async()=>{let g=null;if(!/webgl/.test(location.hash))try{g=await startGPU()}catch(e){console.info('WebGPU not used:',e.message);BOOT.err('modern graphics: '+e.message)}
+ if(g){gpu=g;stats.engine='webgpu'}else{startGL();stats.engine='webgl';$('mode').hidden=true;BOOT.done=true;BOOT.step('older engine');$('old').hidden=false}tally();
  new ResizeObserver(size).observe($('stage'));size();requestAnimationFrame(n=>{prev=n;requestAnimationFrame(frame)})})();
 window.__koi=()=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,W,H,R,M,holder,pal,z:b.z,power:b.power,lw,lh,cell,...stats,ac:ac&&ac.state,vz:b.vz,view:view(),seen:seen(),fingers:fing.size});
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## Studio, not released (2026-12-29)
+- No more black screen: a phone that is slow to start shows how far it is, one that refuses gets the plain marble and is told why, and `#check` at the end of the address shows every step (seen black on an iPhone 16).
+
 ## 1.6.1, a crown (2026-12-29)
 - A crown on the game switch; the switch and the color jewel are a quarter larger.
 
