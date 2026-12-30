@@ -14,26 +14,26 @@
 :root{color-scheme:dark}*{box-sizing:border-box}
 html,body{touch-action:none;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#000}
 body{color:#e9fffb;font:13px/1.2 ui-monospace,Menlo,Consolas,monospace;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#stage{position:fixed;inset:0 0 calc(max(6px,env(safe-area-inset-bottom)) + 42px)} /* below the tank, a strip for the controls */
+#stage{position:fixed;inset:0 0 calc(max(6px,env(safe-area-inset-bottom)) + 52px)} /* below the tank, a strip for the controls */
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
 #stage:has(canvas:focus-visible)::after{content:"";position:absolute;inset:3px;border:2px solid #fff;pointer-events:none}
 [hidden]{display:none!important}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center;font-size:16px}
 /* two small instruments let into the glass, lit from the upper left. Right: the jewel that opens the colour dial. Left: the game switch */
 .set{--rim:linear-gradient(145deg,#8d929c,#3b3e46 38%,#17191d 62%,#5b5f69);position:fixed;bottom:max(6px,env(safe-area-inset-bottom));height:48px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;z-index:3;-webkit-appearance:none;appearance:none}
-#bead{right:max(14px,env(safe-area-inset-right));width:48px}
+#bead{right:max(14px,env(safe-area-inset-right));width:48px;transform:scale(1.24);transform-origin:100% 100%}
 #bead::before{content:"";position:absolute;inset:7px;border-radius:50%;background:radial-gradient(circle,#0000 61%,#0005 64% 66%,#0000 69%),conic-gradient(from 20deg,#f4f5f7,#9296a0 12%,#e2e4e8 25%,#7d818b 38%,#f4f5f7 50%,#9296a0 62%,#dfe1e6 75%,#7d818b 88%,#f4f5f7);box-shadow:0 2px 4px #000d,0 0 0 1px #000,inset 0 1px 1px #fffc,inset 0 -2px 2px #0005}
 #bead::after{content:"";position:absolute;inset:13px;border-radius:50%;background:radial-gradient(circle at 34% 27%,#fff 0 9%,#fff0 17%),radial-gradient(circle at 66% 76%,#fff5,#fff0 34%),radial-gradient(circle at 40% 34%,var(--m),var(--n) 72%,#000 118%);box-shadow:inset 0 0 3px 1px #000b,0 0 0 1.5px #1a1c21,0 1px 0 1.5px #fff9}
-#mode{left:max(14px,env(safe-area-inset-left));width:66px}
+#mode{left:max(14px,env(safe-area-inset-left));width:66px;transform:scale(1.24);transform-origin:0 100%}
 #mode .plate{position:absolute;inset:8px 4px;border-radius:16px;background:var(--rim);box-shadow:0 2px 5px #000c,0 0 0 1px #000}
 #mode .slot{position:absolute;inset:3px;border-radius:13px;background:linear-gradient(#030406,#15171c);box-shadow:inset 0 2px 5px #000,inset 0 -1px 0 #fff2}
 #mode .slot::after{content:"";position:absolute;left:9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--m) 45%);box-shadow:0 0 8px 1px var(--m);opacity:0;transition:opacity .16s}
 #mode[aria-checked=true] .slot::after{opacity:1}
 #mode.new .slot::after{left:auto;right:10px;animation:breathe 2.8s ease-in-out infinite}
 @keyframes breathe{0%,100%{opacity:.18}50%{opacity:1}}
-#start{position:fixed;left:calc(max(14px,env(safe-area-inset-left)) + 74px);bottom:max(6px,env(safe-area-inset-bottom));z-index:3;font-size:14px;line-height:48px;color:#b4bfff;cursor:pointer;white-space:nowrap}
+#start{position:fixed;left:calc(max(14px,env(safe-area-inset-left)) + 90px);bottom:max(6px,env(safe-area-inset-bottom));z-index:3;font-size:14px;line-height:60px;color:#b4bfff;cursor:pointer;white-space:nowrap}
 #mode .bat{position:absolute;top:0;left:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#0000 57%,#0006 60% 64%,#0000 67%),conic-gradient(from 20deg,#f4f5f7,#9296a0 12%,#e2e4e8 25%,#7d818b 38%,#f4f5f7 50%,#9296a0 62%,#dfe1e6 75%,#7d818b 88%,#f4f5f7);box-shadow:0 2px 4px #000d,inset 0 1px 1px #fffc,inset 0 -2px 2px #0005;transition:transform .17s cubic-bezier(.3,1.5,.6,1)}
-#mode .bat svg{position:absolute;inset:5px;width:16px;height:16px}
+#mode .bat svg{position:absolute;inset:4px;width:18px;height:18px}#mode .bat .cr{fill:#24272e;transition:fill .16s}#mode[aria-checked=true] .bat .cr{fill:var(--n)}
 #mode[aria-checked=true] .bat{transform:translateX(26px)}
 #mode:active .bat{filter:brightness(.86)}
 #dial{position:fixed;inset:0;z-index:4;touch-action:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
@@ -71,7 +71,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 #end .b{pointer-events:auto;display:block;width:100%;height:clamp(44px,7.4cqh,52px);margin:0;padding:0 10px;border:0;border-radius:14px;font:600 17px/clamp(44px,7.4cqh,52px) ui-monospace,Menlo,Consolas,monospace;color:#e6ebff;text-decoration:none;background:linear-gradient(#1a2050ee,#0d1130ee);box-shadow:inset 0 0 0 1px #7584ea99,inset 0 1px 0 #fff3;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
 #end .b:active{filter:brightness(1.35)}#end #endagain{color:#05071a;background:linear-gradient(#dbe2ff,#8c9cff);box-shadow:0 0 20px -2px #7f92ff,inset 0 1px 0 #fff}#end .b:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:14px}
 #endsay{font-size:13px;line-height:16px;color:#e6ebff}/* the address: bottom middle, in the strip below the tank, between the switch and the jewel; two lines where one would touch them */
-#endlink{position:absolute;top:100%;left:88px;right:88px;height:42px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;font-size:11px;line-height:14px;color:#aab5f5}#endlink span{white-space:nowrap}
+#endlink{position:absolute;top:100%;left:96px;right:96px;height:52px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;font-size:clamp(9px,calc((100vw - 192px)/12.8),11px);line-height:14px;color:#aab5f5}#endlink span{white-space:nowrap}
 #endtext{pointer-events:auto;width:100%;height:66px;padding:7px;border:1px solid #6675d8;border-radius:10px;resize:none;background:#02030a;color:#fff;font:13px/1.3 ui-monospace,Menlo,Consolas,monospace;-webkit-user-select:text;user-select:text}
 #end:has(#endtext:not([hidden])) #endhoop{width:min(200px,24cqh)}
 @container (max-height:430px) and (min-aspect-ratio:1/1){#endin{grid-template:auto 1fr auto/1fr 1fr;padding:18px max(24px,env(safe-area-inset-right)) 10px max(24px,env(safe-area-inset-left));gap:6px 20px}#endname{grid-area:1/2}#endhoop{grid-area:1/1/4/2;width:min(270px,82cqh,42cqw)}#endunder{grid-area:2/2}#enddo{grid-area:3/2}}
@@ -80,7 +80,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:24
 <div id="stage"><canvas id="c" tabindex="0" role="application" aria-label="A glass marble floating among koi. Hold a finger still to call it to the glass, flick to throw it, or use the arrow keys."></canvas>
 <div id="dial"><div id="ring" role="slider" tabindex="-1" aria-label="Marble colour" aria-valuemin="0" aria-valuemax="359"></div></div>
 <button id="bead" class="set" type="button" aria-label="Marble colour" aria-expanded="false" aria-controls="dial"></button>
-<button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="30 second game"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.55" r="6.2" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/><circle cx="8" cy="8" r="6.2" fill="none" stroke="#2a2d34" stroke-width="1.5"/></svg></span></span></span></button>
+<button id="mode" class="set" type="button" role="switch" aria-checked="false" aria-label="30 second game"><span class="plate"><span class="slot"><span class="bat"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="#fff" fill-opacity=".85" transform="translate(0 .6)"><path d="M3.5 10.9 2.2 5.1 5.4 7.6 8 3.1 10.6 7.6 13.8 5.1 12.5 10.9ZM3.6 11.9h8.8v1.5H3.6Z"/><circle cx="2.1" cy="4.5" r="1.05"/><circle cx="8" cy="2.5" r="1.15"/><circle cx="13.9" cy="4.5" r="1.05"/></g><g class="cr"><path d="M3.5 10.9 2.2 5.1 5.4 7.6 8 3.1 10.6 7.6 13.8 5.1 12.5 10.9ZM3.6 11.9h8.8v1.5H3.6Z"/><circle cx="2.1" cy="4.5" r="1.05"/><circle cx="8" cy="2.5" r="1.15"/><circle cx="13.9" cy="4.5" r="1.05"/></g></svg></span></span></span></button>
 <span id="start" aria-hidden="true" hidden>Play 30 seconds</span>
 <div id="told" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 <div id="end" role="dialog" aria-labelledby="endhead" aria-describedby="endbest" hidden><h2 id="endhead" tabindex="-1"></h2><div id="endin"><div id="endname"></div>

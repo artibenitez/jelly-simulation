@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.1, a crown (2026-12-29)
+- A crown on the game switch; the switch and the color jewel are a quarter larger.
+
 ## 1.6.0, harder, faster, louder (2026-12-29)
 - A stronger arm, about twice the old one at full load; a full throw leaves a white hot thread. One exact law of drag and weight for every throw.
 - A tap pulls the marble back to the glass in about a quarter of a second, by a real force through the fluid.
