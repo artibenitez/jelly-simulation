@@ -39,7 +39,10 @@ function koiTick(h){kTime+=h;
  if((kNext-=h)<0){const c=KOI.filter(f=>f.mode==='swim'&&!(f.rest>0));if(c.length>KOIS.n-2){const f=c.reduce((a,x)=>x.at[2]>a.at[2]?x:a);f.mode='out';f.goal=[W/2+kr(-90,90),H/2+kr(-160,160),BACK+900];f.goalT=99}kNext=kr(14,28)}}
 // the nearest that the marble's way through this frame, a to c, comes to one bone of the spine, p to q: how far, and where along the bone (two straight pieces, closest points)
 function koiNear(a,c,p,q){const u=[0,1,2].map(i=>c[i]-a[i]),v=[0,1,2].map(i=>q[i]-p[i]),w=[0,1,2].map(i=>a[i]-p[i]),A=dot3(u,u),B=dot3(u,v),C=dot3(v,v),D=dot3(u,w),E=dot3(v,w),n=A*C-B*B;let s=n>1e-6?clamp((B*E-C*D)/n,0,1):0,k=clamp((B*s+E)/C,0,1);if(A>1e-9)s=clamp((B*k-D)/A,0,1);return[Math.hypot(...w.map((x,i)=>x+u[i]*s-v[i]*k)),k]}
-function koiStep(dt){if(!W)return;if(!KOI.length)for(let i=0;i<KOIS.n;i++)KOI.push(koiNew({},'swim')),i===KOIS.n-1&&(KOI[i].rest=3.5,KOI[i].fade=0); // the last comes in past you
+// they live on the arena side of the box and nowhere else (84-turn.js says which side is up). On the calm front there are none. As the arena comes into view a school is there already, swimming, three of them near; the last comes in past you a little later
+const koiHome=()=>TURN.side==='arena';
+function koiSchool(){kLast=null;koiStep.left=0;for(let i=0;i<KOIS.n;i++){const f=koiNew({},'swim');if(i<3){f.at[2]=kr(180,620);koiGoal(f)}f.fade=1;KOI.push(f)}for(let i=0;i<240;i++)koiTick(KH);const f=KOI[KOIS.n-1];f.rest=3.5;f.fade=0}
+function koiStep(dt){if(!W)return;if(!koiHome()){KOI.length=0;return}if(!KOI.length)koiSchool();
  koiStep.left=(koiStep.left||0)+dt;let n=0;while(koiStep.left>=KH&&n++<12){koiStep.left-=KH;koiTick(KH)}const k=clamp(koiStep.left/KH,0,1);
  const m=[b.x,b.y,b.z],from=kLast&&Math.hypot(m[0]-kLast[0],m[1]-kLast[1],m[2]-kLast[2])<22000*dt+40?kLast:m;kLast=m;
  for(const f of KOI){for(let i=0;i<24;i++)f.p[i]=f.old[i]+(f.cur[i]-f.old[i])*k;if(f.rest>0){f.fade=0;continue}
