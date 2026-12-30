@@ -1,6 +1,6 @@
 # Changelog
 
-## Studio, not released (2026-12-29)
+## 1.6.1, a crown (2026-12-29)
 - A crown on the game switch; the switch and the color jewel are a quarter larger.
 
 ## 1.6.0, harder, faster, louder (2026-12-29)
